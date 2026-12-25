@@ -1,0 +1,64 @@
+# femtoniq_pdf — Agent Entry Point
+
+> Taken from the owner's start prompt and his eight decisions of 2026-12-25.
+> A new permanent rule here needs the owner's explicit approval.
+
+Read this file, then [`ROADMAP.md`](ROADMAP.md) and
+[`docs/DECISIONS.md`](docs/DECISIONS.md), before any change.
+
+## Boundary
+
+- A general, public package. It holds no code, names, texts or rules from any
+  app that uses it. An app's needs become general options, never special
+  cases.
+- Inspiration from another package is shown to the owner first (what is
+  taken, what is not, and its license), and used only once he approves. No
+  code is copied.
+- Any download is approved first: link, size, license and place.
+
+## What the package keeps
+
+- Pure Dart: no Flutter import and no native code. It runs on phones,
+  desktops, servers and the web (CI tests on Node, without `dart:io`).
+- `archive` is the only runtime dependency. A new one needs the owner's
+  approval.
+- Real text: what is written can be searched, selected and copied in the
+  order it was typed.
+- Nothing is drawn wrong silently. A letter the font lacks, or a text that
+  cannot be laid out right yet, gives a typed error.
+- Reading never throws for a damaged or hostile file, and never hangs: it
+  gives a failure with a fixed code, within limits. Scripts in a file are
+  never run and links never opened.
+- Amounts are exact decimal text, never a `double`.
+- Digits 0-9 are the default in every language.
+- The same input gives the same bytes on every platform.
+
+## Layers
+
+Each folder of `lib/src` has one job, and may use only those before it:
+
+`errors` · `compression` · `objects` → `font` → `shaping` → `write` · `read`
+
+Layout and reports will come after `write`. Files are small, one job each.
+
+## Work
+
+- `main` takes changes only through a branch, a pull request and a passing
+  CI, then the owner merges. Give the full commit SHA after any change.
+- The owner publishes.
+- Before a pull request, all of these. A check that did not run is reported
+  as `NOT VERIFIED`.
+
+```sh
+dart format --output=none --set-exit-if-changed .
+dart analyze --fatal-infos
+dart test
+dart test -p node
+dart run example/example.dart
+python3 tool/check_sample.py build/sample.pdf
+python3 tool/harfbuzz_expected.py --check
+python3 tool/font_to_dart.py --check
+dart pub downgrade archive && dart analyze --fatal-infos && dart test
+```
+
+- Every change of behaviour has tests, and the CHANGELOG and README say it.
