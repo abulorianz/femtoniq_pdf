@@ -116,13 +116,32 @@ void main() {
   });
 
   test('says so when a page does what it does not follow yet', () {
-    final file = fileOf(<String>[
-      '<</Pages 2 0 R>>',
-      '<</Kids [3 0 R]>>',
-      '<</MediaBox [0 0 9 9] /Contents 4 0 R>>',
-      streamOf(latin1.encode('2 0 0 2 0 0 cm')),
-    ]);
-    expect(readPdfText(file), failsWith(PdfReadError.unsupported));
+    PdfReadResult<PdfTextDocument> read(String content) => readPdfText(
+      fileOf(<String>[
+        '<</Pages 2 0 R>>',
+        '<</Kids [3 0 R]>>',
+        '<</MediaBox [0 0 9 9] /Contents 4 0 R '
+            '/Resources <</XObject <</I 5 0 R /P 6 0 R>>>>>>',
+        streamOf(latin1.encode(content)),
+        '<</Subtype /Image /Length 0>>\nstream\n\nendstream',
+        '<</Subtype /Form /Length 0>>\nstream\n\nendstream',
+      ]),
+    );
+    expect(read('2 Tc'), failsWith(PdfReadError.unsupported));
+    // A picture has no text, whatever its place.
+    expect(
+      read('q 2 0 0 2 0 0 cm /I Do Q'),
+      isA<PdfReadSuccess<PdfTextDocument>>(),
+    );
+    expect(read('/P Do'), failsWith(PdfReadError.unsupported));
+    expect(read('/X Do'), failsWith(PdfReadError.damaged));
+    expect(
+      read('2 0 0 2 0 0 cm BT (ab) Tj ET'),
+      failsWith(PdfReadError.unsupported),
+    );
+    for (final content in <String>['Q', 'q ' * 65]) {
+      expect(read(content), failsWith(PdfReadError.damaged));
+    }
   });
 
   test('does not believe a line that states another text', () {

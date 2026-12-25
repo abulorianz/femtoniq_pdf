@@ -9,7 +9,9 @@ import 'script_rules.dart';
 import 'shaped_line.dart';
 
 /// A piece of a text, and the font and size it is drawn in.
-typedef FontSpan = ({String text, PdfFont font, double size});
+///
+/// The [color] is red, green and blue, a byte each.
+typedef FontSpan = ({String text, PdfFont font, double size, int color});
 
 /// A paragraph whose directions are known, ready to be cut into lines.
 final class Paragraph {
@@ -55,8 +57,8 @@ final class LineShaper {
     final typed = <int>[];
     final classes = <BidiClass>[];
     final styles = <_Style>[];
-    for (final (:text, :font, :size) in spans) {
-      final style = _Style(font, size);
+    for (final (:text, :font, :size, :color) in spans) {
+      final style = _Style(font, size, color);
       for (final code in text.runes) {
         final type = BidiClass.of(code);
         // Text forced against its own direction would need letters turned.
@@ -153,6 +155,7 @@ final class LineShaper {
           codePoints.sublist(i, end),
           rules,
           size: style.size,
+          color: style.color,
           indexes: <int>[
             for (final index in indexes.sublist(i, end))
               paragraph._offset + index,
@@ -167,13 +170,14 @@ final class LineShaper {
 }
 
 final class _Style {
-  const _Style(this.font, this.size);
+  const _Style(this.font, this.size, this.color);
 
   final PdfFont font;
   final double size;
+  final int color;
 
   bool isSame(_Style other) =>
-      identical(font, other.font) && size == other.size;
+      identical(font, other.font) && size == other.size && color == other.color;
 }
 
 typedef _Part = ({int level, List<int> indexes, List<int> codePoints});

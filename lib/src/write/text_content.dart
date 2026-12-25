@@ -6,15 +6,19 @@ import '../objects/pdf_object.dart';
 import '../objects/pdf_serializer.dart';
 import '../shaping/shaped_line.dart';
 import 'embedded_font.dart';
+import 'fill_color.dart';
 import 'font_set.dart';
 import 'typed_letters.dart';
 
 /// Writes shaped lines as the drawing commands of a page.
 final class TextContent {
-  TextContent(this._fonts);
+  TextContent(this._fonts, {StringBuffer? out, FillColor? color})
+    : _out = out ?? StringBuffer(),
+      _color = color ?? FillColor();
 
   final FontSet _fonts;
-  final StringBuffer _out = StringBuffer();
+  final StringBuffer _out;
+  final FillColor _color;
   final StringBuffer _line = StringBuffer();
 
   /// The pieces of text of the current line, as [typedTextOf] takes them.
@@ -59,6 +63,11 @@ final class TextContent {
         _line.writeln('/${_font.name} ${pdfNumberText(run.size)} Tf');
         selected = _font;
         _size = run.size;
+      }
+      final change = _color.changeTo(run.color);
+      if (change.isNotEmpty) {
+        _endRun();
+        _line.write(change);
       }
       _isRightToLeft = run.isRightToLeft;
       (run.isRightToLeft ? run.clusters.reversed : run.clusters).forEach(

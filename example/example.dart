@@ -13,6 +13,16 @@ Future<void> main() async {
     'build/invoice.pdf',
     _addInvoice,
     direction: PdfTextDirection.rightToLeft,
+    footer: (page) => PdfColumn(<PdfElement>[
+      const PdfDivider(line: PdfLine(color: _blue)),
+      PdfRow(<PdfElement>[
+        PdfText('ABC للتجارة'),
+        PdfText(
+          'صفحة ${page.number} من ${page.count}',
+          align: PdfTextAlign.end,
+        ),
+      ]),
+    ], spacing: 4),
   );
 }
 
@@ -20,6 +30,7 @@ Future<void> _write(
   String path,
   void Function(PdfDocumentWriter pdf) addTo, {
   PdfTextDirection direction = PdfTextDirection.automatic,
+  PdfPageEndBuilder? footer,
 }) async {
   final sink = File(path).openWrite();
   final pdf = PdfDocumentWriter(
@@ -27,12 +38,15 @@ Future<void> _write(
     style: _normal,
     direction: direction,
     title: 'femtoniq_pdf',
+    footer: footer,
   );
   addTo(pdf);
   pdf.close();
   await sink.done;
   stdout.writeln('$path: ${File(path).lengthSync()} bytes');
 }
+
+const PdfColor _blue = PdfColor(0x1F4E79);
 
 PdfFont _read(String name) =>
     PdfFont.parse(File('test/fonts/$name.ttf').readAsBytesSync());
@@ -83,18 +97,27 @@ void _addInvoice(PdfDocumentWriter pdf) {
     ..add(_invoiceTable(40))
     ..add(const PdfSpace(8))
     ..add(
-      PdfRow(<PdfElement>[
-        PdfText('المجموع', style: _bold),
-        PdfText('4,120,000 IQD', style: _bold, align: PdfTextAlign.end),
-      ]),
+      PdfBox(
+        PdfRow(<PdfElement>[
+          PdfText('المجموع', style: _bold),
+          PdfText('4,120,000 IQD', style: _bold, align: PdfTextAlign.end),
+        ]),
+        fill: const PdfColor(0xE8EEF4),
+      ),
     );
 }
 
 PdfElement _invoiceHead() => PdfColumn(<PdfElement>[
-  PdfText(
-    'فاتورة',
-    style: _bold.copyWith(size: 24),
-    align: PdfTextAlign.center,
+  PdfRow(
+    <PdfElement>[
+      PdfPicture(
+        PdfImage.parse(File('example/logo.png').readAsBytesSync()),
+        width: 42,
+      ),
+      PdfText('فاتورة', style: _bold.copyWith(size: 24, color: _blue)),
+    ],
+    widths: const <PdfWidth>[PdfWidth.fit(), PdfWidth.share(1)],
+    spacing: 12,
   ),
   PdfRow(<PdfElement>[
     PdfText('ABC للتجارة\nبغداد، شارع 14'),

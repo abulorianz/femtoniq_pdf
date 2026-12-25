@@ -38,6 +38,7 @@ Stage 1:
 | 22 | What if a number after the first 100 rows is wider than its column? | The column widens from a new page on. An app that knows the longest text may name it instead, and the width is right from the start |
 | 23 | Which look has a table when the app names none? | A line around each cell and every second row coloured, both together |
 | 24 | Who merges a pull request? | The agent, once CI has passed. One with an open question, or with something to look at, waits for the owner |
+| 25 | What is that look called, and which colours has it? | `PdfTableLook.ledger`: a blue header (`BDD7F0`) and light blue rows (`EAF3FB`). They are only the default: an app can change each colour and line |
 
 ## Inspiration, approved
 

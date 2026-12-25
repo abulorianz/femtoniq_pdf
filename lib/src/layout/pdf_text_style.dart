@@ -1,4 +1,5 @@
 import '../font/pdf_font.dart';
+import 'pdf_color.dart';
 
 /// Which side a line of text starts from.
 enum PdfTextDirection {
@@ -25,7 +26,12 @@ enum PdfTextAlign {
 final class PdfTextStyle {
   /// [size] is in points, and [lineHeight] a multiple of the height the font
   /// asks for.
-  PdfTextStyle({required this.font, this.size = 11, this.lineHeight = 1}) {
+  PdfTextStyle({
+    required this.font,
+    this.size = 11,
+    this.color = PdfColor.black,
+    this.lineHeight = 1,
+  }) {
     if (!(size >= 1 && size <= 1000)) {
       throw ArgumentError.value(size, 'size', 'must be from 1 to 1000');
     }
@@ -40,14 +46,20 @@ final class PdfTextStyle {
 
   final PdfFont font;
   final double size;
+  final PdfColor color;
   final double lineHeight;
 
-  PdfTextStyle copyWith({PdfFont? font, double? size, double? lineHeight}) =>
-      PdfTextStyle(
-        font: font ?? this.font,
-        size: size ?? this.size,
-        lineHeight: lineHeight ?? this.lineHeight,
-      );
+  PdfTextStyle copyWith({
+    PdfFont? font,
+    double? size,
+    PdfColor? color,
+    double? lineHeight,
+  }) => PdfTextStyle(
+    font: font ?? this.font,
+    size: size ?? this.size,
+    color: color ?? this.color,
+    lineHeight: lineHeight ?? this.lineHeight,
+  );
 }
 
 /// A piece of a text with a style of its own, such as a bold word. Without a

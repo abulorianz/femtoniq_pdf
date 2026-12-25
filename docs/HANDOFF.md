@@ -11,38 +11,22 @@ wins over all of them: check what is said here before relying on it.
 | --- | --- |
 | 1. Pages (#5) | On `main` |
 | 2. Tables (#6) | On `main`, `b3179e07ba2ce0458d155971b9db4a684aa8a709` |
-| 3. Looks (#7) | **Open.** Branch `feat/looks`, `14f24174975637d48caaa11097a56daac49f2cf4`, CI green. Not to be merged before step 1 below |
+| 3. Looks (#7) | On `main` |
 | 4. Numbers | Not started |
 
 Nothing is on pub.dev. All work is pushed; there is none left on a machine.
 
 ## What to do next, in this order
 
-### 1. The default look of a table, on `feat/looks`
+### 1. The default look of a table
 
-Decision 23. The owner was shown three pictures: (A) thin lines below the rows,
-(B) a line around each cell with a grey header, (C) every second row coloured,
-and answered "B + C". It is read here as **one default with both: the lines of
-`PdfTableLook.grid` and the coloured rows of `PdfTableLook.striped`**.
-
-- Merge `main` into the branch first: this file and decisions 23 and 24 came
-  after it. The two merge without a conflict.
-- Add that look to `lib/src/layout/pdf_table_look.dart` as a constant with a
-  name of its own. Keep `grid`, `striped`, `lined` and `plain` as they are.
-- Make it the default in both constructors of `PdfTable`
-  (`lib/src/layout/pdf_table.dart`), in place of `PdfTableLook.lined`.
-- Test the default, and update the README, the CHANGELOG, `screenshots/proof.png`
-  and the description of #7, which still calls this open. The number of bytes
-  and the checksum in `test/document/pdf_document_writer_test.dart` change only
-  if a table is added to that test.
-- **Show the owner a picture of it and wait for his yes**, as decision 24 asks
-  for anything that is seen. Then merge #7.
+Done in #7 (decisions 23 and 25).
 
 ### 2. Numbers: the fourth pull request
 
 Measure 10,000 rows, make it faster, and write the numbers into the ROADMAP.
 Measured on 2026-12-25 on a cloud server with two cores, compiled with
-`dart compile exe`, on `feat/looks`:
+`dart compile exe`, before #7 was merged:
 
 | Rows | Time | Memory of the process | File |
 | --- | --- | --- | --- |

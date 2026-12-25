@@ -42,13 +42,14 @@ final class GlyphCluster {
   final List<PlacedGlyph> glyphs;
 }
 
-/// A part of a line in one font and size, one script and one direction.
+/// A part of a line in one font, size and colour, one script and one direction.
 final class ShapedRun {
   const ShapedRun(
     this.clusters,
     this.width, {
     required this.font,
     required this.size,
+    required this.color,
     required this.isRightToLeft,
   });
 
@@ -61,6 +62,9 @@ final class ShapedRun {
 
   /// The font size, in points.
   final double size;
+
+  /// Red, green and blue, a byte each.
+  final int color;
   final bool isRightToLeft;
 }
 

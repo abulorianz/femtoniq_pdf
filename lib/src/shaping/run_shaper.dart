@@ -49,6 +49,7 @@ final class RunShaper {
     List<int> codePoints,
     ScriptRules rules, {
     required double size,
+    int color = 0,
     List<int>? indexes,
     List<LetterForm?>? forms,
   }) {
@@ -66,6 +67,7 @@ final class RunShaper {
       walker,
       codePoints,
       size: size,
+      color: color,
       isRightToLeft: rules.isRightToLeft,
     );
   }
@@ -195,6 +197,7 @@ final class RunShaper {
     GlyphWalker walker,
     List<int> codePoints, {
     required double size,
+    required int color,
     required bool isRightToLeft,
   }) {
     final slots = walker.slots;
@@ -232,6 +235,7 @@ final class RunShaper {
       width,
       font: _font,
       size: size,
+      color: color,
       isRightToLeft: isRightToLeft,
     );
   }

@@ -11,7 +11,8 @@ enum PdfTextError {
   /// is never cut nor broken over two lines.
   numberTooWide,
 
-  /// A line is higher than the room between the margins of the page.
+  /// A line, or a picture, is higher than the room between the margins of the
+  /// page, or its header and footer leave none.
   lineTooHigh,
 }
 

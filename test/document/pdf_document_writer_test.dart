@@ -41,7 +41,7 @@ void main() {
     expect(write(), first);
     // The same number on the Dart VM and on Node. It changes only when what
     // the package writes changes.
-    expect((first.length, getCrc32(first)), (6485, 2112355280));
+    expect((first.length, getCrc32(first)), (6499, 251358192));
   });
 
   test('keeps only the letters that are used', () {

@@ -37,18 +37,26 @@ final class StatedLine {
 
 /// Follows the drawing commands of a page and collects its text.
 final class TextPieceReader {
-  TextPieceReader(this._file, this._fonts);
+  TextPieceReader(
+    this._file, {
+    required PdfDictionary fonts,
+    required PdfDictionary objects,
+  }) : _fonts = fonts,
+       _objects = objects;
 
   /// Commands that move text in ways this version does not follow. Reading on
   /// would give wrong places, so the read stops.
   static const Set<String> _notFollowed = <String>{
-    'cm', 'Do', 'Tc', 'Tw', 'Tz', 'TL', 'TD', 'T*', "'", '"', 'Tr', 'BI', //
+    'Tc', 'Tw', 'Tz', 'TL', 'TD', 'T*', "'", '"', 'Tr', 'BI', //
   };
 
   final PdfFileReader _file;
 
   /// The fonts of the page by their names, read when they are first used.
   final PdfDictionary _fonts;
+
+  /// The pictures and other parts of the page by their names.
+  final PdfDictionary _objects;
   final Map<String, TextFont> _known = <String, TextFont>{};
 
   final List<TextPiece> _pieces = <TextPiece>[];
@@ -63,6 +71,10 @@ final class TextPieceReader {
   // itself, if it does.
   final List<String?> _marked = <String?>[];
   List<TextPiece>? _covered;
+
+  // Whether the page is moved or turned, now and at each `q` that is open.
+  var _isMoved = false;
+  final List<bool> _saved = <bool>[];
 
   // The line that states its text, and how many marked parts were open when
   // it began.
@@ -95,6 +107,16 @@ final class TextPieceReader {
       throw ReadStopped.unsupported('the command $command');
     }
     switch (command) {
+      case 'q':
+        if (_saved.length >= 64) throw const ReadStopped.damaged('depth of q');
+        _saved.add(_isMoved);
+      case 'Q':
+        if (_saved.isEmpty) throw const ReadStopped.damaged('Q without q');
+        _isMoved = _saved.removeLast();
+      case 'cm':
+        _isMoved = true;
+      case 'Do':
+        _checkPicture(_operand(operands, 0));
       case 'BT':
         _setPlace(1, 0, 0);
       case 'Tf':
@@ -144,7 +166,20 @@ final class TextPieceReader {
     _pen = x;
   }
 
+  /// Pictures have no text. Other parts may, and are not followed yet.
+  void _checkPicture(PdfObject name) {
+    final object = name is PdfName ? _objects[name.value] : null;
+    if (object == null) throw const ReadStopped.damaged('a part is missing');
+    final part = _file.resolve(object);
+    if (part is! PdfStream) throw const ReadStopped.damaged('a part');
+    final kind = _file.resolve(part.dictionary['Subtype']);
+    if (kind is! PdfName || kind.value != 'Image') {
+      throw const ReadStopped.unsupported('a page inside a page');
+    }
+  }
+
   void _show(PdfObject string) {
+    if (_isMoved) throw const ReadStopped.unsupported('text on a moved page');
     final font = _font;
     if (string is! PdfString || font == null) {
       throw const ReadStopped.damaged('text without a font');
