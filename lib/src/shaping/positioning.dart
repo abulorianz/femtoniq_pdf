@@ -71,7 +71,7 @@ final class Positioning {
       lookup,
       index,
       1,
-      (_) => true,
+      (slot) => !slot.isJoiner && !slot.isNonJoiner,
       passJoiners: true,
     );
     if (next < 0) return -1;

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../bidi/drawn_line.dart';
 import '../objects/pdf_object.dart';
 import 'pdf_file_reader.dart';
 import 'pdf_parser.dart';
@@ -8,13 +9,30 @@ import 'text_font.dart';
 
 /// A piece of text where it stands on the page, in points.
 final class TextPiece {
-  const TextPiece(this.text, this.left, this.right, this.baseline, this.size);
+  const TextPiece(
+    this.text,
+    this.left,
+    this.right,
+    this.baseline,
+    this.size, {
+    this.line,
+  });
 
   final String text;
   final double left;
   final double right;
   final double baseline;
   final double size;
+
+  /// What the line this piece belongs to says of itself, if it does.
+  final StatedLine? line;
+}
+
+/// The typed text of a line, stated by the program that wrote it.
+final class StatedLine {
+  const StatedLine(this.text);
+
+  final String text;
 }
 
 /// Follows the drawing commands of a page and collects its text.
@@ -45,6 +63,11 @@ final class TextPieceReader {
   // itself, if it does.
   final List<String?> _marked = <String?>[];
   List<TextPiece>? _covered;
+
+  // The line that states its text, and how many marked parts were open when
+  // it began.
+  StatedLine? _line;
+  var _lineDepth = 0;
 
   List<TextPiece> read(Uint8List content) {
     final parser = PdfParser(content);
@@ -132,7 +155,14 @@ final class TextPieceReader {
       final code = bytes[i] << 8 | bytes[i + 1];
       final right = _pen + font.widthOf(code) / 1000 * _size * _scale;
       (_covered ?? _pieces).add(
-        TextPiece(font.textOf(code), _pen, right, _y, _size * _scale),
+        TextPiece(
+          font.textOf(code),
+          _pen,
+          right,
+          _y,
+          _size * _scale,
+          line: _line,
+        ),
       );
       _pen = right;
     }
@@ -146,6 +176,11 @@ final class TextPieceReader {
     final text = _covered == null && stated is PdfString
         ? decodePdfText(stated.bytes)
         : null;
+    final typed = properties is PdfDictionary ? properties[typedTextKey] : null;
+    if (_line == null && typed is PdfString) {
+      _line = StatedLine(decodePdfText(typed.bytes));
+      _lineDepth = _marked.length;
+    }
     _marked.add(text);
     if (text != null) _covered = <TextPiece>[];
   }
@@ -153,6 +188,7 @@ final class TextPieceReader {
   void _closeMarked() {
     if (_marked.isEmpty) throw const ReadStopped.damaged('marked content');
     final text = _marked.removeLast();
+    if (_marked.length <= _lineDepth) _line = null;
     final covered = _covered;
     if (text == null || covered == null) return;
     _covered = null;
@@ -167,7 +203,16 @@ final class TextPieceReader {
       if (piece.left < left) left = piece.left;
       if (piece.right > right) right = piece.right;
     }
-    _pieces.add(TextPiece(text, left, right, widest.baseline, widest.size));
+    _pieces.add(
+      TextPiece(
+        text,
+        left,
+        right,
+        widest.baseline,
+        widest.size,
+        line: widest.line,
+      ),
+    );
   }
 }
 

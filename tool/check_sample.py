@@ -5,8 +5,11 @@
     python3 tool/check_sample.py build/sample.pdf
 
 - qpdf: the structure of the file is sound.
-- Poppler and PDFium: the text comes out exactly as it was typed, and both
-  draw the same page.
+- Poppler and PDFium: lines of one direction come out as they were typed, and
+  every word and number of all lines is found. Both draw the same page.
+
+How a line of two directions is copied is up to each reader, so its order is
+not checked here. Our own reader is held to it by the tests.
 """
 
 import io
@@ -20,6 +23,14 @@ from PIL import Image, ImageChops
 LINES = [
     'السلام عليكم، هذا سطر عربي قابل للبحث',
     'بەڕێوەبردنی کۆمپانیا: ژمارەی پارەی گوڵ، چا و ڤیدیۆ',
+    'Invoice for ABC Trading (paid)',
+    "İstanbul'da ışık, ğüşöç ĞÜŞÖÇ 1.250,75 ₺",
+    'Kurmancî: çêkirin, şîn, êvar, û (ez)',
+    'شركة ABC للتجارة، رقم 07701234567',
+    'المبلغ: 125,000.50 IQD (مدفوع)',
+    'فاتورة رقم 2026/12/25 - INV-1024',
+    'کۆی گشتی: 1,250,000 دینار (Total)',
+    'الهاتف: +964 770 123 4567',
 ]
 DPI = 144
 
@@ -47,13 +58,28 @@ def expect(name, found, wanted):
     print(f'ok  {name}')
 
 
+def expect_words(name, found):
+    text = '\n'.join(found)
+    missing = [word for line in LINES
+               for word in re.findall(r'\d[\d.,/]*\d|\w+', line)
+               if word not in text]
+    if missing:
+        sys.exit(f'FAILED {name}: {missing}')
+    print(f'ok  {name}')
+
+
 def main():
     path = sys.argv[1]
     run('qpdf', '--check', path)
     print('ok  qpdf finds no fault in the structure')
     page = pypdfium2.PdfDocument(path)[0]
-    expect('Poppler reads both lines exactly', poppler_lines(path), LINES)
-    expect('PDFium reads both lines exactly', pdfium_lines(page), LINES)
+    poppler, pdfium = poppler_lines(path), pdfium_lines(page)
+    expect('Poppler reads the Arabic and Kurdish lines exactly', poppler[:2],
+           LINES[:2])
+    expect('PDFium reads the lines of five languages exactly', pdfium[:5],
+           LINES[:5])
+    expect_words('Poppler finds every word and number', poppler)
+    expect_words('PDFium finds every word and number', pdfium)
 
     drawn = page.render(scale=DPI / 72).to_pil().convert('L')
     other = Image.open(

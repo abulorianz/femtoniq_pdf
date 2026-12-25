@@ -13,6 +13,14 @@ All of 2026-12-25.
 | 7 | What compresses? | The `archive` package |
 | 8 | Which name? | `femtoniq_pdf` |
 
+Stage 1:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 9 | Where are the large official test files kept? | Not in the repository. CI downloads them each time and checks their SHA-256; a small sample is kept |
+| 10 | Who sets the direction of a line? | Its first letter by default; the app can fix one direction for the file |
+| 11 | How is stage 1 split? | Three pull requests: mixed lines and Latin; copying vowel signs; other fonts and bold |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.

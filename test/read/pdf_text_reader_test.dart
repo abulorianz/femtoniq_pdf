@@ -15,7 +15,7 @@ import '../fonts/vazirmatn_regular.dart';
 void main() {
   final good = encodePdfTextPage(
     font: PdfFont.parse(vazirmatnRegular),
-    lines: const <String>['گوڵ و لَا', 'السلام'],
+    lines: const <String>['گوڵ و لَا', 'السلام (ABC) 12'],
   );
 
   Matcher failsWith(PdfReadError error) =>
@@ -122,6 +122,34 @@ void main() {
       streamOf(latin1.encode('2 0 0 2 0 0 cm')),
     ]);
     expect(readPdfText(file), failsWith(PdfReadError.unsupported));
+  });
+
+  test('does not believe a line that states another text', () {
+    final written = latin1.decode(good);
+    expect(written, isNot(contains('XXFemtoniqText')));
+    String read(String content) {
+      final file = fileOf(<String>[
+        '<</Pages 2 0 R>>',
+        '<</Kids [3 0 R]>>',
+        '<</MediaBox [0 0 9 9] /Contents 4 0 R '
+            '/Resources <</Font <</F 5 0 R>>>>>>',
+        streamOf(latin1.encode(content)),
+        '<</Encoding /Identity-H /ToUnicode 6 0 R /DescendantFonts [<<>>]>>',
+        streamOf(
+          latin1.encode('1 beginbfrange <0041> <005A> <0041> endbfrange'),
+        ),
+      ]);
+      return switch (readPdfText(file)) {
+        PdfReadSuccess(:final value) => value.pages.single.lines.single.text,
+        final failure => fail('$failure'),
+      };
+    }
+
+    const drawn = 'BT /F 1 Tf <00410042> Tj ET EMC';
+    // The same letters in another order can be true; other letters cannot.
+    expect(read('/P <</XXFemtoniqText (BA)>> BDC $drawn'), 'BA');
+    expect(read('/P <</XXFemtoniqText (AC)>> BDC $drawn'), 'AB');
+    expect(read('/P <</XXFemtoniqText (ABA)>> BDC $drawn'), 'AB');
   });
 
   test('a damaged file never throws and never hangs', () {

@@ -59,6 +59,12 @@ jobs:
         run: python tool/harfbuzz_expected.py --check
       - name: The font in the tests is the font file
         run: python tool/font_to_dart.py --check
+      - name: Get the official Unicode files, checked by SHA-256
+        run: python tool/unicode_tables.py --download build/ucd
+      - name: The Unicode tables come from those files
+        run: python tool/unicode_tables.py --check build/ucd
+      - name: Every official case of the bidirectional algorithm
+        run: dart run tool/bidi_conformance.dart build/ucd
       - name: Write the example
         run: dart run example/example.dart
       - name: Check the example with other programs

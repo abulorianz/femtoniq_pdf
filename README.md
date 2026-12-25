@@ -3,11 +3,11 @@
 Read and write PDF files in pure Dart, with correct, searchable text, tables
 and reports.
 
-**This is the first proof, not a release.** It writes one page of Arabic and
-Kurdish lines. The API will change; see the
+**This is an early stage, not a release.** It writes one page of lines, in any
+mix of the Arabic and Latin scripts. The API will change; see the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 
-![An Arabic and a Kurdish line written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
+![Lines in five languages, and mixed ones, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
 
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).
@@ -27,17 +27,33 @@ import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 final font = PdfFont.parse(fontBytes); // Any TrueType font you may embed.
 final bytes = encodePdfTextPage(
   font: font,
-  lines: ['السلام عليكم', 'گوڵ و ژیان'],
+  lines: ['السلام عليكم', 'گوڵ و ژیان', 'شركة ABC، رقم 0770'],
 );
 ```
 
 `bytes` is the whole file. Saving or sharing it is the caller's job.
 
+A line starts from the side its first letter asks for. An Arabic invoice may
+have lines that start with a Latin name, so it fixes the direction:
+
+```dart
+encodePdfTextPage(
+  font: font,
+  lines: ['ABC للتجارة'],
+  direction: PdfTextDirection.rightToLeft,
+);
+```
+
+By the Unicode rules, a number with spaces in it, such as a phone number, is
+read group by group from the right inside an Arabic line. Put it between
+U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u2069'`.
+
 ## What it does not do yet
 
-- Lines hold letters of the Arabic script, vowel signs, spaces and simple
-  punctuation. Digits, brackets and other scripts give a `PdfTextException`
-  until the bidirectional algorithm is in.
+- Scripts other than Arabic and Latin give a `PdfTextException`, and so do
+  accents typed apart from their letter.
+- A copied line of two directions comes out in the order the reader chooses.
+  Each word and number is found.
 - Words with vowel signs are drawn right, but some readers break them apart
   when copying.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.

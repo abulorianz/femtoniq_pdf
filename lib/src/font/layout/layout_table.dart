@@ -31,9 +31,10 @@ final class LayoutTable {
   final Map<int, Lookup> _parsed = <int, Lookup>{};
 
   /// The lookups of each feature of [script], or of the font's default script
-  /// when it does not name [script].
-  Map<String, List<int>> featuresOf(String script) {
-    final language = _defaultLanguage(script);
+  /// when it does not name [script]. A [languageTag] the font has rules for
+  /// brings its own features.
+  Map<String, List<int>> featuresOf(String script, {String? languageTag}) {
+    final language = _languageSystem(script, languageTag);
     if (language == null) return const <String, List<int>>{};
     final indexes = <int>[
       if (language.u16(2) != _noRequiredFeature) language.u16(2),
@@ -55,7 +56,7 @@ final class LayoutTable {
 
   Lookup lookup(int index) => _parsed[index] ??= _parse(index);
 
-  FontData? _defaultLanguage(String script) {
+  FontData? _languageSystem(String script, String? languageTag) {
     final scripts = _table.at(_table.u16(4));
     FontData? chosen;
     for (var i = 0; i < scripts.u16(0); i++) {
@@ -65,6 +66,11 @@ final class LayoutTable {
       if (tag == script) break;
     }
     if (chosen == null) return null;
+    for (var i = 0; i < chosen.u16(2); i++) {
+      if (chosen.tag(4 + i * 6) == languageTag) {
+        return chosen.at(chosen.u16(4 + i * 6 + 4));
+      }
+    }
     final offset = chosen.u16(0);
     return offset == 0 ? null : chosen.at(offset);
   }
