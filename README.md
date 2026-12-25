@@ -77,8 +77,8 @@ PdfDocumentWriter(
 
 Texts have a `color`, and `PdfBox` gives an element a ground and a border.
 `PdfTableLook` has the lines and colours of a table. Without one, a table is a
-`ledger`: a line around each cell, and every second row light blue. There are also
-`lined`, `grid`, `striped` and `plain`. Change one, or make your own:
+`ledger`: a line around each cell, and every second row light blue. There are
+also `lined`, `grid`, `striped` and `plain`. Change one, or make your own:
 
 ```dart
 look: PdfTableLook.ledger.copyWith(headerFill: const PdfColor(0xFFE8CC)),
