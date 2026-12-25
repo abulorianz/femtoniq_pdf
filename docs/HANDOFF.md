@@ -7,41 +7,33 @@ wins over all of them: check what is said here before relying on it.
 
 ## Where it stands
 
-| Part of 0.1.0 | State |
-| --- | --- |
-| 1. Pages (#5) | On `main` |
-| 2. Tables (#6) | On `main`, `b3179e07ba2ce0458d155971b9db4a684aa8a709` |
-| 3. Looks (#7) | On `main` |
-| 4. Numbers (#9) | On `main` |
+All of 0.1.0 is on `main`: pages (#5), tables (#6), looks (#7), numbers (#9) and
+the texts of the release (#10). It is **not on pub.dev yet**. All work is
+pushed; there is none left on a machine.
 
-Nothing is on pub.dev. All work is pushed; there is none left on a machine.
+`dart pub publish --dry-run` finds nothing wrong. It was run on a copy without
+`publish_to: none`.
 
 ## What to do next, in this order
 
-### 1. The default look of a table
+### 1. The release of 0.1.0
 
-Done in #7 (decisions 23 and 25).
+- The owner looks at `build/invoice.pdf` in Adobe Reader.
+- **The owner publishes**, and removes `publish_to: none` himself. Never do
+  either for him.
+- After that, a tag and a release on GitHub, if he wants them.
 
-### 2. Numbers: the fourth pull request
+### 2. 0.2.0, reports
 
-Done: 10,000 rows in 1.1 s instead of 2.6 s, with the same bytes. The numbers
-are in the ROADMAP, and `tool/measure.dart` takes them again. No phone and no
-browser was measured: `NOT VERIFIED`.
+Questions for the owner come first, all in one message, before any code. What
+belongs to it is in the ROADMAP. Decision 6 already says who works out the
+totals.
 
-What is left is spread out: about a sixth of the time is the compression in
-`archive`, and no single function of ours stands out.
+### Speed, if it is asked for again
 
-### 3. The release of 0.1.0
-
-The version, the CHANGELOG and the README are final, and
-`dart pub publish --dry-run` finds nothing wrong. It was run on a copy without
-`publish_to: none`. **The owner publishes**, and removes that line himself. A
-tag and a release on GitHub come after that.
-
-### 4. 0.2.0, reports
-
-Questions for the owner come first, all in one message, before any code.
-Decision 6 already says who works out the totals.
+10,000 rows take 1.1 s. The numbers are in the ROADMAP, and `tool/measure.dart`
+takes them again. What is left is spread out: about a sixth of the time is the
+compression in `archive`, and no single function of ours stands out.
 
 ## How the owner decides
 
@@ -59,9 +51,15 @@ Decision 6 already says who works out the totals.
   merge: no `Co-authored-by`, no "Generated with". Look before merging, not
   after. Commit as the owner:
   `abu_lorianz <50519242+abulorianz@users.noreply.github.com>`.
-- Some tools add such a line to the description of a pull request when it is
-  made or edited. The workflow `pr-description-cleanup.yml` removes it; check
-  that it did.
+- Some tools add such a line to the description of a pull request when they make
+  or edit it. The workflow `pr-description-cleanup.yml` removes it, but **it
+  stays in the history of the description**, where everyone can read it. So push
+  the branch and give the owner a link that fills in the title and the text:
+  `https://github.com/abulorianz/femtoniq_pdf/compare/main...BRANCH?quick_pull=1&title=...&body=...`.
+  He opens the pull request, and nothing is added. Do not edit the description
+  after that.
+- If the line is there after all, stop and tell the owner before merging. He
+  deletes that version under "edited", above the description.
 - When squashing, give the title and the message yourself, so that nothing is
   added to them.
 - Merged branches delete themselves. `main` takes no direct or forced push.
