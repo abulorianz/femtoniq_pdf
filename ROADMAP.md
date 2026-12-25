@@ -61,6 +61,8 @@ Limits that stay, for now:
 
 ## 0.1.0 — writing
 
+Published on 2026-12-25.
+
 In four pull requests (decision 20).
 
 1. Pages

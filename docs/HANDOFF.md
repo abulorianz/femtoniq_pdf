@@ -7,27 +7,36 @@ wins over all of them: check what is said here before relying on it.
 
 ## Where it stands
 
-All of 0.1.0 is on `main`: pages (#5), tables (#6), looks (#7), numbers (#9) and
-the texts of the release (#10). It is **not on pub.dev yet**. All work is
+**0.1.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)** since
+2026-12-25, under the publisher `femtoniq.com`. The published files are those of
+`main` at `feaf8d8ba732499ed0f39f09393bb598106ff9d6`, but for the lines of
+`publish_to: none` in `pubspec.yaml`, which stay in the repository. All work is
 pushed; there is none left on a machine.
 
-`dart pub publish --dry-run` finds nothing wrong. It was run on a copy without
-`publish_to: none`.
+A tag `v0.1.0` and a release on GitHub are the owner's to make, if he wants them.
 
-## What to do next, in this order
+## What to do next: 0.2.0, reports
 
-### 1. The release of 0.1.0
+What belongs to it is in the ROADMAP. No code is written yet. The owner was
+asked the eight questions below on 2026-12-25 and **has not answered them**. Ask
+him first, all in one message and written out in full. "Agreed" means the
+recommended option of each. Then write the answers into `DECISIONS.md`, from
+number 26 on.
 
-- The owner looks at `build/invoice.pdf` in Adobe Reader.
-- **The owner publishes**, and removes `publish_to: none` himself. Never do
-  either for him.
-- After that, a tag and a release on GitHub, if he wants them.
+| # | Question | A | B | C | Recommended |
+| --- | --- | --- | --- | --- | --- |
+| 1 | How does an app write a report? | One `PdfReport` with a title, company, table and totals. Medium cost, least code in the app | Parts that the app puts together, such as `PdfReportHeader` and `PdfTotals`. Less cost, more code in each app | A template for each kind, such as `PdfInvoice`. More cost, and each new kind needs a release | A, built of the parts of B, which stay open to apps |
+| 2 | Who gives an amount its form? | The package: `1250000` becomes `1,250,000`. Medium cost, one form everywhere | The app gives `1,250,000`. Less cost, but totals are harder to check | Both. More cost, and easy to mix up | A, with the decimals of each currency: 0 for IQD, 2 for USD |
+| 3 | How are totals of several currencies shown? | A line for each currency below the table. Small cost | A column for each. Medium cost, takes width | A table for each. Medium cost, breaks the order of the dates | A |
+| 4 | How do groups come, such as the sales of each customer? | The app gives group by group: a name, rows, a subtotal. Medium cost, memory stays flat | Sorted rows; a new name starts a group. Medium cost, a wrong order repeats groups | The package sorts. More cost, holds all rows in memory | A |
+| 5 | What if a total of the app is wrong (decision 6)? | A typed error with both numbers. Small cost, no wrong report | Go on and tell the app. Medium cost, easy to overlook | A mark on the paper. Medium cost, the customer sees it | A. In a long file pages are already written by then, so the app deletes the file |
+| 6 | Are there totals of each page? | Off, with an option. Medium cost, short invoices stay clean | Always on. Less cost, too much on one page | Carried forward: "so far" at the end of a page, and again on the next. More cost, good for statements | A, with both forms: the sum of the page, or carried forward |
+| 7 | Where do fixed words come from, such as "page" and "total"? | Arabic and English are built in, the app gives others. Small cost | Five languages are built in. More cost, and Kurdish and Turkish need a reader who knows them | The app gives all. Less cost, more work for each app | A, and each word can be changed |
+| 8 | The example that writes the same data to Excel? | A folder of its own with `femtoniq_xlsx` in its own `pubspec.yaml`. Small cost, nothing is added to the package | Only a text in the README. Less cost, CI does not check it | Later. No cost | A |
 
-### 2. 0.2.0, reports
-
-Questions for the owner come first, all in one message, before any code. What
-belongs to it is in the ROADMAP. Decision 6 already says who works out the
-totals.
+Then three pull requests: the report and its amounts; groups and totals; the
+four examples and the one for Excel. **Show the owner pictures of how a report
+looks, and wait for his yes, before merging.**
 
 ### Speed, if it is asked for again
 
@@ -89,7 +98,8 @@ kept. After a change to shaping or to breaking lines, do the like again.
 
 ## Not verified
 
-- Adobe Reader, for anything at all.
+- Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
+  not ask him for it.
 - A phone, for speed and memory.
 - `sample.pdf` and `invoice.pdf` in Firefox itself; only its engine, pdf.js, was
   used, and it was not run on pictures or colours.
