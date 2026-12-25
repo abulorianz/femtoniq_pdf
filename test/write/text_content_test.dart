@@ -1,18 +1,24 @@
 import 'package:femtoniq_pdf/src/font/pdf_font.dart';
 import 'package:femtoniq_pdf/src/shaping/line_shaper.dart';
-import 'package:femtoniq_pdf/src/write/embedded_font.dart';
+import 'package:femtoniq_pdf/src/write/font_set.dart';
 import 'package:femtoniq_pdf/src/write/text_content.dart';
 import 'package:test/test.dart';
 
+import '../fonts/amiri_regular.dart';
 import '../fonts/vazirmatn_regular.dart';
 
 void main() {
   final font = PdfFont.parse(vazirmatnRegular);
 
   String contentOf(List<String> lines) {
-    final content = TextContent(EmbeddedFont(font), 'F1');
+    final content = TextContent(FontSet());
     for (final line in lines) {
-      content.addLine(LineShaper(font).shape(line), x: 0, y: 0, size: 10);
+      content.addLine(
+        LineShaper().shape(<FontSpan>[(text: line, font: font)]),
+        x: 0,
+        y: 0,
+        size: 10,
+      );
     }
     return content.toString();
   }
@@ -30,14 +36,45 @@ void main() {
     expect(moves.every((move) => move.abs() < 100), isTrue);
   });
 
-  test('a lifted mark does not lift the next line', () {
+  test('the room a font makes for a mark goes to its letter', () {
+    // Amiri moves the letters around a kasra apart. A jump of the pen there
+    // was read by PDFium as a space inside the word.
+    final amiri = PdfFont.parse(amiriRegular);
+    final content = TextContent(FontSet());
+    for (final word in const <String>['سَمِعَ', 'رَاجِعْ', 'نُسِخَ']) {
+      content.addLine(
+        LineShaper().shape(<FontSpan>[(text: word, font: amiri)]),
+        x: 0,
+        y: 0,
+        size: 10,
+      );
+    }
+    expect('$content', isNot(matches(RegExp('> -?[0-9.]+ <'))));
+  });
+
+  test('signs that a font joins are one shape with a stated text', () {
     // Two signs on a stretched line, of which the font joins the second.
-    const lifted = '\u0640\u0670\u064F';
-    final content = contentOf(const <String>[lifted, 'ب']);
-    expect(content, contains('ActualText'));
-    final texts = content.split('ET\n');
-    expect(texts[0], contains(' Ts'));
-    expect(texts[0].trimRight(), endsWith('0 Ts'));
-    expect(texts[1], isNot(contains('Ts')));
+    final content = contentOf(const <String>['\u0640\u0670\u064F', 'ب']);
+    expect('ActualText'.allMatches(content), hasLength(1));
+    expect(content, isNot(contains('Ts')));
+    final [stated, letter] = content.trim().split('ET\n');
+    expect(RegExp('<....>').allMatches(stated), hasLength(1));
+    expect(letter, isNot(contains('ActualText')));
+  });
+
+  test('changes the font only where another one starts', () {
+    final other = PdfFont.parse(amiriRegular);
+    final content = TextContent(FontSet());
+    final line = LineShaper().shape(<FontSpan>[
+      (text: 'المبلغ: ', font: font),
+      (text: '1,250 دينار ', font: other),
+      (text: 'ABC', font: font),
+    ]);
+    content.addLine(line, x: 0, y: 0, size: 10);
+    // From left to right on the page.
+    expect(
+      RegExp('/(F.) 10 Tf').allMatches('$content').map((match) => match[1]),
+      <String>['F1', 'F2', 'F1'],
+    );
   });
 }

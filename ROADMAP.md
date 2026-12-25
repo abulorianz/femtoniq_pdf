@@ -27,15 +27,37 @@
       so the pen never moves back. Of 400 lines of random letters and signs,
       PDFium read all exactly and Poppler 365 (2026-12-25); of 400 lines
       without signs, both read all.
-- [ ] Mixed lines in other readers. They find every word and number, but each
-      puts the parts of a copied line in an order of its own. In PDFium, the
-      engine of Chrome, `INV-1024` inside an Arabic line is found only by its
-      parts, and a vowel sign at the end of a word changes places with a colon
-      or full stop right after it.
-- [ ] The remaining kinds of layout rules (`GSUB` 2, 3, 5, 7, 8 and `GPOS` 3,
-      7), fractions with U+2044, and the combining signs outside U+064B to
-      U+0652 and U+0670. Until then they give a typed error.
-- [ ] More than one font on a page, bold among them.
+- [x] More than one font on a line, such as a bold word. Letters join over the
+      border of two fonts.
+- [x] Every kind of layout rule (`GSUB` 1 to 8, `GPOS` 1 to 9). Amiri and
+      Scheherazade New: 60,000 random lines, none drawn otherwise than by
+      HarfBuzz (2026-12-25). A small font of our own tests the rules that
+      these do not use.
+- [ ] Fractions with U+2044, and the combining signs outside U+064B to U+0652
+      and U+0670. Until then they give a typed error.
+
+What other readers do with a copied text, measured on 2026-12-25. Of 200
+random lines in each font, with a sign on nearly every letter, this many came
+out changed; without signs, none did in any of the three.
+
+| Reader | Vazirmatn | Amiri | Scheherazade New |
+| --- | --- | --- | --- |
+| PDFium, the engine of Chrome | 0 | 0 | 0 |
+| Poppler | 21 | 11 | 7 |
+| pdf.js, the engine of Firefox | 200 | 200 | 200 |
+
+Limits that stay, for now:
+
+- pdf.js moves a sign at the end of a word to the other side of the space.
+- PDFium swaps a sign at the end of a word with a colon or full stop right
+  after it.
+- A copied line of two directions has its parts in the reader's own order. In
+  PDFium, `INV-1024` inside an Arabic line is found only by its parts. The
+  other order helps PDFium and breaks pdf.js, so it is not used (decision 13).
+- pdf.js puts the parts of an Arabic line in several fonts in the order they
+  stand from left to right. Each word is found, unless its letters are in two
+  fonts.
+- Not tried in Adobe Reader.
 
 ## 0.1.0 — writing
 

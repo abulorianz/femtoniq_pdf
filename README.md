@@ -44,6 +44,16 @@ encodePdfTextPage(
 );
 ```
 
+For a bold word, give the line in spans, each with its font:
+
+```dart
+encodePdfSpansPage(
+  lines: [
+    [PdfTextSpan('المجموع: ', font), PdfTextSpan('1,250,000', boldFont)],
+  ],
+);
+```
+
 By the Unicode rules, a number with spaces in it, such as a phone number, is
 read group by group from the right inside an Arabic line. Put it between
 U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u2069'`.
@@ -55,4 +65,6 @@ U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u206
 - A copied line of two directions comes out in the order the reader chooses.
   Each word and number is found, but Chrome finds `INV-1024` inside an Arabic
   line only by its parts.
+- Firefox copies a vowel sign at the end of a word to the wrong side of the
+  space after it. Text without vowel signs comes out right.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.

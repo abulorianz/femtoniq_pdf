@@ -15,8 +15,18 @@ final class LatinRules implements ScriptRules {
 
   @override
   List<List<String>> get stages => const <List<String>>[
-    <String>['ltra', 'ltrm'],
-    <String>['ccmp', 'locl', 'rlig', 'calt', 'clig', 'liga', 'rclt'],
+    <String>[
+      'ltra',
+      'ltrm',
+      'ccmp',
+      'locl',
+      'rlig',
+      'calt',
+      'clig',
+      'liga',
+      'rclt',
+      ...positionFeatures,
+    ],
   ];
 
   /// Letters that hold their marks. Marks typed on their own after a letter

@@ -26,14 +26,6 @@ final class RunShaper {
         final table => LayoutTable(table, extensionType: 9),
       };
 
-  static const List<String> _positionFeatures = <String>[
-    'curs',
-    'dist',
-    'kern',
-    'mark',
-    'mkmk',
-  ];
-
   final PdfFont _font;
 
   /// The OpenType tag of the language, for fonts with rules of its own.
@@ -48,7 +40,8 @@ final class RunShaper {
   final Map<String, List<int>> _positionLookups = <String, List<int>>{};
 
   /// Shapes [codePoints], in reading order. [indexes] are their places in the
-  /// whole text, for the exceptions.
+  /// whole text, for the exceptions. [forms] are the forms that neighbours in
+  /// another font ask for, when there are any.
   ///
   /// Throws a [PdfTextException] for a character that the font has no shape
   /// for, or that [rules] do not take.
@@ -56,10 +49,17 @@ final class RunShaper {
     List<int> codePoints,
     ScriptRules rules, {
     List<int>? indexes,
+    List<LetterForm?>? forms,
   }) {
-    final slots = _slotsOf(codePoints, rules, indexes);
+    final slots = _slotsOf(
+      codePoints,
+      rules,
+      indexes,
+      forms ?? rules.formsOf(codePoints),
+    );
     final walker = GlyphWalker(slots, _definitions);
     _substitute(walker, rules);
+    _checkMirrors(slots, rules, indexes);
     _position(walker, rules);
     return _place(walker, codePoints, isRightToLeft: rules.isRightToLeft);
   }
@@ -68,6 +68,7 @@ final class RunShaper {
     List<int> codePoints,
     ScriptRules rules,
     List<int>? indexes,
+    List<LetterForm?> forms,
   ) {
     for (final (i, code) in codePoints.indexed) {
       if (!rules.accepts(code)) {
@@ -78,17 +79,13 @@ final class RunShaper {
         );
       }
     }
-    final forms = rules.formsOf(codePoints);
     final slots = <GlyphSlot>[];
     for (final (i, code) in codePoints.indexed) {
-      final glyph = _glyphFor(code, isRightToLeft: rules.isRightToLeft);
-      if (glyph == 0) {
-        throw PdfTextException(
-          PdfTextError.missingGlyph,
-          codePoint: code,
-          index: indexes?[i] ?? i,
-        );
-      }
+      // Brackets and the like turn around with the direction.
+      final mirrored = rules.isRightToLeft ? mirrorOf(code) : code;
+      final turned = mirrored == code ? 0 : _font.glyphFor(mirrored);
+      final glyph = turned != 0 ? turned : _glyphFor(code);
+      if (glyph == 0) throw _missing(code, indexes?[i] ?? i);
       slots.add(
         GlyphSlot(
           glyph: glyph,
@@ -98,6 +95,7 @@ final class RunShaper {
           end: i + 1,
           form: forms[i],
           isMark: isArabicMark(code),
+          isMirrored: turned != 0,
         ),
       );
     }
@@ -105,12 +103,34 @@ final class RunShaper {
     return slots;
   }
 
-  int _glyphFor(int code, {required bool isRightToLeft}) {
-    // Brackets and the like turn around with the direction.
-    final glyph = _font.glyphFor(isRightToLeft ? mirrorOf(code) : code);
+  static PdfTextException _missing(int code, int index) => PdfTextException(
+    PdfTextError.missingGlyph,
+    codePoint: code,
+    index: index,
+  );
+
+  int _glyphFor(int code) {
+    final glyph = _font.glyphFor(code);
     // The joiners are never drawn, so a font without them can do.
     final isJoiner = code == zeroWidthJoiner || code == zeroWidthNonJoiner;
     return glyph == 0 && isJoiner ? _font.glyphFor(0x20) : glyph;
+  }
+
+  /// A sign that should be turned around, in a font without the turned sign,
+  /// must have been replaced by a rule of the font.
+  void _checkMirrors(
+    List<GlyphSlot> slots,
+    ScriptRules rules,
+    List<int>? indexes,
+  ) {
+    if (!rules.isRightToLeft) return;
+    for (final slot in slots) {
+      if (slot.isMirrored || slot.codePoints.length != 1) continue;
+      final code = slot.codePoints.single;
+      if (mirrorOf(code) != code && slot.glyph == _font.glyphFor(code)) {
+        throw _missing(code, indexes?[slot.start] ?? slot.start);
+      }
+    }
   }
 
   void _substitute(GlyphWalker walker, ScriptRules rules) {
@@ -121,12 +141,23 @@ final class RunShaper {
       languageTag: _languageTag,
     );
     final substitution = Substitution(table, walker, _definitions);
+    final forms = LetterForm.values.asNameMap();
+    bool takes(String tag, GlyphSlot slot) => tag == 'rtlm'
+        ? !slot.isMirrored
+        : !forms.containsKey(tag) || slot.form == forms[tag];
     for (final stage in rules.stages) {
-      final form = LetterForm.values.asNameMap()[stage.first];
-      final lookups = <int>{for (final tag in stage) ...?features[tag]}.toList()
-        ..sort();
-      for (final index in lookups) {
-        substitution.apply(index, (slot) => form == null || slot.form == form);
+      final tags = <int, List<String>>{};
+      for (final tag in stage) {
+        for (final index in features[tag] ?? const <int>[]) {
+          (tags[index] ??= <String>[]).add(tag);
+        }
+      }
+      for (final index in tags.keys.toList()..sort()) {
+        final wanted = tags[index]!;
+        substitution.apply(
+          index,
+          (slot) => wanted.any((tag) => takes(tag, slot)),
+        );
       }
     }
   }
@@ -142,10 +173,12 @@ final class RunShaper {
       final lookups = _positionLookups[rules.tag] ??= () {
         final features = table.featuresOf(rules.tag, languageTag: _languageTag);
         return <int>{
-          for (final tag in _positionFeatures) ...?features[tag],
+          for (final tag in positionFeatures) ...?features[tag],
         }.toList()..sort();
       }();
-      lookups.forEach(Positioning(table, walker).apply);
+      lookups.forEach(
+        Positioning(table, walker, isRightToLeft: rules.isRightToLeft).apply,
+      );
     }
     for (final slot in walker.slots) {
       if (walker.isMark(slot)) slot.advance = 0;
@@ -160,12 +193,14 @@ final class RunShaper {
     final slots = walker.slots;
     final width = slots.fold(0, (sum, slot) => sum + slot.advance);
     final origins = <GlyphSlot, (int, int)>{};
+    final lefts = <GlyphSlot, int>{};
     var pen = isRightToLeft ? width : 0;
     for (final slot in slots) {
       if (isRightToLeft) pen -= slot.advance;
+      lefts[slot] = pen;
       final target = origins[slot.anchor];
       origins[slot] = target == null
-          ? (pen + slot.dx, slot.dy)
+          ? (pen + slot.dx, _heightOf(slot))
           : (target.$1 + slot.dx, target.$2 + slot.dy);
       if (!isRightToLeft) pen += slot.advance;
     }
@@ -175,7 +210,9 @@ final class RunShaper {
       var end = slots[i].end;
       final glyphs = <PlacedGlyph>[];
       do {
-        glyphs.add(_placed(slots[i], origins[slots[i]]!, walker));
+        glyphs.add(
+          _placed(slots[i], origins[slots[i]]!, lefts[slots[i]]!, walker),
+        );
         if (slots[i].end > end) end = slots[i].end;
         i++;
         // Marks stay with their letter.
@@ -183,16 +220,36 @@ final class RunShaper {
           (slots[i].start < end || walker.isMark(slots[i])));
       clusters.add(GlyphCluster(codePoints.sublist(start, end), glyphs));
     }
-    return ShapedRun(clusters, width, isRightToLeft: isRightToLeft);
+    return ShapedRun(
+      clusters,
+      width,
+      font: _font,
+      isRightToLeft: isRightToLeft,
+    );
   }
 
-  PlacedGlyph _placed(GlyphSlot slot, (int, int) origin, GlyphWalker walker) {
+  /// The height of a letter, with that of the letters it follows.
+  static int _heightOf(GlyphSlot slot) {
+    var height = 0;
+    for (GlyphSlot? link = slot; link != null; link = link.leans) {
+      height += link.dy;
+    }
+    return height;
+  }
+
+  PlacedGlyph _placed(
+    GlyphSlot slot,
+    (int, int) origin,
+    int left,
+    GlyphWalker walker,
+  ) {
     final isHidden = slot.isJoiner || slot.isNonJoiner;
     return PlacedGlyph(
       isHidden ? _font.glyphFor(0x20) : slot.glyph,
       slot.codePoints,
       origin.$1,
       origin.$2,
+      left: left,
       advance: slot.advance,
       isMark: isHidden || walker.isMark(slot),
     );

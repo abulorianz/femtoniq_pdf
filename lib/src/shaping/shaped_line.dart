@@ -1,3 +1,5 @@
+import '../font/pdf_font.dart';
+
 /// A glyph in its place on a line. Measures are in font units; [x] is counted
 /// from the left end of its run, [y] up from the baseline.
 final class PlacedGlyph {
@@ -6,19 +8,22 @@ final class PlacedGlyph {
     this.codePoints,
     this.x,
     this.y, {
+    required this.left,
     required this.advance,
     this.isMark = false,
   });
 
   final int glyph;
 
-  /// The characters the glyph draws.
+  /// The characters the glyph draws. A glyph that a font adds to another one,
+  /// such as the dots of a letter, has none of its own.
   final List<int> codePoints;
   final int x;
   final int y;
 
   /// The room it takes on this line, which the font may set by the letters
-  /// around it.
+  /// around it: from [left], [advance] wide. The glyph may be drawn off it.
+  final int left;
   final int advance;
 
   /// Whether it stands on a letter and takes no room of its own.
@@ -37,15 +42,21 @@ final class GlyphCluster {
   final List<PlacedGlyph> glyphs;
 }
 
-/// A part of a line in one script and one direction.
+/// A part of a line in one font, one script and one direction.
 final class ShapedRun {
-  const ShapedRun(this.clusters, this.width, {required this.isRightToLeft});
+  const ShapedRun(
+    this.clusters,
+    this.width, {
+    required this.font,
+    required this.isRightToLeft,
+  });
 
   /// In reading order.
   final List<GlyphCluster> clusters;
 
-  /// In font units.
+  /// In the units of [font].
   final int width;
+  final PdfFont font;
   final bool isRightToLeft;
 }
 
@@ -66,6 +77,7 @@ final class ShapedLine {
   /// The direction of the line as a whole: where it starts.
   final bool isRightToLeft;
 
-  /// In font units.
-  int get width => runs.fold(0, (sum, run) => sum + run.width);
+  /// The width of the line at [size], in the measure of [size].
+  double widthAt(double size) =>
+      runs.fold(0, (sum, run) => sum + run.width * size / run.font.unitsPerEm);
 }

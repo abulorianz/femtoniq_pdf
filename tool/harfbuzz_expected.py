@@ -8,14 +8,23 @@ HarfBuzz is a tool of the tests only. The package does not use it.
 """
 
 import pathlib
+import random
 import sys
 import unicodedata
 
 import uharfbuzz as hb
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FONT = ROOT / 'test/fonts/Vazirmatn-Regular.ttf'
 OUT = ROOT / 'test/shaping/harfbuzz_expected.dart'
+
+# Three fonts, built in three ways, and a small one of our own with the rules
+# they do not use. The name is what the Dart lists start with.
+FONTS = [
+    ('vazirmatn', 'Vazirmatn-Regular.ttf'),
+    ('amiri', 'Amiri-Regular.ttf'),
+    ('scheherazade', 'ScheherazadeNew-Regular.ttf'),
+    ('layoutTest', 'LayoutTest.ttf'),
+]
 
 ARABIC = 'السلام عليكم، هذا سطر عربي قابل للبحث'
 KURDISH = 'بەڕێوەبردنی کۆمپانیا: ژمارەی پارەی گوڵ، چا و ڤیدیۆ'
@@ -59,10 +68,41 @@ LATIN = [
     ('٠١٢٣٤٥٦٧٨٩ ۰۱۲۳۴۵۶۷۸۹ ٣٫٥ ٪', 'en'),
     ('fi\u200cfi A\u200dV', 'en'),
 ]
-LANGUAGE_TAGS = {'tr': 'TRK ', 'fr': 'FRA ', 'ro': 'ROM '}
+# For the rules of the small font: see layout_test_font.py.
+LAYOUT_TEST = [
+    (text, 'en') for text in (
+        'a aa', 'bbc bb bcb', 'deed dee de', 'ghhg gh hgh', 'fh f fhh',
+        'ijkikjkj ij jk', 'op po p', 'lmlnlmn nn', 'abc def ghi jkl mno p')
+]
+LANGUAGE_TAGS = {'tr': 'TRK ', 'fr': 'FRA ', 'ro': 'ROM ', 'ar': 'ARA ',
+                 'ku': 'KUR ', 'ur': 'URD ', 'sd': 'SND '}
+
+# Lines in the Arabic script, for fonts with rules for one language.
+ARABIC_BY_LANGUAGE = [
+    ('بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ ۴۵۶۷ ههه، م؛', language)
+    for language in ('ar', 'ku', 'ur', 'sd')
+]
 
 # Signs inside right-to-left text, where brackets turn around.
 SIGNS = ['(نص) [نص] {نص} <نص> «نص»', 'أ/ب - ج = د + ه & و * ز', '"علي" \'حسن\' …']
+
+
+def random_lines():
+    """Letters with signs in combinations that nobody thought of."""
+    pick = random.Random(1)
+    letters = 'ابتجحدرسصطعفكلمنهويىةآأإؤئءگڵێەڕپچژۆیکهـ'
+    signs = '\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0670'
+    for _ in range(80):
+        text = ''
+        for _ in range(12):
+            chance = pick.random()
+            if chance < 0.1 and text:
+                text += ' '
+                continue
+            text += letters[int(pick.random() * len(letters))]
+            while pick.random() < 0.35:
+                text += signs[int(pick.random() * len(signs))]
+        yield text
 
 
 def right_to_left_lines():
@@ -77,14 +117,15 @@ def right_to_left_lines():
         if unicodedata.category(char) in ('Lo', 'Lm') and code not in NOT_YET:
             # Alone, first, in the middle and last.
             yield f'{char} {char}ب ب{char}ب ب{char}'
+    yield from random_lines()
 
 
-def shape(font, text, language=None):
-    """Glyphs in reading order. A language means a line of Latin script."""
+def shape(font, text, language, is_latin):
+    """Glyphs in reading order."""
     buffer = hb.Buffer()
     buffer.add_str(text)
-    buffer.direction = 'ltr' if language else 'rtl'
-    buffer.script = 'Latn' if language else 'Arab'
+    buffer.direction = 'ltr' if is_latin else 'rtl'
+    buffer.script = 'Latn' if is_latin else 'Arab'
     buffer.language = language or 'und'
     hb.shape(font, buffer)
     pen = 0
@@ -94,20 +135,20 @@ def shape(font, text, language=None):
                        position.y_offset))
         pen += position.x_advance
     # HarfBuzz gives the line from left to right.
-    return pen, placed if language else placed[::-1]
+    return pen, placed if is_latin else placed[::-1]
 
 
 def quoted(text):
     return "'" + ''.join(f'\\u{ord(char):04X}' for char in text) + "'"
 
 
-def listing(name, about, font, lines):
+def listing(name, about, font, lines, is_latin):
     yield f'/// {about}'
     yield f'const List<HarfbuzzLine> {name} = <HarfbuzzLine>['
     for text, language in lines:
         if any(not font.get_nominal_glyph(ord(char)) for char in text):
             continue
-        width, placed = shape(font, text, language)
+        width, placed = shape(font, text, language, is_latin)
         numbers = ', '.join(str(n) for glyph in placed for n in glyph)
         tag = LANGUAGE_TAGS.get(language)
         yield f'  // {text}'
@@ -117,21 +158,28 @@ def listing(name, about, font, lines):
     yield ''
 
 
+def lists_of(name, file):
+    font = hb.Font(hb.Face((ROOT / 'test/fonts' / file).read_bytes()))
+    arabic = [(text, None) for text in right_to_left_lines()]
+    yield from listing(f'{name}ArabicLines',
+                       f'Right to left, in Arabic script. {file}.', font,
+                       arabic + ARABIC_BY_LANGUAGE, False)
+    yield from listing(f'{name}LatinLines',
+                       f'Left to right, in Latin script. {file}.', font,
+                       LAYOUT_TEST if name == 'layoutTest' else LATIN, True)
+
+
 def main():
-    font = hb.Font(hb.Face(FONT.read_bytes()))
     result = '\n'.join([
         '// Written by tool/harfbuzz_expected.py. Do not edit by hand.',
-        f'// HarfBuzz {hb.version_string()}, {FONT.name}.',
+        f'// HarfBuzz {hb.version_string()}.',
         '// dart format off',
         '',
         '/// The text, the OpenType tag of its language, the width of the line,',
         '/// and glyph, x and y of each glyph in reading order.',
         'typedef HarfbuzzLine = (String, String?, int, List<int>);',
         '',
-        *listing('harfbuzzArabicLines', 'Right to left, in Arabic script.',
-                 font, ((text, None) for text in right_to_left_lines())),
-        *listing('harfbuzzLatinLines', 'Left to right, in Latin script.',
-                 font, LATIN),
+        *(line for name, file in FONTS for line in lists_of(name, file)),
     ])
     if '--check' in sys.argv:
         if OUT.read_text(encoding='utf-8') != result:

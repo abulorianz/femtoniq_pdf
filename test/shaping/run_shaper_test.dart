@@ -8,13 +8,18 @@ import 'package:femtoniq_pdf/src/shaping/shaped_line.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
+import '../test_fonts.dart';
 import 'harfbuzz_expected.dart';
 
 void main() {
   final font = PdfFont.parse(vazirmatnRegular);
   final shaper = RunShaper(font);
 
-  void matchesHarfbuzz(List<HarfbuzzLine> lines, ScriptRules rules) {
+  void matchesHarfbuzz(
+    PdfFont font,
+    List<HarfbuzzLine> lines,
+    ScriptRules rules,
+  ) {
     for (final (text, languageTag, width, numbers) in lines) {
       test(text, () {
         final run = RunShaper(
@@ -35,13 +40,13 @@ void main() {
     }
   }
 
-  group('draws Arabic script the same as HarfBuzz', () {
-    matchesHarfbuzz(harfbuzzArabicLines, const ArabicRules());
-  });
-
-  group('draws Latin script the same as HarfBuzz', () {
-    matchesHarfbuzz(harfbuzzLatinLines, const LatinRules());
-  });
+  for (final (bytes, arabic, latin) in testFonts) {
+    final font = PdfFont.parse(bytes);
+    group('${font.postScriptName} is drawn the same as by HarfBuzz', () {
+      matchesHarfbuzz(font, arabic, const ArabicRules());
+      matchesHarfbuzz(font, latin, const LatinRules());
+    });
+  }
 
   group('the Kurdish letters', () {
     // The letters that join only the one before them have two shapes, the

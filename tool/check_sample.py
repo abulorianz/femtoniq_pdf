@@ -19,7 +19,7 @@ import sys
 import unicodedata
 
 import pypdfium2
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 LINES = [
     'السلام عليكم، هذا سطر عربي قابل للبحث',
@@ -33,9 +33,11 @@ LINES = [
     'کۆی گشتی: 1,250,000 دینار (Total)',
     'قَالَ مُحَمَّدٌ السَّلَامُ عَلَيْكُمْ',
     'الهاتف: +964 770 123 4567',
+    'رَاجِعْ أَسْعَارَ الْبَضَائِعِ',
+    'مَصَانِعُ وَشَرِكَاتٌ',
+    'المجموع: 1,250,000 دينار',
 ]
-VOWELS = LINES[9]
-DPI = 144
+DPI = 288
 
 
 def run(*command):
@@ -87,9 +89,13 @@ def main():
            LINES[:5])
     # Poppler puts the signs on a letter in the order of Unicode's normal form,
     # in which the two texts are the same.
-    expect('Poppler reads vowel signs', [normal(poppler[9])],
-           [normal(VOWELS)])
-    expect('PDFium reads vowel signs exactly', pdfium[9:10], [VOWELS])
+    for line in (9, 11, 12):
+        expect(f'Poppler reads vowel signs, line {line + 1}',
+               [normal(poppler[line])], [normal(LINES[line])])
+        expect(f'PDFium reads vowel signs exactly, line {line + 1}',
+               [pdfium[line]], [LINES[line]])
+    expect('PDFium reads a line in two fonts exactly', pdfium[13:14],
+           LINES[13:14])
     expect_words('Poppler finds every word and number', poppler)
     expect_words('PDFium finds every word and number', pdfium)
 
@@ -100,15 +106,21 @@ def main():
     # The two may round the page size to a different pixel.
     size = (min(drawn.width, other.width), min(drawn.height, other.height))
     drawn, other = (image.crop((0, 0, *size)) for image in (drawn, other))
-    # A stroke may fall a pixel off; a missing or misplaced letter shows as
-    # dark spots far from any ink of the other picture.
-    small = tuple(side // 4 for side in size)
-    reduced = [image.resize(small, Image.BOX) for image in (drawn, other)]
-    ink = min(image.getextrema()[0] for image in reduced)
-    apart = ImageChops.difference(*reduced).getextrema()[1]
-    if ink > 128 or apart > 90:
-        sys.exit(f'FAILED the pictures: ink {ink}, apart {apart}')
-    print(f'ok  Poppler and PDFium draw the same page (apart {apart} of 255)')
+    # A stroke may fall a pixel or two off; ink of a missing or misplaced sign
+    # is far from any ink of the other picture.
+    if drawn.getextrema()[0] > 96:
+        sys.exit('FAILED the pictures: nothing is drawn')
+    if max(stray_ink(drawn, other), stray_ink(other, drawn)) > 0:
+        sys.exit('FAILED the pictures: they do not show the same')
+    print('ok  Poppler and PDFium draw the same page')
+
+
+def stray_ink(drawn, other):
+    """How many dark dots of [drawn] have no ink of [other] around them."""
+    dark = drawn.point(lambda value: 255 if value < 96 else 0)
+    around = other.filter(ImageFilter.MinFilter(5))
+    empty = around.point(lambda value: 255 if value > 160 else 0)
+    return ImageChops.multiply(dark, empty).histogram()[255]
 
 
 if __name__ == '__main__':

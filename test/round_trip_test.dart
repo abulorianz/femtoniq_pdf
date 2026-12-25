@@ -4,8 +4,11 @@ import 'package:femtoniq_pdf/src/read/pdf_text_document.dart';
 import 'package:femtoniq_pdf/src/read/pdf_text_reader.dart';
 import 'package:test/test.dart';
 
+import 'fonts/amiri_regular.dart';
+import 'fonts/scheherazade_new_regular.dart';
 import 'fonts/vazirmatn_regular.dart';
 import 'shaping/harfbuzz_expected.dart';
+import 'test_fonts.dart';
 
 /// A line in each of the five languages, and lines that mix them.
 const List<String> lines = <String>[
@@ -73,12 +76,48 @@ void main() {
     expect(fixed.right, closeTo(width - margin, 0.05));
   });
 
-  test('every HarfBuzz line reads back exactly, marks and joiners too', () {
-    for (final (text, _, _, _) in <HarfbuzzLine>[
-      ...harfbuzzArabicLines,
-      ...harfbuzzLatinLines,
-    ]) {
-      expect(readBack(<String>[text]).pages.single.lines.single.text, text);
-    }
+  test('spans in several fonts read back as one line', () {
+    final other = PdfFont.parse(amiriRegular);
+    final third = PdfFont.parse(scheherazadeNewRegular);
+    final spans = <List<PdfTextSpan>>[
+      <PdfTextSpan>[
+        PdfTextSpan('المجموع: ', font),
+        PdfTextSpan('1,250,000 ', other),
+        PdfTextSpan('دينار ', third),
+        PdfTextSpan('Total', font),
+      ],
+      <PdfTextSpan>[PdfTextSpan('مُحَ', font), PdfTextSpan('مَّدٌ', other)],
+      <PdfTextSpan>[
+        PdfTextSpan('Invoice ', other),
+        PdfTextSpan('INV', font),
+        PdfTextSpan('-1024 (فاتورة)', third),
+      ],
+      <PdfTextSpan>[],
+      <PdfTextSpan>[PdfTextSpan('', font), PdfTextSpan('ABC', other)],
+    ];
+    final result = readPdfText(encodePdfSpansPage(lines: spans));
+    final document = (result as PdfReadSuccess<PdfTextDocument>).value;
+    expect(
+      <String>[for (final line in document.pages.single.lines) line.text],
+      <String>[
+        'المجموع: 1,250,000 دينار Total',
+        'مُحَمَّدٌ',
+        'Invoice INV-1024 (فاتورة)',
+        'ABC',
+      ],
+    );
   });
+
+  for (final (bytes, arabic, latin) in testFonts) {
+    final font = PdfFont.parse(bytes);
+    test('every line in ${font.postScriptName} reads back exactly', () {
+      for (final (text, _, _, _) in <HarfbuzzLine>[...arabic, ...latin]) {
+        final result = readPdfText(
+          encodePdfTextPage(font: font, lines: <String>[text], fontSize: 6),
+        );
+        final document = (result as PdfReadSuccess<PdfTextDocument>).value;
+        expect(document.pages.single.lines.single.text, text);
+      }
+    });
+  }
 }

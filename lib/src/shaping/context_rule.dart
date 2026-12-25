@@ -4,23 +4,35 @@ import '../font/layout/glyph_sets.dart';
 import '../font/layout/layout_table.dart';
 import 'glyph_walker.dart';
 
-/// What a matched context asks for: [lookup] at the glyph [at].
+/// What a matched context asks for: [lookup] at the matched glyph number [at].
 typedef ContextAction = ({int at, int lookup});
 
-/// A context that matched: the last glyph of it that the rule may change, and
-/// the actions in order.
-typedef ContextMatch = ({int last, List<ContextAction> actions});
+/// A context that matched: the places of the glyphs that the rule may change,
+/// and the actions in order.
+typedef ContextMatch = ({List<int> places, List<ContextAction> actions});
 
-/// Matches a chained context: glyphs at a place, and those before and after.
-/// Gives `null` when [table] has no rule that matches at [index].
+/// Matches a context: glyphs at a place, and in a [isChained] one also those
+/// before and after. Gives `null` when [table] has no rule that matches at
+/// [index].
 ContextMatch? matchContext(
   GlyphWalker walker,
   Lookup lookup,
   FontData table,
   int index, {
+  required bool isChained,
   required bool isPositioning,
 }) {
-  final matcher = _ContextMatcher(walker, lookup, index, isPositioning);
+  final matcher = _ContextMatcher(
+    walker,
+    lookup,
+    index,
+    isChained: isChained,
+    isPositioning: isPositioning,
+  );
+  // Where a table of format 2 names the classes of the glyphs matched, and
+  // where its sets start.
+  final inputClasses = isChained ? 6 : 4;
+  final sets = isChained ? 10 : 6;
   final glyph = walker.slots[index].glyph;
   switch (table.u16(0)) {
     case 1:
@@ -37,16 +49,16 @@ ContextMatch? matchContext(
         return (value, glyph) => value == classOf(classes, glyph);
       }
 
-      final ownClass = table.u16(6) == 0
-          ? 0
-          : classOf(table.at(table.u16(6)), glyph);
-      if (ownClass >= table.u16(10)) return null;
+      final classes = table.u16(inputClasses);
+      final ownClass = classes == 0 ? 0 : classOf(table.at(classes), glyph);
+      if (ownClass >= table.u16(sets)) return null;
+      bool never(int value, int glyph) => false;
       return matcher.matchSet(
         table,
-        12 + ownClass * 2,
-        byClass(4),
-        byClass(6),
-        byClass(8),
+        sets + 2 + ownClass * 2,
+        isChained ? byClass(4) : never,
+        byClass(inputClasses),
+        isChained ? byClass(8) : never,
       );
     case 3:
       bool covers(int offset, int glyph) =>
@@ -62,11 +74,19 @@ ContextMatch? matchContext(
 typedef _Accepts = bool Function(int value, int glyph);
 
 final class _ContextMatcher {
-  _ContextMatcher(this._walker, this._lookup, this._index, this._isPositioning);
+  _ContextMatcher(
+    this._walker,
+    this._lookup,
+    this._index, {
+    required bool isChained,
+    required bool isPositioning,
+  }) : _isChained = isChained,
+       _isPositioning = isPositioning;
 
   final GlyphWalker _walker;
   final Lookup _lookup;
   final int _index;
+  final bool _isChained;
   final bool _isPositioning;
 
   /// Tries the rules of the set whose offset is at [at], in order.
@@ -99,15 +119,37 @@ final class _ContextMatcher {
     _Accepts after, {
     bool skipsFirst = false,
   }) {
-    final beforeCount = rule.u16(at);
+    final int beforeCount;
+    final int inputCount;
+    final int inputAt;
+    final int afterCount;
+    final int afterAt;
+    final int actionsAt;
     final beforeAt = at + 2;
-    final inputCount = rule.u16(beforeAt + beforeCount * 2);
+    if (_isChained) {
+      beforeCount = rule.u16(at);
+      inputCount = rule.u16(beforeAt + beforeCount * 2);
+      inputAt = beforeAt + beforeCount * 2 + 2;
+    } else {
+      beforeCount = 0;
+      inputCount = rule.u16(at);
+      inputAt = at + 4;
+    }
     if (inputCount == 0) return null;
     final given = skipsFirst ? inputCount - 1 : inputCount;
-    final inputAt = beforeAt + beforeCount * 2 + 2;
-    final afterCount = rule.u16(inputAt + given * 2);
-    final afterAt = inputAt + given * 2 + 2;
-    final actionsAt = afterAt + afterCount * 2;
+    final inputEnd = inputAt + given * 2;
+    if (_isChained) {
+      afterCount = rule.u16(inputEnd);
+      afterAt = inputEnd + 2;
+      actionsAt = afterAt + afterCount * 2;
+    } else {
+      afterCount = 0;
+      afterAt = inputEnd;
+      actionsAt = inputEnd;
+    }
+    // A plain context counts its actions before the glyphs.
+    final actionCount = rule.u16(_isChained ? actionsAt : at + 2);
+    final firstAction = _isChained ? actionsAt + 2 : actionsAt;
 
     final matched = <int>[_index];
     if (!skipsFirst && !input(rule.u16(inputAt), _walker.slots[_index].glyph)) {
@@ -130,14 +172,13 @@ final class _ContextMatcher {
       return null;
     }
     return (
-      last: matched.last,
+      places: matched,
       actions: <ContextAction>[
-        for (var i = 0; i < rule.u16(actionsAt); i++)
-          if (rule.u16(actionsAt + 2 + i * 4) < matched.length)
-            (
-              at: matched[rule.u16(actionsAt + 2 + i * 4)],
-              lookup: rule.u16(actionsAt + 4 + i * 4),
-            ),
+        for (var i = 0; i < actionCount; i++)
+          (
+            at: rule.u16(firstAction + i * 4),
+            lookup: rule.u16(firstAction + 2 + i * 4),
+          ),
       ],
     );
   }

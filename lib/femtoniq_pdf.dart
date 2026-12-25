@@ -8,4 +8,5 @@ library;
 export 'src/errors/pdf_font_exception.dart';
 export 'src/errors/pdf_text_exception.dart';
 export 'src/font/pdf_font.dart' show PdfFont;
-export 'src/write/pdf_text_page.dart' show PdfTextDirection, encodePdfTextPage;
+export 'src/write/pdf_text_page.dart'
+    show PdfTextDirection, PdfTextSpan, encodePdfSpansPage, encodePdfTextPage;

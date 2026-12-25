@@ -5,7 +5,7 @@ import '../errors/pdf_text_exception.dart';
 import '../font/pdf_font.dart';
 import '../objects/pdf_object.dart';
 import '../shaping/line_shaper.dart';
-import 'embedded_font.dart';
+import 'font_set.dart';
 import 'language_tag.dart';
 import 'pdf_file_writer.dart';
 import 'text_content.dart';
@@ -21,9 +21,37 @@ enum PdfTextDirection {
   rightToLeft,
 }
 
-/// A file of one A4 page, with each of [lines] on a line of its own.
+/// A piece of a line and the font it is drawn in, such as a bold word.
+final class PdfTextSpan {
+  const PdfTextSpan(this.text, this.font);
+
+  final String text;
+  final PdfFont font;
+}
+
+/// A file of one A4 page, with each of [lines] on a line of its own, all in
+/// [font]. See [encodePdfSpansPage].
+Uint8List encodePdfTextPage({
+  required PdfFont font,
+  required List<String> lines,
+  double fontSize = 20,
+  PdfTextDirection direction = PdfTextDirection.automatic,
+  String? language,
+  String? title,
+}) => encodePdfSpansPage(
+  lines: <List<PdfTextSpan>>[
+    for (final line in lines) <PdfTextSpan>[PdfTextSpan(line, font)],
+  ],
+  fontSize: fontSize,
+  direction: direction,
+  language: language,
+  title: title,
+);
+
+/// A file of one A4 page, with each of [lines] on a line of its own. The spans
+/// of a line follow each other in the order they are typed.
 ///
-/// This is the first proof of the package, not its final API: it will be
+/// This is the first stage of the package, not its final API: it will be
 /// replaced before 0.1.0.
 ///
 /// A line may mix the Arabic and Latin scripts, numbers and punctuation. It
@@ -32,9 +60,8 @@ enum PdfTextDirection {
 ///
 /// Throws a [PdfTextException] for anything it cannot draw right, and a
 /// `PdfFontException` for a font it cannot use.
-Uint8List encodePdfTextPage({
-  required PdfFont font,
-  required List<String> lines,
+Uint8List encodePdfSpansPage({
+  required List<List<PdfTextSpan>> lines,
   double fontSize = 20,
   PdfTextDirection direction = PdfTextDirection.automatic,
   String? language,
@@ -51,19 +78,19 @@ Uint8List encodePdfTextPage({
     throw ArgumentError.value(lines.length, 'lines', 'too many for one page');
   }
 
-  final shaper = LineShaper(font, languageTag: languageTagOf(language));
-  final embedded = EmbeddedFont(font);
-  final content = TextContent(embedded, 'F1');
+  final shaper = LineShaper(languageTag: languageTagOf(language));
+  final fonts = FontSet();
+  final content = TextContent(fonts);
   for (final (i, line) in lines.indexed) {
     final shaped = shaper.shape(
-      line,
+      <FontSpan>[for (final span in line) (text: span.text, font: span.font)],
       isRightToLeft: switch (direction) {
         PdfTextDirection.automatic => null,
         PdfTextDirection.leftToRight => false,
         PdfTextDirection.rightToLeft => true,
       },
     );
-    final width = shaped.width * fontSize / font.unitsPerEm;
+    final width = shaped.widthAt(fontSize);
     if (width > pageWidth - 2 * margin) {
       throw const PdfTextException(PdfTextError.lineTooWide);
     }
@@ -78,7 +105,7 @@ Uint8List encodePdfTextPage({
   final bytes = BytesBuilder(copy: false);
   final file = PdfFileWriter(_BytesSink(bytes));
   final pages = file.reserve();
-  final fontReference = file.reserve();
+  final fontNames = fonts.write(file);
   final page = file.add(
     PdfDictionary(<String, PdfObject>{
       'Type': const PdfName('Page'),
@@ -89,9 +116,7 @@ Uint8List encodePdfTextPage({
         PdfNumber(pageWidth),
         PdfNumber(pageHeight),
       ]),
-      'Resources': PdfDictionary(<String, PdfObject>{
-        'Font': PdfDictionary(<String, PdfObject>{'F1': fontReference}),
-      }),
+      'Resources': PdfDictionary(<String, PdfObject>{'Font': fontNames}),
       'Contents': file.addStream(latin1.encode(content.toString())),
     }),
   );
@@ -103,7 +128,6 @@ Uint8List encodePdfTextPage({
       'Count': const PdfNumber(1),
     }),
   );
-  embedded.write(file, fontReference);
   file.close(
     catalog: file.add(
       PdfDictionary(<String, PdfObject>{

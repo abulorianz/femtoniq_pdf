@@ -25,6 +25,18 @@ abstract interface class ScriptRules {
   void orderMarks(List<GlyphSlot> slots);
 }
 
+/// The features that place glyphs. Some fonts also replace glyphs under these
+/// names.
+const List<String> positionFeatures = <String>[
+  'abvm',
+  'blwm',
+  'curs',
+  'dist',
+  'kern',
+  'mark',
+  'mkmk',
+];
+
 /// Characters of no script of their own: spaces, digits, punctuation, currency
 /// signs and symbols. They go with the text around them.
 bool isCommonCharacter(int codePoint) {

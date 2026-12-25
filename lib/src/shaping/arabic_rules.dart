@@ -15,14 +15,15 @@ final class ArabicRules implements ScriptRules {
 
   @override
   List<List<String>> get stages => const <List<String>>[
-    <String>['ccmp', 'locl', 'rtla', 'rtlm'],
+    <String>['rtla', 'rtlm'],
+    <String>['ccmp', 'locl'],
     <String>['isol'],
     <String>['fina'],
     <String>['medi'],
     <String>['init'],
     <String>['rlig'],
     <String>['calt'],
-    <String>['rclt', 'liga', 'clig', 'mset'],
+    <String>['rclt', 'liga', 'clig', 'mset', ...positionFeatures],
   ];
 
   @override
