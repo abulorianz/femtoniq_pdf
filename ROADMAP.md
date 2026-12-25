@@ -12,19 +12,25 @@
 - [x] The ten Kurdish letters ڕ ڵ ۆ ێ ە ڤ گ چ پ ژ in every position: 32
       shapes.
 - [x] Only the used letters of the font are kept.
-- [ ] The owner has looked at the page in two PDF readers.
+- [x] The owner has looked at the page in two PDF readers, searched and
+      copied (2026-12-25).
 
 ## Stage 1 — text
 
-- [ ] The bidirectional algorithm, with the official Unicode test data: names
-      in Latin letters, phone numbers and amounts in an Arabic line.
-- [ ] A shaper for the Latin script: English, Turkish and Kurmanji.
+- [x] The bidirectional algorithm: all 861,948 cases of the official tests of
+      Unicode 18.0.0 (`tool/bidi_conformance.dart`).
+- [x] The Latin script: English, Turkish and Kurmanji, with the rules a font
+      has for one language (`locl` and others).
+- [x] Names, phone numbers and amounts in an Arabic or Kurdish line, read back
+      exactly by our reader.
 - [ ] Vowel signs in other readers. Poppler and PDFium break words with vowel
       signs apart when copying; our reader does not. The idea to try: put the
       place of a sign into the small font, so the pen never moves back.
+- [ ] Mixed lines in other readers. They find every word and number, but each
+      puts the parts of a copied line in an order of its own.
 - [ ] The remaining kinds of layout rules (`GSUB` 2, 3, 5, 7, 8 and `GPOS` 3,
-      7), the rules of one language (`locl`), and the combining signs outside
-      U+064B to U+0652 and U+0670. Until then they give a typed error.
+      7), fractions with U+2044, and the combining signs outside U+064B to
+      U+0652 and U+0670. Until then they give a typed error.
 - [ ] More than one font on a page, bold among them.
 
 ## 0.1.0 — writing

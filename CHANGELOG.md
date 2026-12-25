@@ -2,8 +2,11 @@
 
 Not published. The first proof:
 
-- `encodePdfTextPage` writes one page of Arabic and Kurdish lines as real
-  text, shaped with the font's own layout tables.
+- `encodePdfTextPage` writes one page of lines as real text, shaped with the font's own layout tables.
+- Lines mix the Arabic and Latin scripts, numbers and punctuation, by the
+  Unicode Bidirectional Algorithm. The first letter gives the direction of a
+  line, or `PdfTextDirection` fixes it.
+- `language` picks the rules a font has for one language, such as Turkish.
 - Only the used letters of the font go into the file.
 - `PdfFontException` and `PdfTextException`, with fixed codes, for a font or
   a text that cannot be written right.

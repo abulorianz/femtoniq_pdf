@@ -7,7 +7,6 @@
 HarfBuzz is a tool of the tests only. The package does not use it.
 """
 
-import json
 import pathlib
 import sys
 import unicodedata
@@ -48,23 +47,45 @@ WORDS = [
 ]
 
 
-def lines():
+# Lines from left to right, each with its language.
+LATIN = [
+    ('Invoice for ABC Trading, 1,250.75 USD (paid)', 'en'),
+    ('AVATAR Type To. "office" file offline flow fjord', 'en'),
+    ("İstanbul'da ışık, ğüşöç ĞÜŞÖÇ ıİ iI fiyat fi 1.250,75 ₺", 'tr'),
+    ('Kurmancî: çêkirin, şîn, êvar, û, Ê Î Û Ş Ç', 'ku'),
+    ('œuvre Æ ß ñ é à ő ż ř đ ł', 'fr'),
+    ('Știință și țară', 'ro'),
+    ('+964 770 123 4567 #12 50% a/b <x> [y] {z} 2026-12-25', 'en'),
+    ('٠١٢٣٤٥٦٧٨٩ ۰۱۲۳۴۵۶۷۸۹ ٣٫٥ ٪', 'en'),
+    ('fi\u200cfi A\u200dV', 'en'),
+]
+LANGUAGE_TAGS = {'tr': 'TRK ', 'fr': 'FRA ', 'ro': 'ROM '}
+
+# Signs inside right-to-left text, where brackets turn around.
+SIGNS = ['(نص) [نص] {نص} <نص> «نص»', 'أ/ب - ج = د + ه & و * ز', '"علي" \'حسن\' …']
+
+
+def right_to_left_lines():
     yield ARABIC
     yield KURDISH
     yield from WORDS
-    for code in range(0x0620, 0x0700):
+    yield from SIGNS
+    letters = [*range(0x0620, 0x0700), *range(0x0750, 0x0780),
+               *range(0x08A0, 0x08C9)]
+    for code in letters:
         char = chr(code)
         if unicodedata.category(char) in ('Lo', 'Lm') and code not in NOT_YET:
             # Alone, first, in the middle and last.
             yield f'{char} {char}ب ب{char}ب ب{char}'
 
 
-def shape(font, text):
+def shape(font, text, language=None):
+    """Glyphs in reading order. A language means a line of Latin script."""
     buffer = hb.Buffer()
     buffer.add_str(text)
-    buffer.direction = 'rtl'
-    buffer.script = 'Arab'
-    buffer.language = 'und'
+    buffer.direction = 'ltr' if language else 'rtl'
+    buffer.script = 'Latn' if language else 'Arab'
+    buffer.language = language or 'und'
     hb.shape(font, buffer)
     pen = 0
     placed = []
@@ -72,42 +93,53 @@ def shape(font, text):
         placed.append((info.codepoint, pen + position.x_offset,
                        position.y_offset))
         pen += position.x_advance
-    # HarfBuzz gives the line from left to right; we keep the reading order.
-    return pen, placed[::-1]
+    # HarfBuzz gives the line from left to right.
+    return pen, placed if language else placed[::-1]
 
 
 def quoted(text):
     return "'" + ''.join(f'\\u{ord(char):04X}' for char in text) + "'"
 
 
+def listing(name, about, font, lines):
+    yield f'/// {about}'
+    yield f'const List<HarfbuzzLine> {name} = <HarfbuzzLine>['
+    for text, language in lines:
+        if any(not font.get_nominal_glyph(ord(char)) for char in text):
+            continue
+        width, placed = shape(font, text, language)
+        numbers = ', '.join(str(n) for glyph in placed for n in glyph)
+        tag = LANGUAGE_TAGS.get(language)
+        yield f'  // {text}'
+        yield (f"  ({quoted(text)}, {repr(tag) if tag else 'null'}, {width}, "
+               f'<int>[{numbers}]),')
+    yield '];'
+    yield ''
+
+
 def main():
-    face = hb.Face(FONT.read_bytes())
-    font = hb.Font(face)
-    out = [
+    font = hb.Font(hb.Face(FONT.read_bytes()))
+    result = '\n'.join([
         '// Written by tool/harfbuzz_expected.py. Do not edit by hand.',
         f'// HarfBuzz {hb.version_string()}, {FONT.name}.',
         '// dart format off',
         '',
-        '/// The text, the width of the line, and glyph, x and y of each glyph.',
-        'const List<(String, int, List<int>)> harfbuzzLines =',
-        '    <(String, int, List<int>)>[',
-    ]
-    for text in lines():
-        if any(not font.get_nominal_glyph(ord(char)) for char in text):
-            continue
-        width, placed = shape(font, text)
-        numbers = ', '.join(str(n) for glyph in placed for n in glyph)
-        out.append(f'  // {text}')
-        out.append(f'  ({quoted(text)}, {width}, <int>[{numbers}]),')
-    out += ['];', '']
-    result = '\n'.join(out)
+        '/// The text, the OpenType tag of its language, the width of the line,',
+        '/// and glyph, x and y of each glyph in reading order.',
+        'typedef HarfbuzzLine = (String, String?, int, List<int>);',
+        '',
+        *listing('harfbuzzArabicLines', 'Right to left, in Arabic script.',
+                 font, ((text, None) for text in right_to_left_lines())),
+        *listing('harfbuzzLatinLines', 'Left to right, in Latin script.',
+                 font, LATIN),
+    ])
     if '--check' in sys.argv:
         if OUT.read_text(encoding='utf-8') != result:
             sys.exit(f'{OUT.name} does not match HarfBuzz: run this tool again')
         print(f'{OUT.name} matches HarfBuzz {hb.version_string()}')
         return
     OUT.write_text(result, encoding='utf-8')
-    print(json.dumps({'lines': result.count('\n  (')}))
+    print(f"{result.count('  // ')} lines")
 
 
 if __name__ == '__main__':

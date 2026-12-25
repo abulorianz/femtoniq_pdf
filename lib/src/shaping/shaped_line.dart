@@ -1,5 +1,5 @@
 /// A glyph in its place on a line. Measures are in font units; [x] is counted
-/// from the left end of the line, [y] up from the baseline.
+/// from the left end of its run, [y] up from the baseline.
 final class PlacedGlyph {
   const PlacedGlyph(
     this.glyph,
@@ -45,13 +45,35 @@ final class GlyphCluster {
   }
 }
 
-/// A line of text turned into glyphs.
-final class ShapedLine {
-  const ShapedLine(this.clusters, this.width);
+/// A part of a line in one script and one direction.
+final class ShapedRun {
+  const ShapedRun(this.clusters, this.width, {required this.isRightToLeft});
 
   /// In reading order.
   final List<GlyphCluster> clusters;
 
   /// In font units.
   final int width;
+  final bool isRightToLeft;
+}
+
+/// A line of text turned into glyphs.
+final class ShapedLine {
+  const ShapedLine(
+    this.runs, {
+    required this.codePoints,
+    required this.isRightToLeft,
+  });
+
+  /// From left to right, as they stand on the page.
+  final List<ShapedRun> runs;
+
+  /// The text of the line, in the order it was typed.
+  final List<int> codePoints;
+
+  /// The direction of the line as a whole: where it starts.
+  final bool isRightToLeft;
+
+  /// In font units.
+  int get width => runs.fold(0, (sum, run) => sum + run.width);
 }
