@@ -58,4 +58,20 @@ final class PdfTableLook {
 
   /// Between the columns, and at both sides of the table.
   final PdfLine? columnLine;
+
+  /// This look with some of it changed. To leave a line or a colour out, make a
+  /// [PdfTableLook] without it.
+  PdfTableLook copyWith({
+    PdfColor? headerFill,
+    PdfColor? stripeFill,
+    PdfLine? headerLine,
+    PdfLine? rowLine,
+    PdfLine? columnLine,
+  }) => PdfTableLook(
+    headerFill: headerFill ?? this.headerFill,
+    stripeFill: stripeFill ?? this.stripeFill,
+    headerLine: headerLine ?? this.headerLine,
+    rowLine: rowLine ?? this.rowLine,
+    columnLine: columnLine ?? this.columnLine,
+  );
 }

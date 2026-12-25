@@ -12,7 +12,8 @@ Not published:
 - A header and a footer on each page, with its number and how many there are.
 - `PdfColor` for texts, `PdfBox` with a ground and a border, `PdfDivider`, and
   `PdfTableLook` for the lines and colours of a table. By default there is a
-  line around each cell, and every second row is coloured.
+  line around each cell, and every second row is coloured. Each line and colour
+  can be changed.
 - `PdfPicture` shows PNG and JPEG pictures. A picture is in the file once.
 - Lines break at spaces, and long words between letters. A number is drawn
   smaller, never cut or broken.

@@ -165,6 +165,28 @@ void main() {
       expect(look.stripeFill, same(PdfTableLook.striped.stripeFill));
     });
 
+    test('takes a look with one thing changed, and draws it', () {
+      const ledger = PdfTableLook.ledger;
+      final look = ledger.copyWith(headerFill: const PdfColor(0xABCDEF));
+      expect(look.stripeFill, ledger.stripeFill);
+      expect(look.headerLine, same(ledger.headerLine));
+      expect(look.rowLine, same(ledger.rowLine));
+      expect(look.columnLine, same(ledger.columnLine));
+      expect(notesOf(tableOf(look)).first, '0 0 60 10 abcdef');
+
+      final other = ledger.copyWith(
+        stripeFill: ground,
+        headerLine: red,
+        rowLine: blue,
+        columnLine: red,
+      );
+      expect(other.headerFill, ledger.headerFill);
+      expect(other.stripeFill, ground);
+      expect(other.headerLine, same(red));
+      expect(other.rowLine, same(blue));
+      expect(other.columnLine, same(red));
+    });
+
     test('has lines below its rows, and colours behind them', () {
       const look = PdfTableLook(
         headerFill: PdfColor(0x111111),
