@@ -2,25 +2,54 @@ import 'dart:io';
 
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 
-/// Writes one page with a line in each of five languages, mixed lines, and
-/// lines in several fonts:
+/// Writes two files into `build/`: a page with lines in five languages, mixed
+/// and in several fonts, and an invoice of rows and columns on two pages:
 ///
-///     dart run example/example.dart [font.ttf] [out.pdf]
-void main(List<String> arguments) {
-  final fontPath = arguments.isNotEmpty
-      ? arguments[0]
-      : 'test/fonts/Vazirmatn-Regular.ttf';
-  final outPath = arguments.length > 1 ? arguments[1] : 'build/sample.pdf';
+///     dart run example/example.dart
+Future<void> main() async {
+  Directory('build').createSync();
+  await _write('build/sample.pdf', _addLanguages);
+  await _write(
+    'build/invoice.pdf',
+    _addInvoice,
+    direction: PdfTextDirection.rightToLeft,
+  );
+}
 
-  PdfFont read(String path) => PdfFont.parse(File(path).readAsBytesSync());
-  final font = read(fontPath);
-  final amiri = read('test/fonts/Amiri-Regular.ttf');
-  final scheherazade = read('test/fonts/ScheherazadeNew-Regular.ttf');
-
-  final bytes = encodePdfSpansPage(
+Future<void> _write(
+  String path,
+  void Function(PdfDocumentWriter pdf) addTo, {
+  PdfTextDirection direction = PdfTextDirection.automatic,
+}) async {
+  final sink = File(path).openWrite();
+  final pdf = PdfDocumentWriter(
+    sink,
+    style: _normal,
+    direction: direction,
     title: 'femtoniq_pdf',
-    fontSize: 16,
-    lines: <List<PdfTextSpan>>[
+  );
+  addTo(pdf);
+  pdf.close();
+  await sink.done;
+  stdout.writeln('$path: ${File(path).lengthSync()} bytes');
+}
+
+PdfFont _read(String name) =>
+    PdfFont.parse(File('test/fonts/$name.ttf').readAsBytesSync());
+
+final PdfTextStyle _normal = PdfTextStyle(font: _read('Vazirmatn-Regular'));
+final PdfTextStyle _bold = PdfTextStyle(font: _read('Vazirmatn-Bold'));
+
+void _addLanguages(PdfDocumentWriter pdf) {
+  const size = 16.0;
+  final normal = _normal.copyWith(size: size);
+  final amiri = PdfTextStyle(font: _read('Amiri-Regular'), size: size);
+  final scheherazade = PdfTextStyle(
+    font: _read('ScheherazadeNew-Regular'),
+    size: size,
+  );
+  pdf.add(
+    PdfColumn(<PdfElement>[
       for (final line in const <String>[
         'السلام عليكم، هذا سطر عربي قابل للبحث',
         'بەڕێوەبردنی کۆمپانیا: ژمارەی پارەی گوڵ، چا و ڤیدیۆ',
@@ -35,19 +64,68 @@ void main(List<String> arguments) {
         // The isolate keeps the groups of the number in their order.
         'الهاتف: \u2066+964 770 123 4567\u2069',
       ])
-        <PdfTextSpan>[PdfTextSpan(line, font)],
-      <PdfTextSpan>[PdfTextSpan('رَاجِعْ أَسْعَارَ الْبَضَائِعِ', amiri)],
-      <PdfTextSpan>[PdfTextSpan('مَصَانِعُ وَشَرِكَاتٌ', scheherazade)],
-      // Such as a bold amount. The direction is that of the whole line.
-      <PdfTextSpan>[
-        PdfTextSpan('المجموع: ', font),
-        PdfTextSpan('1,250,000 ', amiri),
-        PdfTextSpan('دينار', font),
-      ],
-    ],
+        PdfText(line, style: normal),
+      PdfText('رَاجِعْ أَسْعَارَ الْبَضَائِعِ', style: amiri),
+      PdfText('مَصَانِعُ وَشَرِكَاتٌ', style: scheherazade),
+      PdfText.spans(<PdfTextSpan>[
+        const PdfTextSpan('المجموع: '),
+        PdfTextSpan('1,250,000 ', style: _bold.copyWith(size: size)),
+        const PdfTextSpan('دينار'),
+      ], style: normal),
+    ], spacing: 7),
   );
-  File(outPath)
-    ..parent.createSync(recursive: true)
-    ..writeAsBytesSync(bytes);
-  stdout.writeln('$outPath: ${bytes.length} bytes');
 }
+
+void _addInvoice(PdfDocumentWriter pdf) {
+  pdf
+    ..add(_invoiceHead())
+    ..add(const PdfSpace(16));
+  for (var i = 1; i <= 40; i++) {
+    pdf
+      ..add(_invoiceLine(i))
+      ..add(const PdfSpace(4));
+  }
+  pdf
+    ..add(const PdfSpace(8))
+    ..add(
+      PdfRow(<PdfElement>[
+        PdfText('المجموع', style: _bold),
+        PdfText('4,120,000 IQD', style: _bold, align: PdfTextAlign.end),
+      ]),
+    );
+}
+
+PdfElement _invoiceHead() => PdfColumn(<PdfElement>[
+  PdfText(
+    'فاتورة',
+    style: _bold.copyWith(size: 24),
+    align: PdfTextAlign.center,
+  ),
+  PdfRow(<PdfElement>[
+    PdfText('ABC للتجارة\nبغداد، شارع 14'),
+    PdfText('الرقم: 1024\nالتاريخ: 2026/12/25', align: PdfTextAlign.end),
+  ]),
+  PdfText(
+    'هذا نص أطول من سطر واحد، حتى يبين كيف ينتقل الكلام إلى السطر التالي عند '
+    'الفراغات، ومعه اسم مثل ABC Trading ومبلغ مثل 125,000.50 داخل الجملة.',
+  ),
+], spacing: 10);
+
+PdfElement _invoiceLine(int number) => PdfRow(
+  <PdfElement>[
+    PdfText('$number'),
+    PdfText(
+      number % 7 == 0
+          ? 'مادة رقم $number، ووصفها طويل فيأخذ أكثر من سطر واحد في هذا العمود '
+                'لأن الكلمات لا تتسع كلها في عرضه'
+          : 'مادة رقم $number',
+    ),
+    PdfText('${number * 5},500', align: PdfTextAlign.end),
+  ],
+  widths: const <PdfWidth>[
+    PdfWidth.points(30),
+    PdfWidth.share(3),
+    PdfWidth.share(1),
+  ],
+  spacing: 10,
+);

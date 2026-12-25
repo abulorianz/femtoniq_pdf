@@ -6,6 +6,7 @@ import 'package:femtoniq_pdf/src/font/font_subsetter.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
+import '../pages.dart';
 import '../test_fonts.dart';
 
 void main() {
@@ -130,10 +131,11 @@ void main() {
           }
         }
         try {
-          encodePdfTextPage(
-            font: PdfFont.parse(bytes),
-            lines: const <String>['بِسْمِ الله گوڵ', 'ڕێگا، لَا', 'AV fi'],
-          );
+          writeLines(const <String>[
+            'بِسْمِ الله گوڵ',
+            'ڕێگا، لَا',
+            'AV fi',
+          ], font: PdfFont.parse(bytes));
         } on PdfFontException {
           failures++;
         } on PdfTextException {

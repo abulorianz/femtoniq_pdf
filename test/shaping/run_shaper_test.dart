@@ -25,7 +25,7 @@ void main() {
         final run = RunShaper(
           font,
           languageTag: languageTag,
-        ).shape(text.runes.toList(), rules);
+        ).shape(text.runes.toList(), rules, size: 10);
         expect(<int>[
           for (final cluster in run.clusters)
             for (final glyph in cluster.glyphs) ...<int>[
@@ -65,7 +65,7 @@ void main() {
         ])
           for (final cluster
               in shaper
-                  .shape(text.runes.toList(), const ArabicRules())
+                  .shape(text.runes.toList(), const ArabicRules(), size: 10)
                   .clusters)
             if (cluster.codePoints.single == code) cluster.glyphs.single.glyph,
       };
@@ -85,7 +85,7 @@ void main() {
     int glyphs(String? languageTag) => RunShaper(
       font,
       languageTag: languageTag,
-    ).shape('fi'.runes.toList(), const LatinRules()).clusters.length;
+    ).shape('fi'.runes.toList(), const LatinRules(), size: 10).clusters.length;
     expect(glyphs(null), 1); // One joined shape.
     expect(glyphs('TRK '), 2);
   });
@@ -99,18 +99,18 @@ void main() {
     );
     // A letter of old African writing.
     expect(
-      () => shaper.shape(<int>[0x0628, 0x063B], const ArabicRules()),
+      () => shaper.shape(<int>[0x0628, 0x063B], const ArabicRules(), size: 10),
       failsAt(PdfTextError.missingGlyph, 0x063B, 1),
     );
     // A slash whose mirrored partner the font lacks.
     expect(
-      () => shaper.shape(<int>[0x2215], const ArabicRules()),
+      () => shaper.shape(<int>[0x2215], const ArabicRules(), size: 10),
       failsAt(PdfTextError.missingGlyph, 0x2215, 0),
     );
     // The slash of fractions, and an accent typed on its own.
     for (final code in <int>[0x2044, 0x0301]) {
       expect(
-        () => shaper.shape(<int>[0x31, code], const LatinRules()),
+        () => shaper.shape(<int>[0x31, code], const LatinRules(), size: 10),
         failsAt(PdfTextError.unsupportedCharacter, code, 1),
       );
     }

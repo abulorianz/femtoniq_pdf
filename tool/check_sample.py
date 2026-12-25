@@ -1,12 +1,13 @@
-"""Checks the example file with programs that are not ours.
+"""Checks the example files with programs that are not ours.
 
     dart run example/example.dart
     pip install pypdfium2==5.15.2 pillow
-    python3 tool/check_sample.py build/sample.pdf
+    python3 tool/check_sample.py build/sample.pdf build/invoice.pdf
 
 - qpdf: the structure of the file is sound.
 - Poppler and PDFium: lines of one direction come out as they were typed, and
-  every word and number of all lines is found. Both draw the same page.
+  every word and number of all lines is found. Both draw the same pages.
+- Both find each line of the invoice once, over all of its pages.
 
 How a line of two directions is copied is up to each reader, so its order is
 not checked here. Our own reader is held to it by the tests.
@@ -77,11 +78,15 @@ def expect_words(name, found):
     print(f'ok  {name}')
 
 
-def main():
-    path = sys.argv[1]
+def check_structure(path):
     run('qpdf', '--check', path)
-    print('ok  qpdf finds no fault in the structure')
-    page = pypdfium2.PdfDocument(path)[0]
+    print(f'ok  qpdf finds no fault in the structure of {path}')
+
+
+def check_lines(path):
+    check_structure(path)
+    document = pypdfium2.PdfDocument(path)
+    page = document[0]
     poppler, pdfium = poppler_lines(path), pdfium_lines(page)
     expect('Poppler reads the Arabic and Kurdish lines exactly', poppler[:2],
            LINES[:2])
@@ -99,20 +104,45 @@ def main():
     expect_words('Poppler finds every word and number', poppler)
     expect_words('PDFium finds every word and number', pdfium)
 
-    drawn = page.render(scale=DPI / 72).to_pil().convert('L')
-    other = Image.open(
-        io.BytesIO(run('pdftoppm', '-r', str(DPI), '-png', path))
-    ).convert('L')
-    # The two may round the page size to a different pixel.
-    size = (min(drawn.width, other.width), min(drawn.height, other.height))
-    drawn, other = (image.crop((0, 0, *size)) for image in (drawn, other))
-    # A stroke may fall a pixel or two off; ink of a missing or misplaced sign
-    # is far from any ink of the other picture.
-    if drawn.getextrema()[0] > 96:
-        sys.exit('FAILED the pictures: nothing is drawn')
-    if max(stray_ink(drawn, other), stray_ink(other, drawn)) > 0:
-        sys.exit('FAILED the pictures: they do not show the same')
-    print('ok  Poppler and PDFium draw the same page')
+    check_pictures(path, document)
+
+
+def check_invoice(path):
+    check_structure(path)
+    document = pypdfium2.PdfDocument(path)
+    if len(document) != 2:
+        sys.exit(f'FAILED the invoice has {len(document)} pages')
+    wanted = [f'{number * 5},500' for number in range(1, 41)]
+    texts = {
+        'Poppler': run('pdftotext', path, '-').decode('utf-8'),
+        'PDFium': '\n'.join(page.get_textpage().get_text_range()
+                            for page in document),
+    }
+    for name, text in texts.items():
+        expect(f'{name} finds each line of the invoice once, in order',
+               re.findall(r'\d+,500\b', text), wanted)
+        if '4,120,000' not in text:
+            sys.exit(f'FAILED {name} does not find the total')
+    check_pictures(path, document)
+
+
+def check_pictures(path, document):
+    for number, page in enumerate(document, 1):
+        drawn = page.render(scale=DPI / 72).to_pil().convert('L')
+        png = run('pdftoppm', '-r', str(DPI), '-f', str(number), '-l',
+                  str(number), '-png', path)
+        other = Image.open(io.BytesIO(png)).convert('L')
+        # The two may round the page size to a different pixel.
+        size = (min(drawn.width, other.width),
+                min(drawn.height, other.height))
+        drawn, other = (image.crop((0, 0, *size)) for image in (drawn, other))
+        # A stroke may fall a pixel or two off; ink of a missing or misplaced
+        # sign is far from any ink of the other picture.
+        if drawn.getextrema()[0] > 96:
+            sys.exit(f'FAILED page {number}: nothing is drawn')
+        if max(stray_ink(drawn, other), stray_ink(other, drawn)) > 0:
+            sys.exit(f'FAILED page {number}: the pictures are not the same')
+        print(f'ok  Poppler and PDFium draw the same page {number}')
 
 
 def stray_ink(drawn, other):
@@ -124,4 +154,5 @@ def stray_ink(drawn, other):
 
 
 if __name__ == '__main__':
-    main()
+    check_lines(sys.argv[1])
+    check_invoice(sys.argv[2])

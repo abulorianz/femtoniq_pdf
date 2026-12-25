@@ -61,13 +61,24 @@ Limits that stay, for now:
 
 ## 0.1.0 — writing
 
-- [ ] Tables over many pages: repeated header, widths, wrapped cells, no row
-      lost or repeated.
-- [ ] Page size, margins, header, footer, page numbers, lines, colours.
-- [ ] PNG and JPEG pictures.
-- [ ] Pages written as a stream; "page 3 of 50" without holding the pages.
-- [ ] The final API of writing, in place of `encodePdfTextPage`.
-- [ ] Speed, memory and size measured on 10,000 rows, and written down here.
+In four pull requests (decision 20).
+
+1. Pages
+   - [x] The API of writing: elements one after the other, each of which may
+         hold others.
+   - [x] Page size and margins, lines that break, rows and columns, new pages
+         by themselves. 17,991 random texts at random widths in three fonts:
+         none lost, changed or wider than its lines (2026-12-25).
+   - [x] Pages written as a stream.
+2. Tables
+   - [ ] Over many pages: repeated header, widths by share, in points or from
+         the first rows, no row lost or repeated.
+3. Looks
+   - [ ] Header, footer, and "page 3 of 50" without holding the pages.
+   - [ ] Lines, colours, PNG and JPEG pictures.
+4. Numbers
+   - [ ] Speed, memory and size measured on 10,000 rows, and written down
+         here.
 
 ## 0.2.0 — reports
 

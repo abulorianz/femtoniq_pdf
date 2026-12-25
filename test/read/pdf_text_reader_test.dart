@@ -11,12 +11,13 @@ import 'package:femtoniq_pdf/src/read/pdf_text_reader.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
+import '../pages.dart';
 
 void main() {
-  final good = encodePdfTextPage(
-    font: PdfFont.parse(vazirmatnRegular),
-    lines: const <String>['گوڵ و لَا', 'السلام (ABC) 12'],
-  );
+  final good = writeLines(const <String>[
+    'گوڵ و لَا',
+    'السلام (ABC) 12',
+  ], font: PdfFont.parse(vazirmatnRegular));
 
   Matcher failsWith(PdfReadError error) =>
       isA<PdfReadFailure<PdfTextDocument>>().having(

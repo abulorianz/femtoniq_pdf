@@ -38,9 +38,9 @@ Read this file, then [`ROADMAP.md`](ROADMAP.md) and
 Each folder of `lib/src` has one job, and may use only those before it:
 
 `errors` · `compression` · `objects` · `unicode` → `font` · `bidi` →
-`shaping` → `write` · `read`
+`shaping` → `write` · `read` · `layout` → `document`
 
-Layout and reports will come after `write`. Files are small, one job each.
+Reports will come after `document`. Files are small, one job each.
 
 ## Work
 
@@ -56,7 +56,7 @@ dart analyze --fatal-infos
 dart test
 dart test -p node
 dart run example/example.dart
-python3 tool/check_sample.py build/sample.pdf
+python3 tool/check_sample.py build/sample.pdf build/invoice.pdf
 python3 tool/harfbuzz_expected.py --check
 python3 tool/font_to_dart.py --check
 python3 tool/unicode_tables.py --download build/ucd

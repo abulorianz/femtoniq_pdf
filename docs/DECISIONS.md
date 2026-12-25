@@ -24,6 +24,18 @@ Stage 1:
 | 13 | Are the parts of a number such as `INV-1024` written in another order, so that Chrome finds it whole inside an Arabic line? | Only if Firefox still finds it. It does not (it reads `-1024INV`), so the order stays |
 | 14 | Which other fonts are tested? | Amiri and Scheherazade New, both under the SIL Open Font License |
 
+0.1.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 15 | How does an app write a file? | Elements in order, each put on the page as it comes, and elements that hold others, as rows and columns do in Flutter |
+| 16 | How wide are the columns of a table? | The app says, in points or shares, or lets the first 100 rows say |
+| 17 | What if a row does not fit on the rest of a page? | It moves to the next one as a whole. Only a row higher than a page is divided |
+| 18 | What if a word or number is wider than its column? | A word breaks over two lines. A number is drawn smaller, down to 70%, and then it is an error |
+| 19 | How is "page 3 of 50" written? | Room is left for the count, and it is filled in at the end of the file |
+| 20 | How is 0.1.0 split? | Four pull requests: pages; tables; header, footer, colours and pictures; measuring |
+| 21 | Which bold font is tested? | Vazirmatn Bold, in the tests only |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.

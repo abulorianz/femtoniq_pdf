@@ -28,23 +28,19 @@ final class TextContent {
   // What the current line has written so far.
   final List<String> _run = <String>[];
 
-  // Places are counted in thousandths of the font size, from the left end of
-  // the line.
+  // Places are counted in points, from the left end of the line.
   var _pen = 0.0;
   var _runLeft = 0.0;
   late EmbeddedFont _font;
+  var _size = 0.0;
   var _isRightToLeft = false;
 
   @override
   String toString() => _out.toString();
 
   /// Draws [line] with its left end at ([x], [y]), in points.
-  void addLine(
-    ShapedLine line, {
-    required double x,
-    required double y,
-    required double size,
-  }) {
+  void addLine(ShapedLine line, {required double x, required double y}) {
+    if (line.runs.isEmpty) return;
     _pen = 0;
     _isInOrder = true;
     _lastLeft = 0;
@@ -54,19 +50,21 @@ final class TextContent {
     // From left to right on the page, which is how readers expect to find
     // the glyphs of every script.
     _runLeft = 0;
+    _size = 0;
     EmbeddedFont? selected;
     for (final run in line.runs) {
       _font = _fonts[run.font];
-      if (!identical(_font, selected)) {
+      if (!identical(_font, selected) || run.size != _size) {
         _endRun();
-        _line.writeln('/${_font.name} ${pdfNumberText(size)} Tf');
+        _line.writeln('/${_font.name} ${pdfNumberText(run.size)} Tf');
         selected = _font;
+        _size = run.size;
       }
       _isRightToLeft = run.isRightToLeft;
       (run.isRightToLeft ? run.clusters.reversed : run.clusters).forEach(
         _addCluster,
       );
-      _runLeft += run.width * 1000 / run.font.unitsPerEm;
+      _runLeft += run.width * _size / run.font.unitsPerEm;
     }
     _endRun();
     _line.writeln('ET');
@@ -154,7 +152,7 @@ final class TextContent {
   }
 
   void _addPiece(DrawnPiece piece) {
-    final left = _runLeft + piece.x * 1000 / _font.font.unitsPerEm;
+    final left = _runLeft + piece.x * _size / _font.font.unitsPerEm;
     if (left < _lastLeft) _isInOrder = false;
     _lastLeft = left;
     _show(
@@ -170,16 +168,17 @@ final class TextContent {
       _isRightToLeft ? codePoints.map(mirrorOf).toList() : codePoints;
 
   void _show(SubsetGlyph glyph, List<int> codePoints, int x) {
-    final unit = 1000 / _font.font.unitsPerEm;
-    // The pen moves back by the number, so that it stands at the glyph.
-    final back = pdfNumberText(_pen - _runLeft - x * unit);
+    final place = _runLeft + x * _size / _font.font.unitsPerEm;
+    // The pen moves back by the number, in thousandths of the font size, so
+    // that it stands at the glyph.
+    final back = pdfNumberText((_pen - place) * 1000 / _size);
     if (back != '0') {
       _run.add(back);
-      _pen -= double.parse(back);
+      _pen -= double.parse(back) * _size / 1000;
     }
     final code = _font.codeFor(glyph, codePoints);
     _run.add('<${hexOf(<int>[code >> 8, code & 0xFF])}>');
-    _pen += double.parse(pdfNumberText(_font.widthOf(glyph)));
+    _pen += double.parse(pdfNumberText(_font.widthOf(glyph))) * _size / 1000;
   }
 
   void _endRun() {
