@@ -10,6 +10,17 @@ final class PdfTableLook {
     this.columnLine,
   });
 
+  /// A line around each cell, and every second row on a light ground, below a
+  /// darker header: the lines of [grid] with the colours of [striped]. A table
+  /// has this look when the app names none.
+  static const PdfTableLook ledger = PdfTableLook(
+    headerFill: PdfColor(0xDDE3EA),
+    stripeFill: PdfColor(0xF4F6F8),
+    headerLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    rowLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
+  );
+
   /// Text alone.
   static const PdfTableLook plain = PdfTableLook();
 

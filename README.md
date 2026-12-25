@@ -76,9 +76,12 @@ PdfDocumentWriter(
 ```
 
 Texts have a `color`, and `PdfBox` gives an element a ground and a border.
-`PdfTableLook` has the lines and colours of a table: `lined`, `grid`, `striped`
-and `plain`, or your own. `PdfPicture(PdfImage.parse(bytes), width: 60)` shows a
-PNG or JPEG picture, and keeps its shape and transparency.
+`PdfTableLook` has the lines and colours of a table. Without one, a table is a
+`ledger`: a line around each cell, and every second row coloured. There are also
+`lined`, `grid`, `striped` and `plain`, or your own.
+
+`PdfPicture(PdfImage.parse(bytes), width: 60)` shows a PNG or JPEG picture, and
+keeps its shape and transparency.
 
 A full page is written at once and not kept. For a long file, give the
 `openWrite()` of a `File` in place of `PdfBytes`, so that it never stands in

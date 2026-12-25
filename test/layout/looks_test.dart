@@ -149,6 +149,22 @@ void main() {
       look: look,
     );
 
+    test('has the lines of a grid and the colours of stripes by default', () {
+      const columns = <PdfTableColumn>[PdfTableColumn()];
+      for (final table in <PdfTable>[
+        PdfTable(columns: columns, rows: const <List<PdfElement>>[]),
+        PdfTable.text(columns: columns, rows: const <List<String>>[]),
+      ]) {
+        expect(table.look, same(PdfTableLook.ledger));
+      }
+      const look = PdfTableLook.ledger;
+      expect(look.headerLine, same(PdfTableLook.grid.headerLine));
+      expect(look.rowLine, same(PdfTableLook.grid.rowLine));
+      expect(look.columnLine, same(PdfTableLook.grid.columnLine));
+      expect(look.headerFill, same(PdfTableLook.striped.headerFill));
+      expect(look.stripeFill, same(PdfTableLook.striped.stripeFill));
+    });
+
     test('has lines below its rows, and colours behind them', () {
       const look = PdfTableLook(
         headerFill: PdfColor(0x111111),
