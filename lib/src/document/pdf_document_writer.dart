@@ -2,8 +2,10 @@ import 'dart:convert' show latin1;
 import 'dart:typed_data';
 
 import '../errors/pdf_text_exception.dart';
+import '../image/pdf_image.dart';
 import '../layout/element_layout.dart';
 import '../layout/laid_box.dart';
+import '../layout/pdf_color.dart';
 import '../layout/pdf_element.dart';
 import '../layout/pdf_page_format.dart';
 import '../layout/pdf_text_style.dart';
@@ -11,9 +13,11 @@ import '../objects/pdf_object.dart';
 import '../shaping/line_shaper.dart';
 import '../shaping/shaped_line.dart';
 import '../write/font_set.dart';
+import '../write/image_set.dart';
 import '../write/language_tag.dart';
+import '../write/page_content.dart';
 import '../write/pdf_file_writer.dart';
-import '../write/text_content.dart';
+import 'page_ends.dart';
 
 /// Writes a PDF file element by element, each below the one before it, on as
 /// many pages as it takes.
@@ -37,6 +41,8 @@ final class PdfDocumentWriter {
   /// that lines start from; with [PdfTextDirection.rightToLeft], the first
   /// child of a row stands at the right too. [language] is a code such as `tr`
   /// or `ckb`, for fonts with rules of their own for a language.
+  ///
+  /// [header] and [footer] stand on each page, between its margins.
   PdfDocumentWriter(
     Sink<List<int>> sink, {
     required PdfTextStyle style,
@@ -44,6 +50,8 @@ final class PdfDocumentWriter {
     PdfTextDirection direction = PdfTextDirection.automatic,
     String? language,
     String? title,
+    PdfPageEndBuilder? header,
+    PdfPageEndBuilder? footer,
   }) : _format = _checked(format),
        _title = title,
        _layout = ElementLayout(
@@ -51,17 +59,29 @@ final class PdfDocumentWriter {
          style,
          direction,
        ),
-       _file = PdfFileWriter(sink);
+       _file = PdfFileWriter(sink) {
+    _ends = PageEnds(
+      _layout,
+      _format.contentWidth,
+      header: header,
+      footer: footer,
+    );
+  }
 
   final PdfPageFormat _format;
   final String? _title;
   final ElementLayout _layout;
   final PdfFileWriter _file;
   final FontSet _fonts = FontSet();
+  late final ImageSet _images = ImageSet(_file);
+  late final PageEnds _ends;
 
   late final PdfReference _tree = _file.reserve();
   late final PdfReference _resources = _file.reserve();
   final List<PdfReference> _pages = <PdfReference>[];
+
+  /// Where the header and footer of each page go, once their number is known.
+  final List<PdfReference> _endContents = <PdfReference>[];
 
   /// The page that is being filled, once something stands on it.
   _Page? _page;
@@ -97,10 +117,14 @@ final class PdfDocumentWriter {
     _checkOpen();
     _isClosed = true;
     if (_page != null || _pages.isEmpty) _endPage();
+    _writeEnds();
     _file
       ..write(
         _resources,
-        PdfDictionary(<String, PdfObject>{'Font': _fonts.write(_file)}),
+        PdfDictionary(<String, PdfObject>{
+          'Font': _fonts.write(_file),
+          'XObject': _images.names,
+        }),
       )
       ..write(
         _tree,
@@ -129,8 +153,9 @@ final class PdfDocumentWriter {
   }
 
   void _paint(LaidBox box) {
-    final page = _page ??= _Page(_format, _fonts);
-    box.paint(page, _format.margins.left, _format.margins.top + _used);
+    final page = _page ??= _newPage();
+    final header = _ends.roomOn(_pages.length + 1).header;
+    box.paint(page, _format.margins.left, _format.margins.top + header + _used);
     _used += box.height;
   }
 
@@ -138,25 +163,55 @@ final class PdfDocumentWriter {
   /// there, and the part for each page after it.
   List<LaidBox?> _divide(LaidBox box) {
     final parts = <LaidBox?>[];
-    var room = _format.contentHeight - _used;
-    LaidBox? rest = box;
-    while (rest != null) {
+    var room = _roomOn(_pages.length + 1) - _used;
+    var rest = box;
+    while (rest.height > room + _tolerance) {
+      final next = _roomOn(_pages.length + parts.length + 2);
+      final (head, tail) = rest.split(room, next);
       final isWholePage = parts.isNotEmpty || _page == null;
-      final (head, tail) = rest.height <= room + _tolerance
-          ? (rest, null)
-          : rest.split(room, _format.contentHeight);
       if (head == null && isWholePage) {
         throw const PdfTextException(PdfTextError.lineTooHigh);
       }
       parts.add(head);
+      if (tail == null) return parts;
       rest = tail;
-      room = _format.contentHeight;
+      room = next;
     }
-    return parts;
+    return parts..add(rest);
+  }
+
+  /// The height that page [number] has for elements.
+  double _roomOn(int number) {
+    final (:header, :footer) = _ends.roomOn(number);
+    final room = _format.contentHeight - header - footer;
+    if (room > 0) return room;
+    throw const PdfTextException(PdfTextError.lineTooHigh);
+  }
+
+  _Page _newPage() => _Page(_format, PageContent(_fonts, _images));
+
+  /// Writes the header and footer of each page, now that their number is
+  /// known.
+  void _writeEnds() {
+    for (final (i, reference) in _endContents.indexed) {
+      final number = PdfPageNumber(i + 1, _pages.length);
+      final PdfPageFormat(:margins, :height) = _format;
+      final page = _newPage();
+      _ends.headerOf(number)?.paint(page, margins.left, margins.top);
+      final footer = _ends.footerOf(number);
+      footer?.paint(
+        page,
+        margins.left,
+        height - margins.bottom - footer.height,
+      );
+      _file.writeStream(reference, page.bytes);
+    }
   }
 
   void _endPage() {
-    final page = _page ?? _Page(_format, _fonts);
+    final page = _page ?? _newPage();
+    final content = _file.addStream(page.bytes);
+    if (!_ends.areNone) _endContents.add(_file.reserve());
     _pages.add(
       _file.add(
         PdfDictionary(<String, PdfObject>{
@@ -169,7 +224,9 @@ final class PdfDocumentWriter {
             PdfNumber(_format.height),
           ]),
           'Resources': _resources,
-          'Contents': _file.addStream(page.content),
+          'Contents': _ends.areNone
+              ? content
+              : PdfArray(<PdfObject>[content, _endContents.last]),
         }),
       ),
     );
@@ -224,17 +281,42 @@ final class PdfBytes implements Sink<List<int>> {
 
 /// A page that is being filled.
 final class _Page implements PageCanvas {
-  _Page(this._format, FontSet fonts) : _text = TextContent(fonts);
+  _Page(this._format, this._content);
 
   final PdfPageFormat _format;
-  final TextContent _text;
+  final PageContent _content;
 
-  Uint8List get content => latin1.encode(_text.toString());
+  Uint8List get bytes => latin1.encode(_content.toString());
 
   @override
   void drawLine(
     ShapedLine line, {
     required double x,
     required double baseline,
-  }) => _text.addLine(line, x: x, y: _format.height - baseline);
+  }) => _content.addLine(line, x: x, y: _format.height - baseline);
+
+  @override
+  void fill(
+    double x,
+    double top,
+    double width,
+    double height,
+    PdfColor color,
+  ) =>
+      _content.fill(x, _format.height - top - height, width, height, color.rgb);
+
+  @override
+  void drawImage(
+    PdfImage image,
+    double x,
+    double top,
+    double width,
+    double height,
+  ) => _content.addImage(
+    image,
+    x: x,
+    y: _format.height - top - height,
+    width: width,
+    height: height,
+  );
 }

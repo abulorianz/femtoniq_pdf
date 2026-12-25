@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart'
-    show Deflate, Inflate, OutputMemoryStream, getAdler32;
+    show Deflate, Inflate, OutputMemoryStream, getAdler32, getCrc32;
 
 /// Compresses [data] in pure Dart on every platform. The native compressor of
 /// `dart:io` would be faster, but it gives other bytes than the web does.
@@ -18,6 +18,10 @@ Uint8List zlibCompress(Uint8List data) {
         ]))
       .takeBytes();
 }
+
+/// The checksum that PNG files have, of [data] from [start] to [end].
+int crc32Of(Uint8List data, int start, int end) =>
+    getCrc32(Uint8List.sublistView(data, start, end));
 
 /// Thrown by [zlibExpand] when the data unpacks to more than is allowed.
 final class ZlibTooLarge implements Exception {

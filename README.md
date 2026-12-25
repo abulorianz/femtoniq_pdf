@@ -5,8 +5,8 @@ and reports.
 
 **This is an early stage, not a release.** It writes documents of text and
 tables on as many pages as they take, in any mix of the Arabic and Latin
-scripts. Colours, lines and pictures come next, and the API may still change;
-see the
+scripts, with
+headers, footers, colours, lines and pictures. The API may still change; see the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 
 ![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
@@ -64,6 +64,21 @@ one, so they can come from a `sync*` function and need not all be in memory.
 A longer number after those rows, such as a serial number that grows, widens the
 column from a new page on. To have one width all the way, name the longest text:
 `PdfWidth.fit(longest: '10,000')`.
+
+A header and a footer know the number of their page and how many there are:
+
+```dart
+PdfDocumentWriter(
+  bytes,
+  style: normal,
+  footer: (page) => PdfText('صفحة ${page.number} من ${page.count}'),
+)
+```
+
+Texts have a `color`, and `PdfBox` gives an element a ground and a border.
+`PdfTableLook` has the lines and colours of a table: `lined`, `grid`, `striped`
+and `plain`, or your own. `PdfPicture(PdfImage.parse(bytes), width: 60)` shows a
+PNG or JPEG picture, and keeps its shape and transparency.
 
 A full page is written at once and not kept. For a long file, give the
 `openWrite()` of a `File` in place of `PdfBytes`, so that it never stands in

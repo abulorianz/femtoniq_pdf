@@ -14,7 +14,7 @@ void main() {
 
   ShapedLine shape(String text, {bool? isRightToLeft}) => shaper.shape(
     shaper.prepare(<FontSpan>[
-      (text: text, font: font, size: 10),
+      (text: text, font: font, size: 10, color: 0),
     ], isRightToLeft: isRightToLeft),
   );
 
@@ -86,9 +86,9 @@ void main() {
   group('several fonts on a line', () {
     test('each part is drawn in its own', () {
       final line = shapeSpans(<FontSpan>[
-        (text: 'المجموع: ', font: font, size: 10),
-        (text: '1,250 ', font: amiri, size: 10),
-        (text: 'Total', font: font, size: 10),
+        (text: 'المجموع: ', font: font, size: 10, color: 0),
+        (text: '1,250 ', font: amiri, size: 10, color: 0),
+        (text: 'Total', font: font, size: 10, color: 0),
       ]);
       expect(runsOf(line), <String>['Total', ' ', '1,250', 'المجموع: ']);
       expect(
@@ -117,8 +117,8 @@ void main() {
       ];
       final whole = glyphsOf(shape('محمد').runs.single);
       final split = shapeSpans(<FontSpan>[
-        (text: 'مح', font: font, size: 10),
-        (text: 'مد', font: amiri, size: 10),
+        (text: 'مح', font: font, size: 10, color: 0),
+        (text: 'مد', font: amiri, size: 10, color: 0),
       ]);
       expect(runsOf(split), <String>['مد', 'مح']);
       expect(glyphsOf(split.runs.last), whole.sublist(0, 2));
@@ -126,8 +126,8 @@ void main() {
 
     test('a mark is drawn in the font of its letter', () {
       final line = shapeSpans(<FontSpan>[
-        (text: 'ب', font: font, size: 10),
-        (text: '\u064Eم', font: amiri, size: 10),
+        (text: 'ب', font: font, size: 10, color: 0),
+        (text: '\u064Eم', font: amiri, size: 10, color: 0),
       ]);
       expect(runsOf(line), <String>['م', 'ب\u064E']);
     });
@@ -135,8 +135,8 @@ void main() {
     test('counts the place of a fault over all of them', () {
       expect(
         () => shapeSpans(<FontSpan>[
-          (text: 'abc', font: font, size: 10),
-          (text: 'd漢', font: amiri, size: 10),
+          (text: 'abc', font: font, size: 10, color: 0),
+          (text: 'd漢', font: amiri, size: 10, color: 0),
         ]),
         throwsA(isA<PdfTextException>().having((e) => e.index, 'index', 4)),
       );
@@ -146,7 +146,7 @@ void main() {
   test('each line of a paragraph keeps the directions of the whole', () {
     // The number belongs to the Arabic text before it, also on its own line.
     final paragraph = shaper.prepare(<FontSpan>[
-      (text: 'ABC (شركة 12) DEF', font: font, size: 10),
+      (text: 'ABC (شركة 12) DEF', font: font, size: 10, color: 0),
     ]);
     final line = shaper.shape(paragraph, 5, 12);
     expect(runsOf(line), <String>['12', 'شركة ']);

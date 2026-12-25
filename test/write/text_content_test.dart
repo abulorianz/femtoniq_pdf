@@ -18,7 +18,7 @@ void main() {
     final content = TextContent(FontSet());
     for (final line in lines) {
       content.addLine(
-        shape(<FontSpan>[(text: line, font: font, size: 10)]),
+        shape(<FontSpan>[(text: line, font: font, size: 10, color: 0)]),
         x: 0,
         y: 0,
       );
@@ -46,7 +46,7 @@ void main() {
     final content = TextContent(FontSet());
     for (final word in const <String>['سَمِعَ', 'رَاجِعْ', 'نُسِخَ']) {
       content.addLine(
-        shape(<FontSpan>[(text: word, font: amiri, size: 10)]),
+        shape(<FontSpan>[(text: word, font: amiri, size: 10, color: 0)]),
         x: 0,
         y: 0,
       );
@@ -68,10 +68,10 @@ void main() {
     final other = PdfFont.parse(amiriRegular);
     final content = TextContent(FontSet());
     final line = shape(<FontSpan>[
-      (text: 'المبلغ: ', font: font, size: 10),
-      (text: '1,250 دينار ', font: other, size: 10),
-      (text: 'ABC', font: font, size: 10),
-      (text: 'D', font: font, size: 12.5),
+      (text: 'المبلغ: ', font: font, size: 10, color: 0),
+      (text: '1,250 دينار ', font: other, size: 10, color: 0),
+      (text: 'ABC', font: font, size: 10, color: 0),
+      (text: 'D', font: font, size: 12.5, color: 0),
     ]);
     content.addLine(line, x: 0, y: 0);
     // From left to right on the page.
@@ -79,5 +79,30 @@ void main() {
       RegExp('/(F.+) Tf').allMatches('$content').map((match) => match[1]),
       <String>['F1 10', 'F1 12.5', 'F2 10', 'F1 10'],
     );
+  });
+
+  test('each span has its own colour, and black comes back', () {
+    final content = TextContent(FontSet())
+      ..addLine(
+        shape(<FontSpan>[
+          (text: 'A', font: font, size: 10, color: 0),
+          (text: 'B', font: font, size: 10, color: 0xFF0000),
+          (text: 'C', font: font, size: 10, color: 0xFF0000),
+        ]),
+        x: 0,
+        y: 0,
+      )
+      ..addLine(
+        shape(<FontSpan>[(text: 'D', font: font, size: 10, color: 0)]),
+        x: 0,
+        y: 0,
+      );
+    // The letters of each colour are drawn before the next one is set.
+    expect(
+      RegExp('rg|TJ').allMatches('$content').map((match) => match[0]),
+      <String>['TJ', 'rg', 'TJ', 'rg', 'TJ'],
+    );
+    expect('$content', contains('1 0 0 rg\n'));
+    expect('$content', contains('0 0 0 rg\n'));
   });
 }

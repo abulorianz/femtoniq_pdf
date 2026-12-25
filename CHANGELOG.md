@@ -9,6 +9,10 @@ Not published:
 - `PdfTable` goes on over many pages, with its header on each. Columns are as
   wide as they are told, or as what is in them, and widen for a number that
   needs it.
+- A header and a footer on each page, with its number and how many there are.
+- `PdfColor` for texts, `PdfBox` with a ground and a border, `PdfDivider`, and
+  `PdfTableLook` for the lines and colours of a table.
+- `PdfPicture` shows PNG and JPEG pictures. A picture is in the file once.
 - Lines break at spaces, and long words between letters. A number is drawn
   smaller, never cut or broken.
 - Text is real text, shaped with the font's own layout tables. Fonts may use

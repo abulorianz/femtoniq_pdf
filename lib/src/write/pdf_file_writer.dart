@@ -45,7 +45,18 @@ final class PdfFileWriter {
   PdfReference addStream(
     Uint8List data, [
     Map<String, PdfObject> entries = const <String, PdfObject>{},
-  ]) => add(
+  ]) {
+    final reference = reserve();
+    writeStream(reference, data, entries);
+    return reference;
+  }
+
+  void writeStream(
+    PdfReference reference,
+    Uint8List data, [
+    Map<String, PdfObject> entries = const <String, PdfObject>{},
+  ]) => write(
+    reference,
     PdfStream(
       PdfDictionary(<String, PdfObject>{
         ...entries,

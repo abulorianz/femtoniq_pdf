@@ -1,4 +1,7 @@
+import '../image/pdf_image.dart';
+import 'pdf_color.dart';
 import 'pdf_page_format.dart';
+import 'pdf_table_look.dart';
 import 'pdf_text_style.dart';
 
 part 'pdf_table.dart';
@@ -66,6 +69,51 @@ final class PdfPadding extends PdfElement {
 
   final PdfInsets insets;
   final PdfElement child;
+}
+
+/// An element on a coloured ground, with lines around it. It is as wide as its
+/// place. When it goes on over pages, each part has the ground and all lines.
+final class PdfBox extends PdfElement {
+  const PdfBox(
+    this.child, {
+    this.padding = const PdfInsets.all(8),
+    this.fill,
+    this.border = const PdfBorder(),
+  });
+
+  final PdfElement child;
+
+  /// The room between the edges and the child. The lines take their place from
+  /// it.
+  final PdfInsets padding;
+  final PdfColor? fill;
+  final PdfBorder border;
+}
+
+/// A line across the place it stands in.
+final class PdfDivider extends PdfElement {
+  const PdfDivider({this.line = const PdfLine()});
+
+  final PdfLine line;
+}
+
+/// A picture.
+///
+/// With one of [width] and [height] the other follows, and with both it is as
+/// large as fits into them: it is never stretched. With none, it has 96 dots to
+/// an inch. It is never wider than its place.
+final class PdfPicture extends PdfElement {
+  const PdfPicture(this.image, {this.width, this.height, this.align});
+
+  final PdfImage image;
+
+  /// In points.
+  final double? width;
+  final double? height;
+
+  /// When it is `null`, that of the table column it is in, or
+  /// [PdfTextAlign.start]: the side where the first child of a row stands.
+  final PdfTextAlign? align;
 }
 
 /// Empty room of a height, in points. What does not fit on a page is left out.

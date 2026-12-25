@@ -78,8 +78,11 @@ In four pull requests (decision 20).
          widens its column from a new page on, or has its room from the start
          when the app names the longest text.
 3. Looks
-   - [ ] Header, footer, and "page 3 of 50" without holding the pages.
-   - [ ] Lines, colours, PNG and JPEG pictures.
+   - [x] Header, footer, and "page 3 of 50" without holding the pages.
+   - [x] Colours of texts, boxes and tables, and lines around them.
+   - [x] PNG and JPEG pictures. All 15 kinds of PNG, with and without
+         interlacing and transparency, and JPEG in all eight ways up: PDFium
+         and Poppler show the dots that went in.
 4. Numbers
    - [ ] Speed, memory and size measured on 10,000 rows, and written down
          here.

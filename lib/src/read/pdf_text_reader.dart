@@ -96,18 +96,33 @@ final class _PageReader {
   List<TextPiece> _piecesOf(PdfDictionary page, Map<String, PdfObject> known) {
     final content = page['Contents'];
     if (content == null) return const <TextPiece>[];
-    if (_file.resolve(content) is PdfArray) {
-      throw const ReadStopped.unsupported('page content in several parts');
-    }
     final resources = known['Resources'];
-    final fonts = resources == null
-        ? null
-        : _file.dictionary(resources)['Font'];
+    PdfDictionary named(String kind) {
+      final names = resources == null
+          ? null
+          : _file.dictionary(resources)[kind];
+      return names == null
+          ? const PdfDictionary(<String, PdfObject>{})
+          : _file.dictionary(names);
+    }
+
     return TextPieceReader(
       _file,
-      fonts == null
-          ? const PdfDictionary(<String, PdfObject>{})
-          : _file.dictionary(fonts),
-    ).read(_file.streamData(content));
+      fonts: named('Font'),
+      objects: named('XObject'),
+    ).read(_contentOf(content));
+  }
+
+  /// The commands of a page. Several parts read as one, with room between.
+  Uint8List _contentOf(PdfObject content) {
+    final parts = _file.resolve(content);
+    if (parts is! PdfArray) return _file.streamData(content);
+    final all = BytesBuilder();
+    for (final part in parts.items) {
+      all
+        ..add(_file.streamData(part))
+        ..addByte(0x0A);
+    }
+    return all.takeBytes();
   }
 }

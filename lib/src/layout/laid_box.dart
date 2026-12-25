@@ -1,12 +1,26 @@
 import 'dart:math' show max;
 
+import '../image/pdf_image.dart';
 import '../shaping/shaped_line.dart';
+import 'pdf_color.dart';
 import 'pdf_text_style.dart';
+
+part 'laid_frame.dart';
 
 /// Where laid out boxes are drawn. Places are counted in points from the left
 /// and top edges of the page.
 abstract interface class PageCanvas {
   void drawLine(ShapedLine line, {required double x, required double baseline});
+
+  void fill(double x, double top, double width, double height, PdfColor color);
+
+  void drawImage(
+    PdfImage image,
+    double x,
+    double top,
+    double width,
+    double height,
+  );
 }
 
 /// An element whose lines and places are known, for a width.
@@ -71,8 +85,9 @@ final class LaidTable extends LaidBox {
     this._header,
     this._rows, {
     required bool showsHeader,
+    this.edge,
     this.startsPage = false,
-  }) : _top = showsHeader ? _header : null;
+  }) : _startsPart = showsHeader;
 
   final LaidBox? _header;
   final List<LaidBox> _rows;
@@ -81,8 +96,14 @@ final class LaidTable extends LaidBox {
   /// rows before it.
   final bool startsPage;
 
+  /// The line along its top on each page, and where it goes.
+  final ({PdfLine line, double left, double width})? edge;
+
+  /// Whether it is the first of the table on its page.
+  final bool _startsPart;
+
   /// The header, if this part shows it.
-  final LaidBox? _top;
+  LaidBox? get _top => _startsPart ? _header : null;
 
   double get _topHeight => _top?.height ?? 0;
 
@@ -99,6 +120,9 @@ final class LaidTable extends LaidBox {
     for (final row in _rows) {
       row.paint(canvas, x, y);
       y += row.height;
+    }
+    if (edge case (:final line, :final left, :final width) when _startsPart) {
+      canvas.fill(x + left, top, width, line.width, line.color);
     }
   }
 
@@ -124,13 +148,16 @@ final class LaidTable extends LaidBox {
     }
     // A header never stands alone at the end of a page.
     if (heads.isEmpty) {
-      return (null, LaidTable(_header, _rows, showsHeader: true));
+      return (null, _part(_rows, startsPart: true));
     }
     return (
-      LaidTable(_header, heads, showsHeader: _top != null),
-      tails.isEmpty ? null : LaidTable(_header, tails, showsHeader: true),
+      _part(heads, startsPart: _startsPart),
+      tails.isEmpty ? null : _part(tails, startsPart: true),
     );
   }
+
+  LaidTable _part(List<LaidBox> rows, {required bool startsPart}) =>
+      LaidTable(_header, rows, showsHeader: startsPart, edge: edge);
 }
 
 /// Boxes side by side, each at its place from the left.

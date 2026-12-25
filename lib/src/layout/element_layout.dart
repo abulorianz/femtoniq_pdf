@@ -1,9 +1,10 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import '../errors/pdf_text_exception.dart';
 import '../shaping/line_shaper.dart';
 import 'laid_box.dart';
 import 'line_breaker.dart';
+import 'pdf_color.dart';
 import 'pdf_element.dart';
 import 'pdf_page_format.dart';
 import 'pdf_text_style.dart';
@@ -84,10 +85,34 @@ final class ElementLayout {
       case PdfSpace(:final height):
         _check(height, 'height');
         return LaidSpace(height);
+      case PdfBox(:final child, :final padding, :final fill, :final border):
+        final PdfBorder(:left, :top, :right, :bottom) = border;
+        <PdfLine?>[left, top, right, bottom].forEach(checkLine);
+        return LaidFrame(
+          lay(PdfPadding(padding, child), width, given),
+          width,
+          fill: fill,
+          top: top,
+          bottom: bottom,
+          uprights: <Upright>[
+            if (left != null) (x: 0, line: left),
+            if (right != null) (x: width - right.width, line: right),
+          ],
+        );
+      case PdfDivider(:final line):
+        checkLine(line);
+        return LaidRule(width, line);
+      case PdfPicture():
+        return _layPicture(element, width, given);
       case PdfTable():
         return TableLayout(this, element, width, _shrinking(given)).layWhole();
     }
   }
+
+  /// Where something of [width] starts in [room], from the left.
+  double startOf(double width, double room) => isRightToLeft ? room - width : 0;
+
+  bool get isRightToLeft => _direction == PdfTextDirection.rightToLeft;
 
   /// Puts [boxes] side by side in [width], the first where lines start.
   LaidBox placeSideBySide(
@@ -96,7 +121,6 @@ final class ElementLayout {
     double width, {
     required double spacing,
   }) {
-    final isRightToLeft = _direction == PdfTextDirection.rightToLeft;
     final cells = <({double x, LaidBox box})>[];
     var start = 0.0;
     for (final (i, box) in boxes.indexed) {
@@ -151,8 +175,12 @@ final class ElementLayout {
       case PdfPadding(:final insets, :final child):
         _checkInsets(insets);
         return naturalWidth(child, look) + insets.horizontal;
-      case PdfSpace():
+      case PdfSpace() || PdfDivider():
         return 0;
+      case PdfBox(:final child, :final padding):
+        return naturalWidth(PdfPadding(padding, child), look);
+      case PdfPicture():
+        return _sizeOf(element, double.infinity).width;
       case PdfTable():
         return TableLayout(this, element, 0, look).naturalWidth();
     }
@@ -181,6 +209,41 @@ final class ElementLayout {
       }
     }
     return sum + shares * unit;
+  }
+
+  LaidBox _layPicture(PdfPicture picture, double width, TextLook look) {
+    final size = _sizeOf(picture, width);
+    final free = width - size.width;
+    final x = switch (picture.align ?? look.align) {
+      PdfTextAlign.center => free / 2,
+      PdfTextAlign.start => isRightToLeft ? free : 0.0,
+      PdfTextAlign.end => isRightToLeft ? 0.0 : free,
+    };
+    return LaidPicture(picture.image, x, size.width, size.height);
+  }
+
+  /// The size of [picture] in points, no wider than [room].
+  static ({double width, double height}) _sizeOf(
+    PdfPicture picture,
+    double room,
+  ) {
+    const pointsPerDot = 72 / 96;
+    final PdfPicture(:image, :width, :height) = picture;
+    for (final (value, name) in <(double?, String)>[
+      (width, 'width'),
+      (height, 'height'),
+    ]) {
+      if (value != null && !(value > 0 && value.isFinite)) {
+        throw ArgumentError.value(value, name, 'must be more than zero');
+      }
+    }
+    var scale = width == null && height == null
+        ? pointsPerDot
+        : double.infinity;
+    if (width != null) scale = min(scale, width / image.width);
+    if (height != null) scale = min(scale, height / image.height);
+    scale = min(scale, room / image.width);
+    return (width: image.width * scale, height: image.height * scale);
   }
 
   static List<PdfWidth> _partsOf(PdfRow row) {
@@ -275,8 +338,12 @@ final class ElementLayout {
     for (final span in text.spans) {
       final style = span.style ?? base;
       final size = scale == 1 ? style.size : style.size * scale;
-      void add(String part) =>
-          spans.add((text: part, font: style.font, size: size));
+      void add(String part) => spans.add((
+        text: part,
+        font: style.font,
+        size: size,
+        color: style.color.rgb,
+      ));
       var start = 0;
       for (final end in _lineEnd.allMatches(span.text)) {
         add(span.text.substring(start, end.start));
@@ -296,6 +363,11 @@ final class ElementLayout {
     _check(insets.top, 'insets.top');
     _check(insets.right, 'insets.right');
     _check(insets.bottom, 'insets.bottom');
+  }
+
+  static void checkLine(PdfLine? line) {
+    if (line == null || line.width > 0 && line.width <= 100) return;
+    throw ArgumentError.value(line.width, 'line.width', 'must be up to 100');
   }
 
   static void _check(double value, String name) {

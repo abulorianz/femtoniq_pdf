@@ -16,6 +16,7 @@ final class PdfTable extends PdfElement {
     required this.rows,
     this.header,
     this.headerStyle,
+    this.look = PdfTableLook.lined,
     this.cellPadding = const PdfInsets.symmetric(horizontal: 4, vertical: 3),
   });
 
@@ -26,6 +27,7 @@ final class PdfTable extends PdfElement {
     required Iterable<List<String>> rows,
     List<String>? header,
     PdfTextStyle? headerStyle,
+    PdfTableLook look = PdfTableLook.lined,
     PdfInsets cellPadding = const PdfInsets.symmetric(
       horizontal: 4,
       vertical: 3,
@@ -35,6 +37,7 @@ final class PdfTable extends PdfElement {
          rows: rows.map(_textsOf),
          header: header == null ? null : _textsOf(header),
          headerStyle: headerStyle,
+         look: look,
          cellPadding: cellPadding,
        );
 
@@ -44,6 +47,9 @@ final class PdfTable extends PdfElement {
 
   /// For the texts of the [header] that have no style of their own.
   final PdfTextStyle? headerStyle;
+
+  /// Its lines and colours.
+  final PdfTableLook look;
 
   /// The room around what is in a cell.
   final PdfInsets cellPadding;

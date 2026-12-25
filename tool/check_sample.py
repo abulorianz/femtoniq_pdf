@@ -123,6 +123,11 @@ def check_invoice(path):
                re.findall(r'\d+,500\b', text), wanted)
         if text.count('المادة') != 2:
             sys.exit(f'FAILED {name} does not find the header on both pages')
+        for number in (1, 2):
+            # Poppler may put a space to the other side of a number.
+            plain = re.sub('[\u202a-\u202e\\s]', '', text)
+            if f'صفحة{number}من2' not in plain:
+                sys.exit(f'FAILED {name} does not find page {number} of 2')
         if '4,120,000' not in text:
             sys.exit(f'FAILED {name} does not find the total')
     check_pictures(path, document)
