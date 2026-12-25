@@ -169,7 +169,7 @@ void main() {
       look: look,
     );
 
-    test('has the lines of a grid and the colours of stripes by default', () {
+    test('has the lines of a grid on blue by default', () {
       const columns = <PdfTableColumn>[PdfTableColumn()];
       for (final table in <PdfTable>[
         PdfTable(columns: columns, rows: const <List<PdfElement>>[]),
@@ -181,8 +181,8 @@ void main() {
       expect(look.headerLine, same(PdfTableLook.grid.headerLine));
       expect(look.rowLine, same(PdfTableLook.grid.rowLine));
       expect(look.columnLine, same(PdfTableLook.grid.columnLine));
-      expect(look.headerFill, same(PdfTableLook.striped.headerFill));
-      expect(look.stripeFill, same(PdfTableLook.striped.stripeFill));
+      expect(look.headerFill, const PdfColor(0xBDD7F0));
+      expect(look.stripeFill, const PdfColor(0xEAF3FB));
     });
 
     test('takes a look with one thing changed, and draws it', () {
