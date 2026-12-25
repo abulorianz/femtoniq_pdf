@@ -42,12 +42,13 @@ final class GlyphCluster {
   final List<PlacedGlyph> glyphs;
 }
 
-/// A part of a line in one font, one script and one direction.
+/// A part of a line in one font and size, one script and one direction.
 final class ShapedRun {
   const ShapedRun(
     this.clusters,
     this.width, {
     required this.font,
+    required this.size,
     required this.isRightToLeft,
   });
 
@@ -57,6 +58,9 @@ final class ShapedRun {
   /// In the units of [font].
   final int width;
   final PdfFont font;
+
+  /// The font size, in points.
+  final double size;
   final bool isRightToLeft;
 }
 
@@ -77,7 +81,9 @@ final class ShapedLine {
   /// The direction of the line as a whole: where it starts.
   final bool isRightToLeft;
 
-  /// The width of the line at [size], in the measure of [size].
-  double widthAt(double size) =>
-      runs.fold(0, (sum, run) => sum + run.width * size / run.font.unitsPerEm);
+  /// In points.
+  double get width => runs.fold(
+    0,
+    (sum, run) => sum + run.width * run.size / run.font.unitsPerEm,
+  );
 }

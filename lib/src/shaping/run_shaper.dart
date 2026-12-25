@@ -48,6 +48,7 @@ final class RunShaper {
   ShapedRun shape(
     List<int> codePoints,
     ScriptRules rules, {
+    required double size,
     List<int>? indexes,
     List<LetterForm?>? forms,
   }) {
@@ -61,7 +62,12 @@ final class RunShaper {
     _substitute(walker, rules);
     _checkMirrors(slots, rules, indexes);
     _position(walker, rules);
-    return _place(walker, codePoints, isRightToLeft: rules.isRightToLeft);
+    return _place(
+      walker,
+      codePoints,
+      size: size,
+      isRightToLeft: rules.isRightToLeft,
+    );
   }
 
   List<GlyphSlot> _slotsOf(
@@ -188,6 +194,7 @@ final class RunShaper {
   ShapedRun _place(
     GlyphWalker walker,
     List<int> codePoints, {
+    required double size,
     required bool isRightToLeft,
   }) {
     final slots = walker.slots;
@@ -224,6 +231,7 @@ final class RunShaper {
       clusters,
       width,
       font: _font,
+      size: size,
       isRightToLeft: isRightToLeft,
     );
   }

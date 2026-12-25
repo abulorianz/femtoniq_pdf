@@ -54,5 +54,5 @@ authorization of the copyright holder.
 
 They are in the repository only, not in the published package, each under the
 SIL Open Font License 1.1 with its text beside it in `test/fonts/`: Vazirmatn
-33.003, Amiri 1.002 and Scheherazade New 4.500. `LayoutTest.ttf` is our own,
+33.003 (Regular and Bold), Amiri 1.002 and Scheherazade New 4.500. `LayoutTest.ttf` is our own,
 drawn by `tool/layout_test_font.py`.

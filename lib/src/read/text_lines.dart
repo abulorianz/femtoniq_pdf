@@ -20,7 +20,37 @@ List<PdfTextLine> linesOf(List<TextPiece> pieces) {
     }
     lines.last.add(piece);
   }
-  return <PdfTextLine>[for (final line in lines) _read(line)];
+  return <PdfTextLine>[
+    for (final line in lines)
+      for (final block in _blocksOf(line)) _read(block),
+  ];
+}
+
+/// Cuts a line where a wide gap is, such as that between two columns. Blocks
+/// come in the order they were drawn.
+List<List<TextPiece>> _blocksOf(List<TextPiece> line) {
+  final byPlace = line.indexed.toList()
+    ..sort((a, b) {
+      final order = a.$2.left.compareTo(b.$2.left);
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  final blocks = <List<(int, TextPiece)>>[];
+  var right = double.negativeInfinity;
+  for (final (index, piece) in byPlace) {
+    if (blocks.isEmpty || piece.left - right > piece.size.abs()) {
+      blocks.add(<(int, TextPiece)>[]);
+    }
+    blocks.last.add((index, piece));
+    if (piece.right > right) right = piece.right;
+  }
+  for (final block in blocks) {
+    block.sort((a, b) => a.$1.compareTo(b.$1));
+  }
+  blocks.sort((a, b) => a.first.$1.compareTo(b.first.$1));
+  return <List<TextPiece>>[
+    for (final block in blocks)
+      <TextPiece>[for (final (_, piece) in block) piece],
+  ];
 }
 
 PdfTextLine _read(List<TextPiece> pieces) {

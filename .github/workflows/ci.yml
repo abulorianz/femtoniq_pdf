@@ -57,7 +57,7 @@ jobs:
       - run: dart pub get
       - name: The expected shapes are what HarfBuzz gives
         run: python tool/harfbuzz_expected.py --check
-      - name: The font in the tests is the font file
+      - name: The fonts in the tests are the font files
         run: python tool/font_to_dart.py --check
       - name: Get the official Unicode files, checked by SHA-256
         run: python tool/unicode_tables.py --download build/ucd
@@ -65,7 +65,7 @@ jobs:
         run: python tool/unicode_tables.py --check build/ucd
       - name: Every official case of the bidirectional algorithm
         run: dart run tool/bidi_conformance.dart build/ucd
-      - name: Write the example
+      - name: Write the examples
         run: dart run example/example.dart
-      - name: Check the example with other programs
-        run: python tool/check_sample.py build/sample.pdf
+      - name: Check the examples with other programs
+        run: python tool/check_sample.py build/sample.pdf build/invoice.pdf

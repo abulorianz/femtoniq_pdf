@@ -3,11 +3,13 @@
 Read and write PDF files in pure Dart, with correct, searchable text, tables
 and reports.
 
-**This is an early stage, not a release.** It writes one page of lines, in any
-mix of the Arabic and Latin scripts. The API will change; see the
+**This is an early stage, not a release.** It writes documents of text, rows
+and columns on as many pages as they take, in any mix of the Arabic and Latin
+scripts. Tables, colours, lines and pictures come next, and the API may still
+change; see the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 
-![Lines in five languages, and mixed ones, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
+![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
 
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).
@@ -24,34 +26,53 @@ text that can be searched and copied.
 ```dart
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 
-final font = PdfFont.parse(fontBytes); // Any TrueType font you may embed.
-final bytes = encodePdfTextPage(
-  font: font,
-  lines: ['السلام عليكم', 'گوڵ و ژیان', 'شركة ABC، رقم 0770'],
-);
-```
+final normal = PdfTextStyle(font: PdfFont.parse(fontBytes)); // A .ttf file.
+final bold = normal.copyWith(font: PdfFont.parse(boldFontBytes));
 
-`bytes` is the whole file. Saving or sharing it is the caller's job.
-
-A line starts from the side its first letter asks for. An Arabic invoice may
-have lines that start with a Latin name, so it fixes the direction:
-
-```dart
-encodePdfTextPage(
-  font: font,
-  lines: ['ABC للتجارة'],
+final bytes = PdfBytes();
+PdfDocumentWriter(
+  bytes,
+  style: normal,
   direction: PdfTextDirection.rightToLeft,
-);
+)
+  ..add(PdfText('فاتورة', style: bold, align: PdfTextAlign.center))
+  ..add(
+    PdfRow(
+      [
+        PdfText('شركة ABC للتجارة'),
+        PdfText('125,000.50', align: PdfTextAlign.end),
+      ],
+      widths: const [PdfWidth.share(3), PdfWidth.points(90)],
+    ),
+  )
+  ..close();
+final file = bytes.takeBytes();
 ```
 
-For a bold word, give the line in spans, each with its font:
+Each element goes below the one before it, and on to new pages by itself.
+Elements hold others: `PdfColumn`, `PdfRow` and `PdfPadding`. A row stays whole
+on one page if it fits on one.
+
+A full page is written at once and not kept. For a long file, give the
+`openWrite()` of a `File` in place of `PdfBytes`, so that it never stands in
+memory as a whole.
+
+Without a `direction`, each paragraph starts from the side its first letter asks
+for. An Arabic invoice may have lines that start with a Latin name, so it fixes
+the direction, and the first child of a row then stands at the right.
+
+Lines break at spaces, and a word longer than its line between two letters. A
+number is never cut or broken: the text is drawn smaller, down to seven tenths
+of its size, and then `add` throws a `PdfTextException`. What it throws for
+leaves nothing on the page.
+
+For a bold word, give a text in spans:
 
 ```dart
-encodePdfSpansPage(
-  lines: [
-    [PdfTextSpan('المجموع: ', font), PdfTextSpan('1,250,000', boldFont)],
-  ],
-);
+PdfText.spans([
+  const PdfTextSpan('المجموع: '),
+  PdfTextSpan('1,250,000', style: bold),
+])
 ```
 
 By the Unicode rules, a number with spaces in it, such as a phone number, is
