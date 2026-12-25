@@ -180,14 +180,15 @@ final class TextContent {
     final place = _runLeft + x * _size / _font.font.unitsPerEm;
     // The pen moves back by the number, in thousandths of the font size, so
     // that it stands at the glyph.
-    final back = pdfNumberText((_pen - place) * 1000 / _size);
-    if (back != '0') {
-      _run.add(back);
-      _pen -= double.parse(back) * _size / 1000;
+    final back = (_pen - place) * 1000 / _size;
+    final stated = pdfNumberValue(back);
+    if (stated != 0) {
+      _run.add(pdfNumberText(back));
+      _pen -= stated * _size / 1000;
     }
-    final code = _font.codeFor(glyph, codePoints);
-    _run.add('<${hexOf(<int>[code >> 8, code & 0xFF])}>');
-    _pen += double.parse(pdfNumberText(_font.widthOf(glyph))) * _size / 1000;
+    final (:text, :width) = _font.codeFor(glyph, codePoints);
+    _run.add(text);
+    _pen += width * _size / 1000;
   }
 
   void _endRun() {

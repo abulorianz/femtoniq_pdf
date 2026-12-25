@@ -31,9 +31,10 @@ final class Positioning {
     final lookup = _table.lookup(lookupIndex);
     var i = 0;
     while (i < _slots.length) {
-      final next = _walker.isPassedOver(lookup, _slots[i])
-          ? -1
-          : _applyAt(lookup, i, 0);
+      final slot = _slots[i];
+      final isOpen =
+          !_walker.isPassedOver(lookup, slot) && lookup.mayStartAt(slot.glyph);
+      final next = isOpen ? _applyAt(lookup, i, 0) : -1;
       i = next < 0 ? i + 1 : next;
     }
   }

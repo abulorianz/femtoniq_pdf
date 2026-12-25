@@ -70,6 +70,12 @@ final class GlyphSlot {
   /// letters, or `null`.
   GlyphSlot? leans;
 
+  // Where the glyph stands in its run, once it [isPlaced].
+  bool isPlaced = false;
+  int left = 0;
+  int x = 0;
+  int y = 0;
+
   bool get isNonJoiner =>
       codePoints.length == 1 && codePoints[0] == zeroWidthNonJoiner;
 

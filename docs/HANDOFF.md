@@ -12,7 +12,7 @@ wins over all of them: check what is said here before relying on it.
 | 1. Pages (#5) | On `main` |
 | 2. Tables (#6) | On `main`, `b3179e07ba2ce0458d155971b9db4a684aa8a709` |
 | 3. Looks (#7) | On `main` |
-| 4. Numbers | Not started |
+| 4. Numbers | On `main`, once the pull request of `perf/ten-thousand-rows` is merged |
 
 Nothing is on pub.dev. All work is pushed; there is none left on a machine.
 
@@ -24,27 +24,12 @@ Done in #7 (decisions 23 and 25).
 
 ### 2. Numbers: the fourth pull request
 
-Measure 10,000 rows, make it faster, and write the numbers into the ROADMAP.
-Measured on 2026-12-25 on a cloud server with two cores, compiled with
-`dart compile exe`, before #7 was merged:
+Done: 10,000 rows in 1.1 s instead of 2.6 s, with the same bytes. The numbers
+are in the ROADMAP, and `tool/measure.dart` takes them again. No phone and no
+browser was measured: `NOT VERIFIED`.
 
-| Rows | Time | Memory of the process | File |
-| --- | --- | --- | --- |
-| 100 | 39 ms | 16 MB | 10,467 bytes |
-| 1,000 | 321 ms | 17 MB | 58,283 bytes |
-| 10,000 | 4,112 ms | 21 MB | 536,993 bytes |
-
-The table had four columns: a serial number, an Arabic name with a Latin word,
-an amount and a date. The first, third and fourth were `PdfWidth.fit()`, the
-second a share, with a header and right to left. The program is not in the
-repository; the new one belongs there, as a file in `tool/`.
-
-- Profile before changing anything. Where the time goes was **not** measured.
-- Memory hardly grows with the rows. Keep it so: a test checks that a page goes
-  out before the last row is made.
-- The shapes must stay those of HarfBuzz, and the bytes the same on the Dart VM
-  and on Node.
-- No phone was measured: `NOT VERIFIED`.
+What is left is spread out: about a sixth of the time is the compression in
+`archive`, and no single function of ours stands out.
 
 ### 3. The release of 0.1.0
 
@@ -96,7 +81,11 @@ Decision 6 already says who works out the totals.
 - 17,991 random texts at random widths in three fonts, read back unchanged.
 - 4,000 broken copies of each test font: a typed error or a file, never a hang.
 
-These ran before parts 2 and 3. The programs were scratch files and are not
+These ran before parts 2 to 4. For part 4, the shapes, files and errors of
+random lines were compared with those of the code before it, in all five test
+fonts. All were the same, but for fonts broken on purpose: of 7,200 lines in
+them, 34 no longer give an error, for a rule that they do not use, and 33 give
+the same error with another detail. The programs were scratch files and are not
 kept. After a change to shaping or to breaking lines, do the like again.
 
 ## Not verified

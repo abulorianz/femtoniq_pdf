@@ -31,7 +31,14 @@ final class FontData {
     return _bytes[_start + offset];
   }
 
-  int u16(int offset) => (u8(offset) << 8) | u8(offset + 1);
+  int u16(int offset) {
+    // Checked once, as most of the time of a long file goes by here.
+    if (offset < 0 || offset + 1 >= length) {
+      throw const PdfFontException(PdfFontError.damaged, 'read past the end');
+    }
+    final at = _start + offset;
+    return _bytes[at] << 8 | _bytes[at + 1];
+  }
 
   int i16(int offset) {
     final value = u16(offset);

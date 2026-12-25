@@ -32,7 +32,9 @@ final class Substitution {
   void apply(int lookupIndex, bool Function(GlyphSlot slot) isWanted) {
     final lookup = _table.lookup(lookupIndex);
     bool isOpen(GlyphSlot slot) =>
-        isWanted(slot) && !_walker.isPassedOver(lookup, slot);
+        isWanted(slot) &&
+        !_walker.isPassedOver(lookup, slot) &&
+        lookup.mayStartAt(slot.glyph);
     if (lookup.type == _reverseChained) {
       for (var i = _slots.length - 1; i >= 0; i--) {
         if (isOpen(_slots[i])) _applyAt(lookup, i, 0);
