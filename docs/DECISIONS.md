@@ -36,6 +36,8 @@ Stage 1:
 | 20 | How is 0.1.0 split? | Four pull requests: pages; tables; header, footer, colours and pictures; measuring |
 | 21 | Which bold font is tested? | Vazirmatn Bold, in the tests only |
 | 22 | What if a number after the first 100 rows is wider than its column? | The column widens from a new page on. An app that knows the longest text may name it instead, and the width is right from the start |
+| 23 | Which look has a table when the app names none? | A line around each cell and every second row coloured, both together |
+| 24 | Who merges a pull request? | The agent, once CI has passed. One with an open question, or with something to look at, waits for the owner |
 
 ## Inspiration, approved
 

@@ -4,7 +4,8 @@
 > A new permanent rule here needs the owner's explicit approval.
 
 Read this file, then [`ROADMAP.md`](ROADMAP.md) and
-[`docs/DECISIONS.md`](docs/DECISIONS.md), before any change.
+[`docs/DECISIONS.md`](docs/DECISIONS.md), before any change. Work that was left
+half-way is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## Boundary
 
@@ -45,7 +46,9 @@ Reports will come after `document`. Files are small, one job each.
 ## Work
 
 - `main` takes changes only through a branch, a pull request and a passing
-  CI, then the owner merges. Give the full commit SHA after any change.
+  CI. The agent then merges, unless a question is open or there is something
+  to look at: that waits for the owner (decision 24). Give the full commit SHA
+  after any change.
 - The owner publishes.
 - Before a pull request, all of these. A check that did not run is reported
   as `NOT VERIFIED`.
