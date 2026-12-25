@@ -8,6 +8,7 @@
 - Poppler and PDFium: lines of one direction come out as they were typed, and
   every word and number of all lines is found. Both draw the same pages.
 - Both find each line of the invoice once, over all of its pages.
+- Both show the line below each row of its table, at several sizes.
 
 How a line of two directions is copied is up to each reader, so its order is
 not checked here. Our own reader is held to it by the tests.
@@ -130,7 +131,48 @@ def check_invoice(path):
                 sys.exit(f'FAILED {name} does not find page {number} of 2')
         if '4,120,000' not in text:
             sys.exit(f'FAILED {name} does not find the total')
+    check_row_lines(path, document)
     check_pictures(path, document)
+
+
+def check_row_lines(path, document):
+    """A ground that is drawn over the end of a line hides it at some sizes."""
+    for number, page in enumerate(document, 1):
+        height = page.get_height()
+        bounds = [shape.get_bounds() for shape in page.get_objects()
+                  if shape.type == pypdfium2.raw.FPDF_PAGEOBJ_PATH]
+        lines = [(left, height - (bottom + top) / 2)
+                 for left, bottom, right, top in bounds
+                 if top - bottom < 0.6 and right - left > 400]
+        if len(lines) < 10:
+            sys.exit(f'FAILED page {number}: only {len(lines)} lines')
+        for scale in (1, 1.25, 1.5, 2, 3):
+            pictures = {
+                'PDFium': page.render(scale=scale).to_pil(),
+                'Poppler': Image.open(io.BytesIO(run(
+                    'pdftoppm', '-r', str(72 * scale), '-f', str(number),
+                    '-l', str(number), '-png', path))),
+            }
+            for name, picture in pictures.items():
+                picture = picture.convert('L')
+                hidden = [round(y) for left, y in lines
+                          if not shows_line(picture, left + 2, y, scale)]
+                if hidden:
+                    sys.exit(f'FAILED {name} hides lines of page {number} at '
+                             f'{scale}: {hidden}')
+        print(f'ok  Poppler and PDFium show {len(lines)} lines on page '
+              f'{number}, at five sizes')
+
+
+def shows_line(picture, x, y, scale):
+    """Whether the dots at [y] are darker than those above and below. At [x],
+    in the padding of a cell, there is no text."""
+    across, down = int(x * scale), int(y * scale)
+
+    def darkest(*rows):
+        return min(picture.getpixel((across, down + row)) for row in rows)
+
+    return darkest(-1, 0, 1) + 16 < min(darkest(-3), darkest(3))
 
 
 def check_pictures(path, document):

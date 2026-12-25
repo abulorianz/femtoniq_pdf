@@ -30,7 +30,7 @@ final class LaidFrame extends LaidBox {
   void paint(PageCanvas canvas, double x, double top) {
     final start = x + left;
     if (fill case final ground?) {
-      canvas.fill(start, top, _width, height, ground);
+      canvas.fillGround(start, top, _width, height, ground);
     }
     for (final (x: at, :line) in uprights) {
       canvas.fill(start + at, top, line.width, height, line.color);

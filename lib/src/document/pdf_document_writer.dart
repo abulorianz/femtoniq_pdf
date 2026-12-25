@@ -296,6 +296,21 @@ final class _Page implements PageCanvas {
   }) => _content.addLine(line, x: x, y: _format.height - baseline);
 
   @override
+  void fillGround(
+    double x,
+    double top,
+    double width,
+    double height,
+    PdfColor color,
+  ) => _content.fillGround(
+    x,
+    _format.height - top - height,
+    width,
+    height,
+    color.rgb,
+  );
+
+  @override
   void fill(
     double x,
     double top,

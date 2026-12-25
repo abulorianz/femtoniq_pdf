@@ -12,6 +12,17 @@ part 'laid_frame.dart';
 abstract interface class PageCanvas {
   void drawLine(ShapedLine line, {required double x, required double baseline});
 
+  /// Fills the place behind an element. The grounds of a page are below all else
+  /// on it, whenever they come: a ground that starts where a line ends would
+  /// hide the line in readers that fill whole dots.
+  void fillGround(
+    double x,
+    double top,
+    double width,
+    double height,
+    PdfColor color,
+  );
+
   void fill(double x, double top, double width, double height, PdfColor color);
 
   void drawImage(

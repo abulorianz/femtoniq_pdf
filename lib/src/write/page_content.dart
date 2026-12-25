@@ -14,19 +14,32 @@ final class PageContent {
   }
 
   final ImageSet _images;
+
+  /// What is behind all else on the page, with a colour of its own.
+  final StringBuffer _grounds = StringBuffer();
+  final FillColor _groundColor = FillColor();
+
   final StringBuffer _out = StringBuffer();
   final FillColor _color = FillColor();
   late final TextContent _text;
 
   @override
-  String toString() => _out.toString();
+  String toString() => _grounds.isEmpty ? '$_out' : 'q\n${_grounds}Q\n$_out';
 
   void addLine(ShapedLine line, {required double x, required double y}) =>
       _text.addLine(line, x: x, y: y);
 
+  void fillGround(double x, double y, double width, double height, int rgb) =>
+      _grounds
+        ..write(_groundColor.changeTo(rgb))
+        ..writeln(_filled(x, y, width, height));
+
   void fill(double x, double y, double width, double height, int rgb) => _out
     ..write(_color.changeTo(rgb))
-    ..writeln('${_numbers(<double>[x, y, width, height])} re f');
+    ..writeln(_filled(x, y, width, height));
+
+  static String _filled(double x, double y, double width, double height) =>
+      '${_numbers(<double>[x, y, width, height])} re f';
 
   void addImage(
     PdfImage image, {

@@ -10,9 +10,13 @@ import 'package:test/test.dart';
 import '../fonts/vazirmatn_regular.dart';
 import '../image/image_samples.dart';
 
-/// Notes what is drawn, each number rounded.
+/// Notes what is drawn, each number rounded, with the grounds first as on a
+/// page.
 final class _Notes implements PageCanvas {
-  final List<String> notes = <String>[];
+  final List<String> _grounds = <String>[];
+  final List<String> _others = <String>[];
+
+  List<String> get notes => <String>[..._grounds, ..._others];
 
   static String _text(Iterable<double> numbers) => numbers
       .map((it) => it.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), ''))
@@ -23,7 +27,26 @@ final class _Notes implements PageCanvas {
     ShapedLine line, {
     required double x,
     required double baseline,
-  }) => notes.add(String.fromCharCodes(line.codePoints));
+  }) => _others.add(String.fromCharCodes(line.codePoints));
+
+  static String _filled(
+    double x,
+    double top,
+    double width,
+    double height,
+    PdfColor color,
+  ) =>
+      '${_text(<double>[x, top, width, height])} '
+      '${color.rgb.toRadixString(16)}';
+
+  @override
+  void fillGround(
+    double x,
+    double top,
+    double width,
+    double height,
+    PdfColor color,
+  ) => _grounds.add(_filled(x, top, width, height, color));
 
   @override
   void fill(
@@ -32,10 +55,7 @@ final class _Notes implements PageCanvas {
     double width,
     double height,
     PdfColor color,
-  ) => notes.add(
-    '${_text(<double>[x, top, width, height])} '
-    '${color.rgb.toRadixString(16)}',
-  );
+  ) => _others.add(_filled(x, top, width, height, color));
 
   @override
   void drawImage(
@@ -44,7 +64,7 @@ final class _Notes implements PageCanvas {
     double top,
     double width,
     double height,
-  ) => notes.add('picture ${_text(<double>[x, top, width, height])}');
+  ) => _others.add('picture ${_text(<double>[x, top, width, height])}');
 }
 
 void main() {
@@ -187,7 +207,7 @@ void main() {
       expect(other.columnLine, same(red));
     });
 
-    test('has lines below its rows, and colours behind them', () {
+    test('has lines below its rows, and colours behind them all', () {
       const look = PdfTableLook(
         headerFill: PdfColor(0x111111),
         stripeFill: ground,
@@ -197,9 +217,9 @@ void main() {
       final table = tableOf(look);
       expect(notesOf(table), <String>[
         '0 0 60 10 111111',
+        '0 20 60 10 eeeeee',
         '0 8 60 2 ff0000',
         '0 19 60 1 ff',
-        '0 20 60 10 eeeeee',
         '0 29 60 1 ff',
         '0 39 60 1 ff',
       ]);
