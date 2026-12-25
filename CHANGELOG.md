@@ -6,6 +6,9 @@ Not published:
   they take. A full page goes out at once and is not kept.
 - `PdfText`, `PdfRow`, `PdfColumn`, `PdfPadding` and `PdfSpace`, with page
   formats, margins, text styles and spans in several fonts and sizes.
+- `PdfTable` goes on over many pages, with its header on each. Columns are as
+  wide as they are told, or as what is in them, and widen for a number that
+  needs it.
 - Lines break at spaces, and long words between letters. A number is drawn
   smaller, never cut or broken.
 - Text is real text, shaped with the font's own layout tables. Fonts may use

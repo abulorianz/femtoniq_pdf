@@ -3,10 +3,10 @@
 Read and write PDF files in pure Dart, with correct, searchable text, tables
 and reports.
 
-**This is an early stage, not a release.** It writes documents of text, rows
-and columns on as many pages as they take, in any mix of the Arabic and Latin
-scripts. Tables, colours, lines and pictures come next, and the API may still
-change; see the
+**This is an early stage, not a release.** It writes documents of text and
+tables on as many pages as they take, in any mix of the Arabic and Latin
+scripts. Colours, lines and pictures come next, and the API may still change;
+see the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 
 ![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
@@ -37,12 +37,16 @@ PdfDocumentWriter(
 )
   ..add(PdfText('فاتورة', style: bold, align: PdfTextAlign.center))
   ..add(
-    PdfRow(
-      [
-        PdfText('شركة ABC للتجارة'),
-        PdfText('125,000.50', align: PdfTextAlign.end),
+    PdfTable.text(
+      columns: const [
+        PdfTableColumn(),
+        PdfTableColumn(width: PdfWidth.fit(), align: PdfTextAlign.end),
       ],
-      widths: const [PdfWidth.share(3), PdfWidth.points(90)],
+      header: ['المادة', 'المبلغ'],
+      headerStyle: bold,
+      rows: [
+        ['شركة ABC للتجارة', '125,000.50'],
+      ],
     ),
   )
   ..close();
@@ -50,8 +54,16 @@ final file = bytes.takeBytes();
 ```
 
 Each element goes below the one before it, and on to new pages by itself.
-Elements hold others: `PdfColumn`, `PdfRow` and `PdfPadding`. A row stays whole
-on one page if it fits on one.
+Elements hold others: `PdfColumn`, `PdfRow`, `PdfPadding` and `PdfTable`. A row
+stays whole on one page if it fits on one, and a table shows its header on each.
+
+A column takes a share of the room, a width in points, or, with `PdfWidth.fit`,
+as much as its header and first 100 rows need. A table asks for its rows one by
+one, so they can come from a `sync*` function and need not all be in memory.
+
+A longer number after those rows, such as a serial number that grows, widens the
+column from a new page on. To have one width all the way, name the longest text:
+`PdfWidth.fit(longest: '10,000')`.
 
 A full page is written at once and not kept. For a long file, give the
 `openWrite()` of a `File` in place of `PdfBytes`, so that it never stands in

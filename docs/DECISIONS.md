@@ -35,6 +35,7 @@ Stage 1:
 | 19 | How is "page 3 of 50" written? | Room is left for the count, and it is filled in at the end of the file |
 | 20 | How is 0.1.0 split? | Four pull requests: pages; tables; header, footer, colours and pictures; measuring |
 | 21 | Which bold font is tested? | Vazirmatn Bold, in the tests only |
+| 22 | What if a number after the first 100 rows is wider than its column? | The column widens from a new page on. An app that knows the longest text may name it instead, and the width is right from the start |
 
 ## Inspiration, approved
 

@@ -64,6 +64,75 @@ final class LaidStack extends LaidBox {
       boxes.isEmpty ? null : LaidStack(boxes, _spacing);
 }
 
+/// Rows below each other. Each part of a divided table starts with the
+/// [_header].
+final class LaidTable extends LaidBox {
+  LaidTable(
+    this._header,
+    this._rows, {
+    required bool showsHeader,
+    this.startsPage = false,
+  }) : _top = showsHeader ? _header : null;
+
+  final LaidBox? _header;
+  final List<LaidBox> _rows;
+
+  /// Whether it stands at the top of a page, as its columns are not those of the
+  /// rows before it.
+  final bool startsPage;
+
+  /// The header, if this part shows it.
+  final LaidBox? _top;
+
+  double get _topHeight => _top?.height ?? 0;
+
+  @override
+  late final double height = _rows.fold(
+    _topHeight,
+    (sum, row) => sum + row.height,
+  );
+
+  @override
+  void paint(PageCanvas canvas, double x, double top) {
+    _top?.paint(canvas, x, top);
+    var y = top + _topHeight;
+    for (final row in _rows) {
+      row.paint(canvas, x, y);
+      y += row.height;
+    }
+  }
+
+  @override
+  (LaidBox?, LaidBox?) split(double room, double pageHeight) {
+    var left = room - _topHeight;
+    var count = 0;
+    while (count < _rows.length && _rows[count].height <= left + _tolerance) {
+      left -= _rows[count].height;
+      count++;
+    }
+    final heads = _rows.take(count).toList();
+    final tails = _rows.skip(count).toList();
+    if (tails.isNotEmpty && left > 0) {
+      // A row that fits below the header of a new page stays whole.
+      final most = pageHeight - (_header?.height ?? 0);
+      final (head, tail) = tails.first.split(left, most);
+      if (head != null) {
+        heads.add(head);
+        tails.removeAt(0);
+        if (tail != null) tails.insert(0, tail);
+      }
+    }
+    // A header never stands alone at the end of a page.
+    if (heads.isEmpty) {
+      return (null, LaidTable(_header, _rows, showsHeader: true));
+    }
+    return (
+      LaidTable(_header, heads, showsHeader: _top != null),
+      tails.isEmpty ? null : LaidTable(_header, tails, showsHeader: true),
+    );
+  }
+}
+
 /// Boxes side by side, each at its place from the left.
 final class LaidRow extends LaidBox {
   LaidRow(this._boxes);

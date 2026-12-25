@@ -121,6 +121,8 @@ def check_invoice(path):
     for name, text in texts.items():
         expect(f'{name} finds each line of the invoice once, in order',
                re.findall(r'\d+,500\b', text), wanted)
+        if text.count('المادة') != 2:
+            sys.exit(f'FAILED {name} does not find the header on both pages')
         if '4,120,000' not in text:
             sys.exit(f'FAILED {name} does not find the total')
     check_pictures(path, document)

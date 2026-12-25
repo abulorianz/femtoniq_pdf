@@ -5,36 +5,78 @@ import '../shaping/line_shaper.dart';
 import 'laid_box.dart';
 import 'line_breaker.dart';
 import 'pdf_element.dart';
+import 'pdf_page_format.dart';
 import 'pdf_text_style.dart';
+import 'share_widths.dart';
+import 'table_layout.dart';
+
+/// What a text takes that does not say it itself.
+///
+/// Where `mayShrink` is false, a number that is too wide is not drawn smaller,
+/// but gives a [NumberNeedsRoom].
+typedef TextLook = ({PdfTextStyle style, PdfTextAlign align, bool mayShrink});
+
+/// A number is [missing] points wider than its place, at a font size of [size].
+final class NumberNeedsRoom implements Exception {
+  const NumberNeedsRoom(this.missing, this.size);
+
+  final double missing;
+  final double size;
+}
 
 /// Works out the lines and places of elements for a width.
 final class ElementLayout {
-  ElementLayout(this._shaper, this._style, this._direction);
+  /// [style] is for texts that have none of their own.
+  ElementLayout(this._shaper, PdfTextStyle style, this._direction)
+    : _plain = (style: style, align: PdfTextAlign.start, mayShrink: true);
 
   final LineShaper _shaper;
-
-  /// For texts that have no style of their own.
-  final PdfTextStyle _style;
+  final TextLook _plain;
   final PdfTextDirection _direction;
 
-  LaidBox lay(PdfElement element, double width) {
+  /// The parts of [element], to put one below the other as they come. A table
+  /// gives each row on its own.
+  Iterable<LaidBox> layParts(PdfElement element, double width) =>
+      element is PdfTable
+      ? TableLayout(this, element, width, _plain).layRows()
+      : <LaidBox>[lay(element, width)];
+
+  LaidBox lay(PdfElement element, double width, [TextLook? look]) {
+    final given = look ?? _plain;
     switch (element) {
       case PdfText():
-        return _layText(element, width);
+        return _layText(element, width, given);
       case PdfColumn(:final children, :final spacing):
         _check(spacing, 'spacing');
         return LaidStack(<LaidBox>[
-          for (final child in children) lay(child, width),
+          for (final child in children) lay(child, width, given),
         ], spacing);
-      case PdfRow():
-        return _layRow(element, width);
+      case PdfRow(:final children, :final spacing):
+        if (children.isEmpty) return const LaidSpace(0);
+        final widths = shareWidths(
+          _partsOf(element),
+          width,
+          spacing: spacing,
+          fitWidthOf: (i) => _fitWidthOf(element, i, given),
+        );
+        final inside = _shrinking(given);
+        return placeSideBySide(
+          <LaidBox>[
+            for (final (i, child) in children.indexed)
+              lay(child, widths[i], inside),
+          ],
+          widths,
+          width,
+          spacing: spacing,
+        );
       case PdfPadding(:final insets, :final child):
-        _check(insets.left, 'insets.left');
-        _check(insets.top, 'insets.top');
-        _check(insets.right, 'insets.right');
-        _check(insets.bottom, 'insets.bottom');
+        _checkInsets(insets);
+        final inside = width - insets.horizontal;
+        if (inside <= 0) {
+          throw ArgumentError.value(inside, 'insets', 'leave no room');
+        }
         return LaidPadding(
-          lay(child, _room(width - insets.horizontal)),
+          lay(child, inside, given),
           left: insets.left,
           top: insets.top,
           bottom: insets.bottom,
@@ -42,64 +84,133 @@ final class ElementLayout {
       case PdfSpace(:final height):
         _check(height, 'height');
         return LaidSpace(height);
+      case PdfTable():
+        return TableLayout(this, element, width, _shrinking(given)).layWhole();
     }
   }
 
-  LaidBox _layRow(PdfRow row, double width) {
-    _check(row.spacing, 'spacing');
-    if (row.children.isEmpty) return const LaidSpace(0);
-    final widths = _widthsOf(row, width);
+  /// Puts [boxes] side by side in [width], the first where lines start.
+  LaidBox placeSideBySide(
+    List<LaidBox> boxes,
+    List<double> widths,
+    double width, {
+    required double spacing,
+  }) {
     final isRightToLeft = _direction == PdfTextDirection.rightToLeft;
+    final cells = <({double x, LaidBox box})>[];
     var start = 0.0;
-    return LaidRow(<({double x, LaidBox box})>[
-      for (final (i, child) in row.children.indexed)
-        () {
-          final x = isRightToLeft ? width - start - widths[i] : start;
-          start += widths[i] + row.spacing;
-          return (x: x, box: lay(child, widths[i]));
-        }(),
-    ]);
+    for (final (i, box) in boxes.indexed) {
+      cells.add((
+        x: isRightToLeft ? width - start - widths[i] : start,
+        box: box,
+      ));
+      start += widths[i] + spacing;
+    }
+    return LaidRow(cells);
   }
 
-  static List<double> _widthsOf(PdfRow row, double width) {
-    final count = row.children.length;
-    final widths =
-        row.widths ?? List<PdfWidth>.filled(count, const PdfWidth.share(1));
-    if (widths.length != count) {
-      throw ArgumentError.value(
-        widths.length,
-        'widths',
-        'must have one entry for each of the $count children',
-      );
+  /// Only what stands in a cell itself can ask for a wider column.
+  static TextLook _shrinking(TextLook look) =>
+      (style: look.style, align: look.align, mayShrink: true);
+
+  double _fitWidthOf(PdfRow row, int index, TextLook look) => max(
+    naturalWidth(row.children[index], look),
+    longestWidth(row.widths![index], look),
+  );
+
+  /// How wide the longest text that [width] names is, zero if it names none.
+  double longestWidth(PdfWidth width, TextLook look) => switch (width) {
+    PdfFitWidth(:final longest?) => naturalWidth(PdfText(longest), look),
+    _ => 0,
+  };
+
+  /// How wide [element] is with no line broken but where the text says so.
+  double naturalWidth(PdfElement element, TextLook look) {
+    switch (element) {
+      case PdfText():
+        return <double>[
+          for (final (spans: spans, breakLength: _) in _paragraphsOf(
+            element,
+            element.style ?? look.style,
+            1,
+          ))
+            _shaper.shape(_prepare(spans, 0)).width,
+        ].fold(0, max);
+      case PdfColumn(:final children):
+        return <double>[
+          for (final child in children) naturalWidth(child, look),
+        ].fold(0, max);
+      case PdfRow(:final children, :final spacing):
+        return naturalWidthOf(
+          _partsOf(element),
+          spacing: spacing,
+          widthOf: (i) => element.widths?[i] is PdfFitWidth
+              ? _fitWidthOf(element, i, look)
+              : naturalWidth(children[i], look),
+        );
+      case PdfPadding(:final insets, :final child):
+        _checkInsets(insets);
+        return naturalWidth(child, look) + insets.horizontal;
+      case PdfSpace():
+        return 0;
+      case PdfTable():
+        return TableLayout(this, element, 0, look).naturalWidth();
     }
-    var free = width - (count - 1) * row.spacing;
+  }
+
+  /// How wide parts side by side are, when the one of a number is as wide as
+  /// [widthOf] says.
+  double naturalWidthOf(
+    List<PdfWidth> widths, {
+    required double spacing,
+    required double Function(int index) widthOf,
+  }) {
+    var sum = max(0, widths.length - 1) * spacing;
     var shares = 0.0;
-    for (final width in widths) {
+    // What one share must be for the part that needs the most.
+    var unit = 0.0;
+    for (final (i, width) in widths.indexed) {
       switch (width) {
         case PdfFixedWidth(:final points):
-          _check(points, 'widths');
-          free -= points;
+          sum += points;
         case PdfSharedWidth(:final share):
-          _check(share, 'widths');
           shares += share;
+          if (share > 0) unit = max(unit, widthOf(i) / share);
+        case PdfFitWidth():
+          sum += widthOf(i);
       }
     }
-    return <double>[
-      for (final width in widths)
-        _room(switch (width) {
-          PdfFixedWidth(:final points) => free < -0.001 ? -1 : points,
-          PdfSharedWidth(:final share) => free * share / shares,
-        }),
-    ];
+    return sum + shares * unit;
   }
 
-  LaidBox _layText(PdfText text, double width) {
+  static List<PdfWidth> _partsOf(PdfRow row) {
+    _check(row.spacing, 'spacing');
+    final count = row.children.length;
+    final widths = row.widths;
+    if (widths == null) {
+      return List<PdfWidth>.filled(count, const PdfWidth.share(1));
+    }
+    if (widths.length == count) return widths;
+    throw ArgumentError.value(
+      widths.length,
+      'widths',
+      'must have one entry for each of the $count children',
+    );
+  }
+
+  LaidBox _layText(PdfText text, double width, TextLook look) {
     const smallest = 0.7;
     var scale = 1.0;
     while (true) {
       try {
-        return _layScaledText(text, width, scale);
+        return _layScaledText(text, width, scale, look);
       } on PartTooWide catch (part) {
+        if (!look.mayShrink) {
+          throw NumberNeedsRoom(
+            part.width - width,
+            (text.style ?? look.style).size,
+          );
+        }
         // Rounded down, as a file states sizes with three places.
         scale = (scale * width / part.width * 1000).floor() / 1000;
         if (scale < smallest) {
@@ -109,20 +220,17 @@ final class ElementLayout {
     }
   }
 
-  LaidBox _layScaledText(PdfText text, double width, double scale) {
-    final base = text.style ?? _style;
+  LaidBox _layScaledText(
+    PdfText text,
+    double width,
+    double scale,
+    TextLook look,
+  ) {
+    final base = text.style ?? look.style;
     final lines = <TextLine>[];
     var offset = 0;
     for (final spans in _paragraphsOf(text, base, scale)) {
-      final paragraph = _shaper.prepare(
-        spans.spans,
-        isRightToLeft: switch (_direction) {
-          PdfTextDirection.automatic => null,
-          PdfTextDirection.leftToRight => false,
-          PdfTextDirection.rightToLeft => true,
-        },
-        offset: offset,
-      );
+      final paragraph = _prepare(spans.spans, offset);
       offset += paragraph.codePoints.length + spans.breakLength;
       for (final line in LineBreaker(_shaper, paragraph, width).breakLines()) {
         // The height of the text's own style counts for each line, so that
@@ -143,8 +251,18 @@ final class ElementLayout {
         ));
       }
     }
-    return LaidText(lines, width, text.align);
+    return LaidText(lines, width, text.align ?? look.align);
   }
+
+  Paragraph _prepare(List<FontSpan> spans, int offset) => _shaper.prepare(
+    spans,
+    isRightToLeft: switch (_direction) {
+      PdfTextDirection.automatic => null,
+      PdfTextDirection.leftToRight => false,
+      PdfTextDirection.rightToLeft => true,
+    },
+    offset: offset,
+  );
 
   /// The spans of each paragraph, and how many characters end it.
   static List<({List<FontSpan> spans, int breakLength})> _paragraphsOf(
@@ -173,9 +291,11 @@ final class ElementLayout {
 
   static final RegExp _lineEnd = RegExp('\r\n|\r|\n');
 
-  static double _room(double width) {
-    if (width > 0) return width;
-    throw ArgumentError.value(width, 'width', 'no room is left');
+  static void _checkInsets(PdfInsets insets) {
+    _check(insets.left, 'insets.left');
+    _check(insets.top, 'insets.top');
+    _check(insets.right, 'insets.right');
+    _check(insets.bottom, 'insets.bottom');
   }
 
   static void _check(double value, String name) {
