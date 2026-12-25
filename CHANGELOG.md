@@ -1,3 +1,16 @@
+## 0.2.0, not released yet
+
+- Reports, in `package:femtoniq_pdf/reports.dart`. `PdfReport` has a header with
+  a logo, company, title, period and details, a table, totals, notes and page
+  numbers. Its parts can also stand in a document of the app.
+- `PdfAmount` and `PdfCurrency`: exact amounts, written with commas and the
+  decimals of their currency. A wrong one is a `PdfAmountException`.
+- A total for each currency, and other lines such as a discount.
+- `PdfReportWords` for Arabic and English, and for other languages of the app.
+  They also turn the page to the right or left.
+- `PdfTable.styled`: rows with a ground and a style of their own, cells over
+  several columns, and rows at the foot of the table.
+
 ## 0.1.0
 
 The first release. It writes PDF files:

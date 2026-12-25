@@ -34,6 +34,78 @@ void main() {
 
   const two = <PdfTableColumn>[PdfTableColumn(), PdfTableColumn()];
 
+  group('rows of their own look', () {
+    PdfTable tableOf(List<PdfTableRow> foot, {int rows = 1}) => PdfTable.styled(
+      columns: const <PdfTableColumn>[
+        PdfTableColumn(width: PdfWidth.fit()),
+        PdfTableColumn(width: PdfWidth.fit()),
+        PdfTableColumn(width: PdfWidth.fit()),
+      ],
+      rows: <PdfTableRow>[
+        for (var i = 0; i < rows; i++)
+          PdfTableRow(<PdfElement>[
+            PdfText('a${100 + i}'),
+            PdfText('b${100 + i}'),
+            PdfText('c${100 + i}'),
+          ]),
+      ],
+      foot: foot,
+      // Enough for the reader to tell the cells apart.
+      cellPadding: const PdfInsets.symmetric(horizontal: 15),
+    );
+
+    PdfTableRow total(List<int> spans, [String amount = '1']) => PdfTableRow(
+      <PdfElement>[PdfText('sum'), PdfText(amount)],
+      spans: spans,
+    );
+
+    test('a cell over two columns leaves the next one in its place', () {
+      final lines = pagesOf(<PdfElement>[
+        tableOf(<PdfTableRow>[
+          total(const <int>[2, 1]),
+        ]),
+      ]).single.lines;
+      double xOf(String text) =>
+          lines.firstWhere((line) => line.text == text).left;
+      expect(xOf('sum'), closeTo(xOf('a100'), 0.01));
+      expect(xOf('1'), closeTo(xOf('c100'), 0.01));
+    });
+
+    test('the columns are as wide as the foot needs from the first page', () {
+      final foot = <PdfTableRow>[
+        total(const <int>[2, 1], '1,234,567,890,123'),
+      ];
+      final pages = pagesOf(<PdfElement>[
+        tableOf(foot, rows: 150),
+      ], height: 300);
+      final starts = <String>{
+        for (final page in pages)
+          for (final line in page.lines)
+            if (line.text.startsWith('c') || line.text.startsWith('1,'))
+              line.left.toStringAsFixed(1),
+      };
+      expect(starts, hasLength(1));
+      expect(pages.last.lines.last.text, '1,234,567,890,123');
+    });
+
+    test('spans that do not add up are an error', () {
+      for (final spans in const <List<int>>[
+        <int>[1, 1],
+        <int>[3, 0],
+        <int>[3],
+        <int>[2, 2],
+      ]) {
+        expect(
+          () => pagesOf(<PdfElement>[
+            tableOf(<PdfTableRow>[total(spans)]),
+          ]),
+          throwsArgumentError,
+          reason: '$spans',
+        );
+      }
+    });
+  });
+
   group('on many pages', () {
     test('no row is lost or repeated, and each page has the header', () {
       final random = Random(3);
