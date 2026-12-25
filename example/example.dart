@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 
 /// Writes two files into `build/`: a page with lines in five languages, mixed
-/// and in several fonts, and an invoice of rows and columns on two pages:
+/// and in several fonts, and an invoice with a table that goes on over two pages:
 ///
 ///     dart run example/example.dart
 Future<void> main() async {
@@ -79,13 +79,8 @@ void _addLanguages(PdfDocumentWriter pdf) {
 void _addInvoice(PdfDocumentWriter pdf) {
   pdf
     ..add(_invoiceHead())
-    ..add(const PdfSpace(16));
-  for (var i = 1; i <= 40; i++) {
-    pdf
-      ..add(_invoiceLine(i))
-      ..add(const PdfSpace(4));
-  }
-  pdf
+    ..add(const PdfSpace(16))
+    ..add(_invoiceTable(40))
     ..add(const PdfSpace(8))
     ..add(
       PdfRow(<PdfElement>[
@@ -111,21 +106,23 @@ PdfElement _invoiceHead() => PdfColumn(<PdfElement>[
   ),
 ], spacing: 10);
 
-PdfElement _invoiceLine(int number) => PdfRow(
-  <PdfElement>[
-    PdfText('$number'),
-    PdfText(
-      number % 7 == 0
-          ? 'مادة رقم $number، ووصفها طويل فيأخذ أكثر من سطر واحد في هذا العمود '
-                'لأن الكلمات لا تتسع كلها في عرضه'
-          : 'مادة رقم $number',
-    ),
-    PdfText('${number * 5},500', align: PdfTextAlign.end),
+PdfElement _invoiceTable(int count) => PdfTable.text(
+  columns: const <PdfTableColumn>[
+    PdfTableColumn(width: PdfWidth.fit()),
+    PdfTableColumn(),
+    PdfTableColumn(width: PdfWidth.fit(), align: PdfTextAlign.end),
   ],
-  widths: const <PdfWidth>[
-    PdfWidth.points(30),
-    PdfWidth.share(3),
-    PdfWidth.share(1),
+  header: const <String>['ت', 'المادة', 'المبلغ'],
+  headerStyle: _bold,
+  rows: <List<String>>[
+    for (var i = 1; i <= count; i++)
+      <String>[
+        '$i',
+        i % 7 == 0
+            ? 'مادة رقم $i، ووصفها طويل فيأخذ أكثر من سطر واحد في هذا العمود '
+                  'لأن الكلمات لا تتسع كلها في عرض العمود الأوسط'
+            : 'مادة رقم $i',
+        '${i * 5},500',
+      ],
   ],
-  spacing: 10,
 );

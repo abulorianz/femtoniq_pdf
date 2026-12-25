@@ -71,13 +71,15 @@ final class PdfDocumentWriter {
   /// Puts [element] below what is there, and goes on to new pages as needed.
   ///
   /// Throws a [PdfTextException] for a text that cannot be drawn right. The
-  /// element is then left out as a whole, and the file can go on.
+  /// element is then left out as a whole, and the file can go on. Of a
+  /// [PdfTable], the rows before the one at fault stay.
   void add(PdfElement element) {
     _checkOpen();
-    final parts = _divide(_layout.lay(element, _format.contentWidth));
-    for (final (i, part) in parts.indexed) {
-      if (i > 0) _endPage();
-      if (part != null) _paint(part);
+    for (final box in _layout.layParts(element, _format.contentWidth)) {
+      for (final (i, part) in _divide(box).indexed) {
+        if (i > 0) _endPage();
+        if (part != null) _paint(part);
+      }
     }
   }
 

@@ -1,0 +1,421 @@
+import 'dart:math';
+
+import 'package:femtoniq_pdf/femtoniq_pdf.dart';
+import 'package:femtoniq_pdf/src/read/pdf_text_document.dart';
+import 'package:test/test.dart';
+
+import '../fonts/vazirmatn_bold.dart';
+import '../fonts/vazirmatn_regular.dart';
+import '../pages.dart';
+
+void main() {
+  final font = PdfFont.parse(vazirmatnRegular);
+  final lineHeight = 10 * (font.ascent - font.descent) / font.unitsPerEm;
+
+  List<PdfPageText> pagesOf(
+    List<PdfElement> elements, {
+    double width = 300,
+    double height = 1000,
+    PdfTextDirection direction = PdfTextDirection.automatic,
+  }) => readPdf(
+    writePdf(
+      elements,
+      font: font,
+      size: 10,
+      format: PdfPageFormat(width, height, margins: const PdfInsets()),
+      direction: direction,
+    ),
+  ).pages;
+
+  List<List<String>> textsIn(List<PdfPageText> pages) => <List<String>>[
+    for (final page in pages)
+      <String>[for (final line in page.lines) line.text],
+  ];
+
+  const two = <PdfTableColumn>[PdfTableColumn(), PdfTableColumn()];
+
+  group('on many pages', () {
+    test('no row is lost or repeated, and each page has the header', () {
+      final random = Random(3);
+      for (var round = 0; round < 60; round++) {
+        final count = random.nextInt(60);
+        final rows = <List<String>>[
+          for (var i = 0; i < count; i++)
+            <String>[
+              <String>[
+                for (var j = 0; j <= random.nextInt(4); j++) 'r$i.$j',
+              ].join('\n'),
+              'x$i',
+            ],
+        ];
+        final table = PdfTable.text(
+          columns: two,
+          header: const <String>['name', 'number'],
+          rows: rows,
+        );
+        // On its own, and inside another element.
+        for (final element in <PdfElement>[
+          table,
+          PdfColumn(<PdfElement>[table]),
+        ]) {
+          final pages = textsIn(
+            pagesOf(<PdfElement>[
+              PdfSpace(random.nextInt(150).toDouble()),
+              element,
+              PdfText('end'),
+            ], height: 100 + random.nextInt(200).toDouble()),
+          );
+          expect(pages.last.last, 'end');
+          final all = pages.expand((page) => page).toList()..removeLast();
+          for (final page in pages) {
+            final hasRows = page.any((text) => text.startsWith(RegExp('[rx]')));
+            if (hasRows) expect(page.take(2), <String>['name', 'number']);
+          }
+          expect(all.where((text) => text.startsWith('r')).toList(), <String>[
+            for (final row in rows) ...row.first.split('\n'),
+          ]);
+          expect(all.where((text) => text.startsWith('x')).toList(), <String>[
+            for (final row in rows) row.last,
+          ]);
+          // A row stays on one page.
+          for (final page in pages) {
+            for (final text in page.where((text) => text.startsWith('x'))) {
+              final row = rows[int.parse(text.substring(1))];
+              expect(page, containsAll(row.first.split('\n')));
+            }
+          }
+        }
+      }
+    });
+
+    test('the header never stands alone at the end of a page', () {
+      final table = PdfTable.text(
+        columns: two,
+        header: const <String>['h', 'i'],
+        rows: const <List<String>>[
+          <String>['a', 'b'],
+        ],
+        cellPadding: const PdfInsets(),
+      );
+      final pages = textsIn(
+        pagesOf(<PdfElement>[
+          PdfText('1\n2\n3'),
+          table,
+        ], height: lineHeight * 4.5),
+      );
+      expect(pages, <List<String>>[
+        <String>['1', '2', '3'],
+        <String>['h', 'i', 'a', 'b'],
+      ]);
+    });
+
+    test('only a row higher than a page is divided', () {
+      final long = <String>[for (var i = 0; i < 20; i++) 'l$i'];
+      final pages = textsIn(
+        pagesOf(<PdfElement>[
+          PdfTable.text(
+            columns: two,
+            header: const <String>['h', 'i'],
+            rows: <List<String>>[
+              const <String>['a', 'b'],
+              <String>[long.join('\n'), 'c'],
+              const <String>['d', 'e'],
+            ],
+            cellPadding: const PdfInsets(),
+          ),
+        ], height: lineHeight * 9.5),
+      );
+      expect(pages, <List<String>>[
+        <String>['h', 'i', 'a', 'b', 'l0', 'c', ...long.getRange(1, 7)],
+        <String>['h', 'i', ...long.getRange(7, 15)],
+        <String>['h', 'i', ...long.skip(15), 'd', 'e'],
+      ]);
+    });
+
+    test('a row that fits on a page, but not below the header, is divided', () {
+      final pages = textsIn(
+        pagesOf(<PdfElement>[
+          PdfTable.text(
+            columns: const <PdfTableColumn>[PdfTableColumn()],
+            header: const <String>['h'],
+            rows: const <List<String>>[
+              <String>['1\n2\n3\n4\n5'],
+            ],
+            cellPadding: const PdfInsets(),
+          ),
+        ], height: lineHeight * 5.5),
+      );
+      expect(pages, <List<String>>[
+        <String>['h', '1', '2', '3', '4'],
+        <String>['h', '5'],
+      ]);
+    });
+
+    test('rows are asked for as they are written', () {
+      var asked = 0;
+      Iterable<List<String>> rows() sync* {
+        for (; asked < 5000; asked++) {
+          yield <String>['row $asked', '$asked'];
+        }
+      }
+
+      final sink = _Sizes(() => asked);
+      PdfDocumentWriter(sink, style: PdfTextStyle(font: font))
+        ..add(
+          PdfTable.text(
+            columns: const <PdfTableColumn>[
+              PdfTableColumn(width: PdfWidth.fit()),
+              PdfTableColumn(),
+            ],
+            rows: rows(),
+          ),
+        )
+        ..close();
+      expect(asked, 5000);
+      // The first page is out long before the last row is made.
+      expect(sink.firstPageAfter, lessThan(200));
+    });
+  });
+
+  group('columns', () {
+    /// The left end of each text of a row.
+    Map<String, PdfTextLine> placesOf(PdfElement table, {double width = 300}) =>
+        <String, PdfTextLine>{
+          for (final line in pagesOf(<PdfElement>[
+            table,
+          ], width: width).single.lines)
+            line.text: line,
+        };
+
+    double widthOf(String text) {
+      final line = placesOf(PdfText(text))[text]!;
+      return line.right - line.left;
+    }
+
+    test('fit the header and the first 100 rows', () {
+      final places = placesOf(
+        PdfTable.text(
+          columns: const <PdfTableColumn>[
+            PdfTableColumn(width: PdfWidth.fit()),
+            PdfTableColumn(width: PdfWidth.fit()),
+            PdfTableColumn(),
+          ],
+          header: const <String>['id', 'Amount paid', 'note'],
+          rows: const <List<String>>[
+            <String>['1', '5', 'a'],
+            <String>['1,250,000', '6', 'b'],
+          ],
+          cellPadding: const PdfInsets.symmetric(horizontal: 5),
+        ),
+      );
+      final second = widthOf('1,250,000') + 10;
+      expect(places['Amount paid']!.left, closeTo(second + 5, 0.1));
+      expect(
+        places['a']!.left,
+        closeTo(second + widthOf('Amount paid') + 15, 0.1),
+      );
+    });
+
+    test('the widest gives way when there is no room', () {
+      final long = 'a long text ' * 20;
+      final table = PdfTable.text(
+        columns: const <PdfTableColumn>[
+          PdfTableColumn(width: PdfWidth.fit()),
+          PdfTableColumn(width: PdfWidth.fit()),
+        ],
+        rows: <List<String>>[
+          <String>[long.trim(), '1,250,000'],
+        ],
+        cellPadding: const PdfInsets.symmetric(horizontal: 8),
+      );
+      final amount = placesOf(table)['1,250,000']!;
+      expect(amount.right, closeTo(292, 0.1));
+      expect(amount.right - amount.left, closeTo(widthOf('1,250,000'), 0.1));
+    });
+
+    test('a quarter stays for the shares', () {
+      final places = placesOf(
+        PdfTable.text(
+          columns: const <PdfTableColumn>[
+            PdfTableColumn(width: PdfWidth.fit()),
+            PdfTableColumn(),
+          ],
+          rows: <List<String>>[
+            <String>[('a long text ' * 20).trim(), 'x'],
+          ],
+          cellPadding: const PdfInsets.symmetric(horizontal: 8),
+        ),
+      );
+      expect(places['x']!.left, closeTo(225 + 8, 0.1));
+    });
+
+    test('a longer text after the first 100 rows breaks', () {
+      final lines = pagesOf(<PdfElement>[
+        PdfTable.text(
+          columns: const <PdfTableColumn>[
+            PdfTableColumn(width: PdfWidth.fit()),
+            PdfTableColumn(),
+          ],
+          rows: <List<String>>[
+            for (var i = 0; i < 100; i++) const <String>['word', '-'],
+            const <String>['word word', '-'],
+          ],
+          cellPadding: const PdfInsets.symmetric(horizontal: 8),
+        ),
+      ], height: 5000).single.lines;
+      expect(lines.where((line) => line.text == 'word'), hasLength(102));
+    });
+
+    test('give their texts a style and a side', () {
+      final bold = PdfTextStyle(font: PdfFont.parse(vazirmatnBold), size: 20);
+      PdfElement tableOf(List<PdfElement> row) => PdfTable(
+        columns: <PdfTableColumn>[
+          PdfTableColumn(align: PdfTextAlign.end, style: bold),
+        ],
+        header: <PdfElement>[PdfText('head')],
+        rows: <List<PdfElement>>[row],
+      );
+      final places = placesOf(tableOf(<PdfElement>[PdfText('cell')]));
+      expect(places['head']!.right, closeTo(296, 0.05));
+      expect(places['cell']!.right, closeTo(296, 0.05));
+      final width = places['cell']!.right - places['cell']!.left;
+      expect(width, greaterThan(widthOf('cell') * 1.9));
+      // What the text says itself comes first.
+      final own = placesOf(
+        tableOf(<PdfElement>[
+          PdfText(
+            'cell',
+            align: PdfTextAlign.start,
+            style: PdfTextStyle(font: font, size: 10),
+          ),
+        ]),
+      )['cell']!;
+      expect(own.left, closeTo(4, 0.05));
+      expect(own.right - own.left, closeTo(widthOf('cell'), 0.05));
+    });
+
+    test('start at the right in a right-to-left document', () {
+      final lines = pagesOf(<PdfElement>[
+        PdfTable.text(
+          columns: two,
+          header: const <String>['الاسم', 'المبلغ'],
+          rows: const <List<String>>[
+            <String>['گوڵ', '125.50'],
+          ],
+        ),
+      ], direction: PdfTextDirection.rightToLeft).single.lines;
+      expect(
+        <String>[for (final line in lines) line.text],
+        <String>['الاسم', 'المبلغ', 'گوڵ', '125.50'],
+      );
+      expect(lines[2].right, closeTo(296, 0.05));
+      expect(lines[3].right, closeTo(146, 0.05));
+    });
+
+    test('a table fits into a row', () {
+      final lines = pagesOf(<PdfElement>[
+        PdfRow(
+          <PdfElement>[
+            PdfTable.text(
+              columns: const <PdfTableColumn>[
+                PdfTableColumn(width: PdfWidth.points(30)),
+                PdfTableColumn(width: PdfWidth.fit()),
+              ],
+              rows: const <List<String>>[
+                <String>['a', 'bbbb'],
+              ],
+              cellPadding: const PdfInsets(),
+            ),
+            PdfText('c'),
+          ],
+          widths: const <PdfWidth>[PdfWidth.fit(), PdfWidth.share(1)],
+          spacing: 20,
+        ),
+      ]).single.lines;
+      expect(lines.last.left, closeTo(50 + widthOf('bbbb'), 0.1));
+    });
+  });
+
+  test('an empty table shows its header', () {
+    PdfElement tableOf(List<String>? header) => PdfTable.text(
+      columns: two,
+      header: header,
+      rows: const <List<String>>[],
+    );
+    expect(
+      textsIn(
+        pagesOf(<PdfElement>[
+          tableOf(const <String>['h', 'i']),
+          tableOf(null),
+          PdfColumn(<PdfElement>[tableOf(null)]),
+        ]),
+      ).single,
+      <String>['h', 'i'],
+    );
+  });
+
+  test('refuses rows that do not match the columns', () {
+    for (final table in <PdfTable>[
+      PdfTable.text(
+        columns: const <PdfTableColumn>[],
+        rows: const <List<String>>[],
+      ),
+      PdfTable.text(
+        columns: two,
+        header: const <String>['h'],
+        rows: const <List<String>>[],
+      ),
+      PdfTable.text(
+        columns: two,
+        rows: const <List<String>>[
+          <String>['a', 'b'],
+          <String>['c'],
+        ],
+      ),
+    ]) {
+      expect(() => pagesOf(<PdfElement>[table]), throwsArgumentError);
+      expect(
+        () => pagesOf(<PdfElement>[
+          PdfColumn(<PdfElement>[table]),
+        ]),
+        throwsArgumentError,
+      );
+    }
+  });
+
+  test('a header as high as the page is an error, not an endless file', () {
+    final table = PdfTable.text(
+      columns: const <PdfTableColumn>[PdfTableColumn()],
+      header: const <String>['1\n2\n3\n4\n5'],
+      rows: const <List<String>>[
+        <String>['a'],
+      ],
+    );
+    expect(
+      () => pagesOf(<PdfElement>[table], height: lineHeight * 4),
+      throwsA(
+        isA<PdfTextException>().having(
+          (e) => e.error,
+          'error',
+          PdfTextError.lineTooHigh,
+        ),
+      ),
+    );
+  });
+}
+
+/// Notes how many rows were made when the first page went out.
+final class _Sizes implements Sink<List<int>> {
+  _Sizes(this._asked);
+
+  final int Function() _asked;
+  int? firstPageAfter;
+
+  @override
+  void add(List<int> data) {
+    if (_asked() > 0) firstPageAfter ??= _asked();
+  }
+
+  @override
+  void close() {}
+}
