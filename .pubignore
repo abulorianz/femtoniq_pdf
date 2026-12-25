@@ -9,3 +9,4 @@ pubspec.lock
 .github/
 test/
 tool/
+docs/HANDOFF.md
