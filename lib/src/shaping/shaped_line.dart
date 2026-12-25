@@ -6,6 +6,7 @@ final class PlacedGlyph {
     this.codePoints,
     this.x,
     this.y, {
+    required this.advance,
     this.isMark = false,
   });
 
@@ -15,6 +16,10 @@ final class PlacedGlyph {
   final List<int> codePoints;
   final int x;
   final int y;
+
+  /// The room it takes on this line, which the font may set by the letters
+  /// around it.
+  final int advance;
 
   /// Whether it stands on a letter and takes no room of its own.
   final bool isMark;
@@ -30,19 +35,6 @@ final class GlyphCluster {
 
   /// The glyphs, letters before their marks.
   final List<PlacedGlyph> glyphs;
-
-  /// Whether the glyphs, read one after the other, give [codePoints].
-  bool get readsAsTyped {
-    var i = 0;
-    for (final glyph in glyphs) {
-      for (final codePoint in glyph.codePoints) {
-        if (i >= codePoints.length || codePoints[i++] != codePoint) {
-          return false;
-        }
-      }
-    }
-    return i == codePoints.length;
-  }
 }
 
 /// A part of a line in one script and one direction.

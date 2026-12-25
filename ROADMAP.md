@@ -23,11 +23,15 @@
       has for one language (`locl` and others).
 - [x] Names, phone numbers and amounts in an Arabic or Kurdish line, read back
       exactly by our reader.
-- [ ] Vowel signs in other readers. Poppler and PDFium break words with vowel
-      signs apart when copying; our reader does not. The idea to try: put the
-      place of a sign into the small font, so the pen never moves back.
+- [x] Vowel signs in other readers. The place of a sign is in the small font,
+      so the pen never moves back. Of 400 lines of random letters and signs,
+      PDFium read all exactly and Poppler 365 (2026-12-25); of 400 lines
+      without signs, both read all.
 - [ ] Mixed lines in other readers. They find every word and number, but each
-      puts the parts of a copied line in an order of its own.
+      puts the parts of a copied line in an order of its own. In PDFium, the
+      engine of Chrome, `INV-1024` inside an Arabic line is found only by its
+      parts, and a vowel sign at the end of a word changes places with a colon
+      or full stop right after it.
 - [ ] The remaining kinds of layout rules (`GSUB` 2, 3, 5, 7, 8 and `GPOS` 3,
       7), fractions with U+2044, and the combining signs outside U+064B to
       U+0652 and U+0670. Until then they give a typed error.

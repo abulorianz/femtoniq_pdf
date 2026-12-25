@@ -53,7 +53,6 @@ U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u206
 - Scripts other than Arabic and Latin give a `PdfTextException`, and so do
   accents typed apart from their letter.
 - A copied line of two directions comes out in the order the reader chooses.
-  Each word and number is found.
-- Words with vowel signs are drawn right, but some readers break them apart
-  when copying.
+  Each word and number is found, but Chrome finds `INV-1024` inside an Arabic
+  line only by its parts.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.

@@ -25,6 +25,7 @@ void main(List<String> arguments) {
       'المبلغ: 125,000.50 IQD (مدفوع)',
       'فاتورة رقم 2026/12/25 - INV-1024',
       'کۆی گشتی: 1,250,000 دینار (Total)',
+      'قَالَ مُحَمَّدٌ السَّلَامُ عَلَيْكُمْ',
       // The isolate keeps the groups of the number in their order.
       'الهاتف: \u2066+964 770 123 4567\u2069',
     ],

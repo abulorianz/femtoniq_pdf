@@ -193,6 +193,7 @@ final class RunShaper {
       slot.codePoints,
       origin.$1,
       origin.$2,
+      advance: slot.advance,
       isMark: isHidden || walker.isMark(slot),
     );
   }

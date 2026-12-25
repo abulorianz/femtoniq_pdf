@@ -14,9 +14,10 @@ final class FontSubset {
   final Map<SubsetGlyph, int> newIds;
 }
 
-/// A glyph as a file needs it: the outline of [glyph], or no outline at all
-/// for [blankGlyph], with an [advance] that may differ from the font's own.
-typedef SubsetGlyph = ({int glyph, int advance});
+/// A glyph as a file needs it: the outline of [glyph] moved by [dx] and [dy],
+/// or no outline at all for [blankGlyph], with an [advance] that may differ
+/// from the font's own.
+typedef SubsetGlyph = ({int glyph, int advance, int dx, int dy});
 
 /// Draws nothing.
 const int blankGlyph = -1;
@@ -33,21 +34,26 @@ FontSubset subsetFont(PdfFont font, Iterable<SubsetGlyph> glyphs) {
     queue.add(glyph);
   }
 
-  keep((glyph: 0, advance: font.advanceOf(0)));
+  SubsetGlyph asInFont(int glyph) =>
+      (glyph: glyph, advance: font.advanceOf(glyph), dx: 0, dy: 0);
+
+  keep(asInFont(0));
   glyphs.forEach(keep);
   final kept = <Uint8List>[];
   // The queue grows while the parts of composite glyphs are found.
   for (var i = 0; i < queue.length; i++) {
-    final glyph = queue[i].glyph;
-    final outline = glyph == blankGlyph
-        ? Uint8List(0)
-        : Uint8List.fromList(outlines.of(glyph).bytes);
+    final (:glyph, advance: _, :dx, :dy) = queue[i];
+    final outline = switch (glyph) {
+      blankGlyph => Uint8List(0),
+      _ when dx != 0 || dy != 0 => _moved(glyph, outlines.of(glyph), dx, dy),
+      _ => Uint8List.fromList(outlines.of(glyph).bytes),
+    };
     for (final at in _componentOffsets(FontData(outline))) {
       final part = outline[at] << 8 | outline[at + 1];
       if (part >= font.glyphCount) {
         throw const PdfFontException(PdfFontError.damaged, 'component glyph');
       }
-      final component = (glyph: part, advance: font.advanceOf(part));
+      final component = asInFont(part);
       keep(component);
       final newId = newIds[component]!;
       outline[at] = newId >> 8;
@@ -76,6 +82,28 @@ final class _Outlines {
 
   int _offset(int index) =>
       _isLong ? _offsets.u32(index * 4) : _offsets.u16(index * 2) * 2;
+}
+
+/// An outline that draws [glyph], whose own outline is [original], moved by
+/// [dx] and [dy].
+Uint8List _moved(int glyph, FontData original, int dx, int dy) {
+  if (original.length == 0) return Uint8List(0);
+  int checked(int value) => value >= -0x8000 && value <= 0x7FFF
+      ? value
+      : throw const PdfFontException(PdfFontError.damaged, 'mark position');
+  const argumentsAreWords = 0x0001;
+  const argumentsArePlaces = 0x0002;
+  final outline = ByteData(18)
+    ..setInt16(0, -1)
+    ..setInt16(2, checked(original.i16(2) + dx))
+    ..setInt16(4, checked(original.i16(4) + dy))
+    ..setInt16(6, checked(original.i16(6) + dx))
+    ..setInt16(8, checked(original.i16(8) + dy))
+    ..setUint16(10, argumentsAreWords | argumentsArePlaces)
+    ..setUint16(12, glyph)
+    ..setInt16(14, checked(dx))
+    ..setInt16(16, checked(dy));
+  return outline.buffer.asUint8List();
 }
 
 /// Where the glyph numbers stand in a composite outline.
@@ -113,7 +141,7 @@ Uint8List _buildFile(
   final locations = ByteData((glyphs.length + 1) * 4);
   final shapes = BytesBuilder(copy: false);
   final metrics = ByteData(glyphs.length * 4);
-  for (final (i, (:glyph, :advance)) in glyphs.indexed) {
+  for (final (i, (:glyph, :advance, :dx, dy: _)) in glyphs.indexed) {
     locations.setUint32(i * 4, shapes.length);
     shapes.add(outlines[i]);
     // Outlines start at multiples of four.
@@ -122,7 +150,7 @@ Uint8List _buildFile(
       ..setUint16(i * 4, advance)
       ..setInt16(
         i * 4 + 2,
-        glyph == blankGlyph ? 0 : font.leftBearingOf(glyph),
+        glyph == blankGlyph ? 0 : font.leftBearingOf(glyph) + dx,
       );
   }
   locations.setUint32(glyphs.length * 4, shapes.length);
@@ -134,6 +162,14 @@ Uint8List _buildFile(
     ..setUint16(50, 1);
   final hhea = copyOf('hhea')..setUint16(34, glyphs.length);
   final maxp = copyOf('maxp')..setUint16(4, glyphs.length);
+  if (glyphs.any((glyph) => glyph.dx != 0 || glyph.dy != 0)) {
+    // A moved glyph is one more level of parts.
+    if (maxp.lengthInBytes < 32) {
+      throw const PdfFontException(PdfFontError.damaged, 'short maxp');
+    }
+    if (maxp.getUint16(28) == 0) maxp.setUint16(28, 1);
+    maxp.setUint16(30, maxp.getUint16(30) + 1);
+  }
 
   final tables = <String, Uint8List>{
     for (final tag in const <String>['cvt ', 'fpgm'])

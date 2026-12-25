@@ -54,14 +54,46 @@ void main() {
     final font = PdfFont.parse(vazirmatnRegular);
     // Lam with a small v is built from other glyphs.
     final glyph = font.glyphFor(0x06B5);
-    final wanted = (glyph: glyph, advance: 100);
-    final blank = (glyph: blankGlyph, advance: 7);
+    final wanted = (glyph: glyph, advance: 100, dx: 0, dy: 0);
+    final blank = (glyph: blankGlyph, advance: 7, dx: 0, dy: 0);
     final subset = subsetFont(font, <SubsetGlyph>[wanted, blank]);
     final data = ByteData.sublistView(subset.bytes);
     final metrics = tableAt(subset.bytes, 'hmtx');
     expect(data.getUint16(metrics + subset.newIds[wanted]! * 4), 100);
     expect(data.getUint16(metrics + subset.newIds[blank]! * 4), 7);
     expect(subset.bytes.length, lessThan(8000));
+  });
+
+  test('a glyph can be moved inside the subset', () {
+    final font = PdfFont.parse(vazirmatnRegular);
+    final fatha = font.glyphFor(0x064E);
+    final still = (glyph: fatha, advance: 0, dx: 0, dy: 0);
+    final moved = (glyph: fatha, advance: 0, dx: 300, dy: -40);
+    final subset = subsetFont(font, <SubsetGlyph>[still, moved]);
+    final data = ByteData.sublistView(subset.bytes);
+
+    /// The number of contours and the box of a glyph.
+    List<int> headOf(SubsetGlyph glyph) {
+      final location =
+          tableAt(subset.bytes, 'loca') + subset.newIds[glyph]! * 4;
+      final outline = tableAt(subset.bytes, 'glyf') + data.getUint32(location);
+      return <int>[for (var i = 0; i < 10; i += 2) data.getInt16(outline + i)];
+    }
+
+    final [_, left, bottom, right, top] = headOf(still);
+    expect(headOf(moved), <int>[
+      -1,
+      left + 300,
+      bottom - 40,
+      right + 300,
+      top - 40,
+    ]);
+    // Drawing programs line the box up with this number.
+    final metrics = tableAt(subset.bytes, 'hmtx');
+    expect(
+      data.getInt16(metrics + subset.newIds[moved]! * 4 + 2),
+      data.getInt16(metrics + subset.newIds[still]! * 4 + 2) + 300,
+    );
   });
 
   test('a broken font gives an error, never a hang or a crash', () {

@@ -16,6 +16,7 @@ import io
 import re
 import subprocess
 import sys
+import unicodedata
 
 import pypdfium2
 from PIL import Image, ImageChops
@@ -30,8 +31,10 @@ LINES = [
     'المبلغ: 125,000.50 IQD (مدفوع)',
     'فاتورة رقم 2026/12/25 - INV-1024',
     'کۆی گشتی: 1,250,000 دینار (Total)',
+    'قَالَ مُحَمَّدٌ السَّلَامُ عَلَيْكُمْ',
     'الهاتف: +964 770 123 4567',
 ]
+VOWELS = LINES[9]
 DPI = 144
 
 
@@ -58,11 +61,15 @@ def expect(name, found, wanted):
     print(f'ok  {name}')
 
 
+def normal(text):
+    return unicodedata.normalize('NFC', text)
+
+
 def expect_words(name, found):
-    text = '\n'.join(found)
+    text = normal('\n'.join(found))
     missing = [word for line in LINES
                for word in re.findall(r'\d[\d.,/]*\d|\w+', line)
-               if word not in text]
+               if normal(word) not in text]
     if missing:
         sys.exit(f'FAILED {name}: {missing}')
     print(f'ok  {name}')
@@ -78,6 +85,11 @@ def main():
            LINES[:2])
     expect('PDFium reads the lines of five languages exactly', pdfium[:5],
            LINES[:5])
+    # Poppler puts the signs on a letter in the order of Unicode's normal form,
+    # in which the two texts are the same.
+    expect('Poppler reads vowel signs', [normal(poppler[9])],
+           [normal(VOWELS)])
+    expect('PDFium reads vowel signs exactly', pdfium[9:10], [VOWELS])
     expect_words('Poppler finds every word and number', poppler)
     expect_words('PDFium finds every word and number', pdfium)
 
