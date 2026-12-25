@@ -1,17 +1,54 @@
 import '../../errors/pdf_font_exception.dart';
 import '../font_data.dart';
+import 'glyph_sets.dart';
 
 /// One lookup of a `GSUB` or `GPOS` table: subtables of one kind, tried in
 /// order at each glyph.
 final class Lookup {
-  Lookup(this.type, this.flags, this.markSet, this.subtables);
+  Lookup(
+    this.type,
+    this.flags,
+    this.markSet,
+    this.subtables, {
+    int? contextType,
+  }) : _contextType = contextType;
 
   final int type;
+
+  /// The type of the plain contexts in the table of this lookup. The chained
+  /// ones are the next, and the types before it all name first the glyphs that
+  /// they change. Without it, nothing is known of the subtables.
+  final int? _contextType;
+
+  final Map<int, bool> _starts = <int, bool>{};
   final int flags;
 
   /// The mark set of the `useMarkFilteringSet` flag, or -1.
   final int markSet;
   final List<FontData> subtables;
+
+  /// Whether a subtable may do something at [glyph]. Most lookups have nothing
+  /// for most glyphs, and need not be tried there again and again.
+  bool mayStartAt(int glyph) =>
+      _starts[glyph] ??= subtables.any((it) => _covers(it, glyph));
+
+  bool _covers(FontData subtable, int glyph) {
+    final contextType = _contextType;
+    if (contextType == null || type > contextType + 1) return true;
+    var at = 2;
+    final format = type >= contextType ? subtable.u16(0) : 0;
+    // Whoever reads the rule says what is wrong with it.
+    if (format > 3) return true;
+    if (format == 3) {
+      // This format has a set for each place, and that of [glyph] comes after
+      // those before it.
+      final isChained = type > contextType;
+      final countAt = isChained ? 4 + subtable.u16(2) * 2 : 2;
+      if (subtable.u16(countAt) == 0) return false;
+      at = countAt + (isChained ? 2 : 4);
+    }
+    return coverageIndex(subtable.at(subtable.u16(at)), glyph) >= 0;
+  }
 }
 
 /// The part that `GSUB` and `GPOS` share: scripts, features and lookups.
@@ -93,6 +130,13 @@ final class LayoutTable {
       subtables.add(subtable);
     }
     final markSet = flags & _useMarkSet == 0 ? -1 : table.u16(6 + count * 2);
-    return Lookup(type, flags, markSet, subtables);
+    return Lookup(
+      type,
+      flags,
+      markSet,
+      subtables,
+      // The type that leads to other tables stands two after it in both.
+      contextType: _extensionType - 2,
+    );
   }
 }

@@ -9,9 +9,18 @@ import 'logical_order.dart';
 /// right.
 String typedTextOf(List<String> drawn) {
   final codes = <int>[for (final piece in drawn) piece.runes.first];
-  final isRight = codes
-      .map(BidiClass.of)
-      .any((type) => type == BidiClass.r || type == BidiClass.al);
+  final types = codes.map(BidiClass.of).toList();
+  // With none of these, all levels are zero: it was typed as it is seen.
+  final isPlain = types.every(
+    (type) => switch (type) {
+      BidiClass.r || BidiClass.al || BidiClass.an => false,
+      _ => !type.isRemoved && !type.isIsolateStart && type != BidiClass.pdi,
+    },
+  );
+  if (isPlain) return drawn.join();
+  final isRight = types.any(
+    (type) => type == BidiClass.r || type == BidiClass.al,
+  );
   final order = logicalOrderOf(codes, paragraph: isRight ? 1 : 0);
   return <String>[
     for (final (i, place) in order.places.indexed)

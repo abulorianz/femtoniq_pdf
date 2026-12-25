@@ -35,8 +35,8 @@ final class RunShaper {
   final LayoutTable? _positions;
 
   // The features of each script, read when it is first used.
-  final Map<String, Map<String, List<int>>> _substitutionLookups =
-      <String, Map<String, List<int>>>{};
+  final Map<String, List<_LookupUse>> _substitutionLookups =
+      <String, List<_LookupUse>>{};
   final Map<String, List<int>> _positionLookups = <String, List<int>>{};
 
   /// Shapes [codePoints], in reading order. [indexes] are their places in the
@@ -144,15 +144,17 @@ final class RunShaper {
   void _substitute(GlyphWalker walker, ScriptRules rules) {
     final table = _substitutions;
     if (table == null) return;
-    final features = _substitutionLookups[rules.tag] ??= table.featuresOf(
-      rules.tag,
-      languageTag: _languageTag,
-    );
+    final uses = _substitutionLookups[rules.tag] ??= _usesOf(table, rules);
     final substitution = Substitution(table, walker, _definitions);
-    final forms = LetterForm.values.asNameMap();
-    bool takes(String tag, GlyphSlot slot) => tag == 'rtlm'
-        ? !slot.isMirrored
-        : !forms.containsKey(tag) || slot.form == forms[tag];
+    for (final use in uses) {
+      substitution.apply(use.index, use.takes);
+    }
+  }
+
+  /// The lookups that [rules] ask for, in the order they are run.
+  List<_LookupUse> _usesOf(LayoutTable table, ScriptRules rules) {
+    final features = table.featuresOf(rules.tag, languageTag: _languageTag);
+    final uses = <_LookupUse>[];
     for (final stage in rules.stages) {
       final tags = <int, List<String>>{};
       for (final tag in stage) {
@@ -161,13 +163,10 @@ final class RunShaper {
         }
       }
       for (final index in tags.keys.toList()..sort()) {
-        final wanted = tags[index]!;
-        substitution.apply(
-          index,
-          (slot) => wanted.any((tag) => takes(tag, slot)),
-        );
+        uses.add(_LookupUse(index, tags[index]!));
       }
     }
+    return uses;
   }
 
   void _position(GlyphWalker walker, ScriptRules rules) {
@@ -202,16 +201,21 @@ final class RunShaper {
   }) {
     final slots = walker.slots;
     final width = slots.fold(0, (sum, slot) => sum + slot.advance);
-    final origins = <GlyphSlot, (int, int)>{};
-    final lefts = <GlyphSlot, int>{};
     var pen = isRightToLeft ? width : 0;
     for (final slot in slots) {
       if (isRightToLeft) pen -= slot.advance;
-      lefts[slot] = pen;
-      final target = origins[slot.anchor];
-      origins[slot] = target == null
-          ? (pen + slot.dx, _heightOf(slot))
-          : (target.$1 + slot.dx, target.$2 + slot.dy);
+      slot.left = pen;
+      final target = slot.anchor;
+      if (target != null && target.isPlaced) {
+        slot
+          ..x = target.x + slot.dx
+          ..y = target.y + slot.dy;
+      } else {
+        slot
+          ..x = pen + slot.dx
+          ..y = _heightOf(slot);
+      }
+      slot.isPlaced = true;
       if (!isRightToLeft) pen += slot.advance;
     }
     final clusters = <GlyphCluster>[];
@@ -220,9 +224,7 @@ final class RunShaper {
       var end = slots[i].end;
       final glyphs = <PlacedGlyph>[];
       do {
-        glyphs.add(
-          _placed(slots[i], origins[slots[i]]!, lefts[slots[i]]!, walker),
-        );
+        glyphs.add(_placed(slots[i], walker));
         if (slots[i].end > end) end = slots[i].end;
         i++;
         // Marks stay with their letter.
@@ -249,21 +251,38 @@ final class RunShaper {
     return height;
   }
 
-  PlacedGlyph _placed(
-    GlyphSlot slot,
-    (int, int) origin,
-    int left,
-    GlyphWalker walker,
-  ) {
+  PlacedGlyph _placed(GlyphSlot slot, GlyphWalker walker) {
     final isHidden = slot.isJoiner || slot.isNonJoiner;
     return PlacedGlyph(
       isHidden ? _font.glyphFor(0x20) : slot.glyph,
       slot.codePoints,
-      origin.$1,
-      origin.$2,
-      left: left,
+      slot.x,
+      slot.y,
+      left: slot.left,
       advance: slot.advance,
       isMark: isHidden || walker.isMark(slot),
     );
   }
+}
+
+/// A lookup, and the glyphs that the features which ask for it take.
+final class _LookupUse {
+  _LookupUse(this.index, List<String> tags)
+    : _takesAll = tags.any((tag) => tag != 'rtlm' && !_forms.containsKey(tag)),
+      _takesUnturned = tags.contains('rtlm'),
+      _wantedForms = <LetterForm>[for (final tag in tags) ?_forms[tag]];
+
+  static final Map<String, LetterForm> _forms = LetterForm.values.asNameMap();
+
+  final int index;
+  final bool _takesAll;
+
+  /// Whether it is for the signs that are not turned around yet.
+  final bool _takesUnturned;
+  final List<LetterForm> _wantedForms;
+
+  bool takes(GlyphSlot slot) =>
+      _takesAll ||
+      (_takesUnturned && !slot.isMirrored) ||
+      _wantedForms.contains(slot.form);
 }

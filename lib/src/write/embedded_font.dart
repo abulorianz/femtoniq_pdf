@@ -3,9 +3,14 @@ import 'dart:typed_data';
 
 import '../font/font_subsetter.dart';
 import '../font/pdf_font.dart';
+import '../objects/pdf_number_text.dart';
 import '../objects/pdf_object.dart';
 import '../objects/pdf_serializer.dart';
 import 'pdf_file_writer.dart';
+
+/// What the commands of a page call a glyph, and the width the file states for
+/// it, in thousandths of the font size.
+typedef GlyphCode = ({String text, double width});
 
 /// A font inside a file. Each glyph gets a code for each text it draws and
 /// each width it is given, so every code leads back to exactly the text it
@@ -19,14 +24,25 @@ final class EmbeddedFont {
   final String name;
   final Map<(SubsetGlyph, String), int> _codes = <(SubsetGlyph, String), int>{};
 
+  /// The codes of one glyph for one character, as most are, under a key that is
+  /// quick to look up.
+  final Map<(GlyphPart, int, int), GlyphCode> _plainCodes =
+      <(GlyphPart, int, int), GlyphCode>{};
+
   /// The code for [glyph] where it draws [codePoints].
-  int codeFor(SubsetGlyph glyph, List<int> codePoints) {
+  GlyphCode codeFor(SubsetGlyph glyph, List<int> codePoints) =>
+      glyph.parts.length == 1 && codePoints.length == 1
+      ? _plainCodes[(glyph.parts.single, glyph.advance, codePoints.single)] ??=
+            _newCodeFor(glyph, codePoints)
+      : _newCodeFor(glyph, codePoints);
+
+  GlyphCode _newCodeFor(SubsetGlyph glyph, List<int> codePoints) {
     final code = _codes[(glyph, String.fromCharCodes(codePoints))] ??=
         _codes.length + 1;
     // Codes are two bytes. One line cannot reach this; a long report will
     // need a second font object.
     if (code > 0xFFFF) throw StateError('too many glyph codes in one font');
-    return code;
+    return (text: '<${_hex16(code)}>', width: pdfNumberValue(widthOf(glyph)));
   }
 
   /// The width the file states for [glyph], in thousandths of the font size.

@@ -84,8 +84,23 @@ In four pull requests (decision 20).
          interlacing and transparency, and JPEG in all eight ways up: PDFium
          and Poppler show the dots that went in.
 4. Numbers
-   - [ ] Speed, memory and size measured on 10,000 rows, and written down
-         here.
+   - [x] Speed, memory and size measured on 10,000 rows, and written down
+         here (`tool/measure.dart`, 2026-12-25).
+
+A table of four columns, right to left, with a header, lines and colours: a
+serial number, an Arabic name with a Latin word, an amount and a date. Compiled
+with `dart compile exe`, on a cloud server with two cores:
+
+| Rows | Time before | Time now | Memory of the process | File |
+| --- | --- | --- | --- | --- |
+| 100 | 31 ms | 16 ms | 17 MB | 13,032 bytes |
+| 1,000 | 255 ms | 114 ms | 17 MB | 81,110 bytes |
+| 10,000 | 2,624 ms | 1,089 ms | 17 MB | 765,204 bytes |
+| 100,000 | not measured | 11,207 ms | 18 MB | 7,663,579 bytes |
+
+The files before and now are the same, byte for byte. So are the shapes of
+56,337 random lines and 1,000 files of random text in five fonts. Not measured:
+a phone and a browser.
 
 ## 0.2.0 — reports
 

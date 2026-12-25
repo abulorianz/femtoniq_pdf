@@ -26,6 +26,8 @@ List<TypedLetter>? typedLettersOf(
   GlyphCluster cluster, {
   required bool isRightToLeft,
 }) {
+  final plain = _plainLetterOf(cluster);
+  if (plain != null) return <TypedLetter>[plain];
   final marks = <DrawnPiece>[];
   final bases = <DrawnPiece>[];
   final groups = _withExtras(cluster.glyphs);
@@ -77,6 +79,28 @@ List<TypedLetter>? typedLettersOf(
     letters.add((base: base, marks: standing));
   }
   return marks.isEmpty ? letters : null;
+}
+
+/// A letter without marks that one glyph draws, as most are. `null` for any
+/// other cluster.
+TypedLetter? _plainLetterOf(GlyphCluster cluster) {
+  if (cluster.glyphs.length != 1 || cluster.codePoints.length != 1) return null;
+  final PlacedGlyph(:glyph, :codePoints, :x, :y, :left, :advance, :isMark) =
+      cluster.glyphs.single;
+  if (isMark ||
+      codePoints.length != 1 ||
+      codePoints.single != cluster.codePoints.single) {
+    return null;
+  }
+  return (
+    base: (
+      parts: <GlyphPart>[(glyph: glyph, dx: x - left, dy: y)],
+      codePoints: codePoints,
+      x: left,
+      advance: max(0, advance),
+    ),
+    marks: const <DrawnPiece>[],
+  );
 }
 
 /// Each glyph that draws text, with the extra glyphs that follow it.
