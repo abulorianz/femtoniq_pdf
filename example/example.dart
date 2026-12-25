@@ -6,6 +6,9 @@ import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 /// and in several fonts, and an invoice with a table that goes on over two pages:
 ///
 ///     dart run example/example.dart
+///
+/// It takes its fonts from the tests, so it runs in a copy of the repository:
+/// https://github.com/abulorianz/femtoniq_pdf
 Future<void> main() async {
   Directory('build').createSync();
   await _write('build/sample.pdf', _addLanguages);

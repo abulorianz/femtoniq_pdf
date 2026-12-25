@@ -1,13 +1,15 @@
 # femtoniq_pdf
 
-Read and write PDF files in pure Dart, with correct, searchable text, tables
-and reports.
+Write PDF files in pure Dart, with correct, searchable Arabic, Kurdish and Latin
+text.
 
-**This is an early stage, not a release.** It writes documents of text and
-tables on as many pages as they take, in any mix of the Arabic and Latin
-scripts, with
-headers, footers, colours, lines and pictures. The API may still change; see the
-[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
+It writes documents of text and tables on as many pages as they take, in any mix
+of the two scripts, with headers, footers, colours, lines and pictures. There is
+no native code, so it runs in Flutter apps, on servers and on the web.
+
+This version does not read PDF files, and has no ready-made reports. Both are on
+the [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
+The API may change before 1.0.0.
 
 ![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
 
@@ -22,6 +24,13 @@ follows the layout tables inside the font instead, and what it writes stays
 text that can be searched and copied.
 
 ## Use
+
+```sh
+dart pub add femtoniq_pdf
+```
+
+The package has no font in it. Give it the bytes of a `.ttf` file that has the
+letters you need, such as [Vazirmatn](https://github.com/rastikerdar/vazirmatn).
 
 ```dart
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
