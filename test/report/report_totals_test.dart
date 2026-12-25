@@ -212,6 +212,51 @@ void main() {
     });
   });
 
+  test('the style says how much room is above each kind of total', () {
+    PdfReport styled(PdfReportStyle style) => PdfReport(
+      header: const PdfReportHeader(title: 'Report'),
+      columns: columns,
+      groups: <PdfReportGroup>[
+        for (final name in <String>['A', 'B'])
+          PdfReportGroup(
+            name,
+            <PdfReportRow>[row('r1', 1)],
+            subtotals: <PdfReportTotal>[total(1)],
+          ),
+      ],
+      totals: <PdfReportTotal>[total(2)],
+      style: style,
+      words: PdfReportWords.english,
+    );
+    double gapAbove(String label, PdfReportStyle style) {
+      final bytes = PdfBytes();
+      styled(style).write(bytes);
+      final lines = readPdf(bytes.takeBytes()).pages.single.lines;
+      final at = lines.lastIndexWhere((line) => line.text == label);
+      final baseline = lines[at].baseline;
+      final above = lines.lastWhere((line) => line.baseline > baseline + 1);
+      return above.baseline - baseline;
+    }
+
+    final none = style.copyWith(groupSpace: 0, subtotalSpace: 0, totalSpace: 0);
+    final some = style.copyWith(
+      groupSpace: 5,
+      subtotalSpace: 7,
+      totalSpace: 20,
+    );
+    for (final (label, wanted) in const <(String, double)>[
+      ('B', 5),
+      ('Subtotal', 7),
+      ('Total', 20),
+    ]) {
+      expect(
+        gapAbove(label, some) - gapAbove(label, none),
+        closeTo(wanted, 0.02),
+        reason: label,
+      );
+    }
+  });
+
   group('totals of the pages', () {
     test('add up to the rows on each page, at any height', () {
       final random = Random(5);

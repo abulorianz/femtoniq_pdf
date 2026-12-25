@@ -182,9 +182,22 @@ groups: [
 its rows, and `PdfPageTotals.carriedForward` with the sum so far, which starts the
 next page too.
 
+The room between groups and above totals, the padding of the cells and the
+colours are in the `PdfReportStyle`:
+
+```dart
+style.copyWith(
+  groupSpace: 16, // Above the name of a group.
+  subtotalSpace: 4,
+  pageTotalSpace: 8,
+  totalSpace: 16,
+  totalFill: const PdfColor(0xFFE8CC),
+  cellPadding: const PdfInsets.symmetric(horizontal: 8, vertical: 4),
+)
+```
+
 With `PdfReportWords.english` the same report starts from the left. Change a word
-with `copyWith`, or make a `PdfReportWords` for another language. Fonts and
-colours are in the `PdfReportStyle`.
+with `copyWith`, or make a `PdfReportWords` for another language.
 
 `addTo` puts a report into a `PdfDocumentWriter` of your own, and
 `PdfReportHeader.toElement` gives the header alone. For a line of totals in a

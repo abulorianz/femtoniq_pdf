@@ -1,4 +1,3 @@
-import '../layout/pdf_color.dart';
 import '../layout/pdf_element.dart';
 import 'amount_sums.dart';
 import 'pdf_amount.dart';
@@ -42,10 +41,18 @@ final class PageTotals implements PdfTablePageRows {
   List<PdfTableRow> atEnd(int first, int last, {required bool isLastPage}) {
     if (_kind == PdfPageTotals.ofPage) {
       if (isLastPage && first == 0) return const <PdfTableRow>[];
-      return _rowsOf(_sumsUpTo(last, from: first), _words.pageTotal);
+      return _rowsOf(
+        _sumsUpTo(last, from: first),
+        _words.pageTotal,
+        space: _style.pageTotalSpace,
+      );
     }
     if (isLastPage) return const <PdfTableRow>[];
-    return _rowsOf(_sumsUpTo(last), _words.carriedForward);
+    return _rowsOf(
+      _sumsUpTo(last),
+      _words.carriedForward,
+      space: _style.pageTotalSpace,
+    );
   }
 
   @override
@@ -68,14 +75,19 @@ final class PageTotals implements PdfTablePageRows {
     return sums;
   }
 
-  List<PdfTableRow> _rowsOf(AmountSums sums, String label) => <PdfTableRow>[
-    for (final amounts in sums.byCurrency)
+  List<PdfTableRow> _rowsOf(
+    AmountSums sums,
+    String label, {
+    double space = 0,
+  }) => <PdfTableRow>[
+    for (final (i, amounts) in sums.byCurrency.indexed)
       amountsRow(
         amounts,
         _columnCount,
         label: label,
         style: _style.strong,
-        fill: PdfColor.white,
+        fill: _style.pageTotalFill,
+        spaceAbove: i == 0 ? space : 0,
       ),
   ];
 }

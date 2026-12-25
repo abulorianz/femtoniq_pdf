@@ -103,6 +103,7 @@ final class PdfTableRow {
     this.style,
     this.fill,
     this.staysWithNext = false,
+    this.spaceAbove = 0,
   });
 
   final List<PdfElement> cells;
@@ -121,6 +122,10 @@ final class PdfTableRow {
   /// Whether no page ends between this row and the next, as below the name of a
   /// group.
   final bool staysWithNext;
+
+  /// Empty room between the row above and this one, in points, where the table
+  /// is not drawn. There is none at the top of a page or below the header.
+  final double spaceAbove;
 }
 
 /// The rows that a [PdfTable] adds where a page ends in the middle of it. They

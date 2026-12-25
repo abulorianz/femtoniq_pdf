@@ -58,6 +58,7 @@ PdfTableRow amountsRow(
   required String label,
   required PdfTextStyle style,
   required PdfColor fill,
+  double spaceAbove = 0,
 }) {
   final first = amounts.keys.fold(count, min);
   if (first == count || first == 0) {
@@ -76,5 +77,6 @@ PdfTableRow amountsRow(
     spans: <int>[first, for (var i = first; i < count; i++) 1],
     style: style,
     fill: fill,
+    spaceAbove: spaceAbove,
   );
 }

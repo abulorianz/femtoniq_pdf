@@ -117,10 +117,20 @@ final class TableLayout {
       final boxes = <LaidBox>[
         for (final (:row, :isStriped) in block.rows) _layRow(row, isStriped),
       ];
-      if (boxes.length == 1) return boxes.single;
-      if (identical(before, _widths)) return LaidKept(LaidStack(boxes, 0));
+      if (boxes.length == 1) return _spaced(boxes.single, block.rows.first.row);
+      if (!identical(before, _widths)) continue;
+      if (boxes.isEmpty) return const LaidSpace(0);
+      final stack = LaidStack(<LaidBox>[
+        boxes.first,
+        for (var i = 1; i < boxes.length; i++)
+          _spaced(boxes[i], block.rows[i].row),
+      ], 0);
+      return _spaced(LaidKept(stack), block.rows.first.row);
     }
   }
+
+  LaidBox _spaced(LaidBox box, PdfTableRow row) =>
+      row.spaceAbove == 0 ? box : LaidSpaced(box, row.spaceAbove, _edge);
 
   /// Rows that belong to a page and not to the table.
   LaidBox layPageRows(List<PdfTableRow> rows) {
@@ -194,6 +204,13 @@ final class TableLayout {
   ];
 
   PdfTableRow _checkedRow(PdfTableRow row, String name) {
+    if (!(row.spaceAbove >= 0 && row.spaceAbove.isFinite)) {
+      throw ArgumentError.value(
+        row.spaceAbove,
+        'spaceAbove',
+        'must not be negative',
+      );
+    }
     final spans = row.spans;
     if (spans == null) {
       _checked(row.cells, name);
@@ -339,15 +356,14 @@ final class TableLayout {
   }
 
   /// A line along the top belongs to a table with lines all around.
-  ({PdfLine line, double left, double width})? get _edge =>
-      switch (_table.look) {
-        PdfTableLook(:final rowLine?, columnLine: _?) => (
-          line: rowLine,
-          left: _layout.startOf(_tableWidth, _width),
-          width: _tableWidth,
-        ),
-        _ => null,
-      };
+  TableEdge? get _edge => switch (_table.look) {
+    PdfTableLook(:final rowLine?, columnLine: _?) => TableEdge(
+      rowLine,
+      left: _layout.startOf(_tableWidth, _width),
+      width: _tableWidth,
+    ),
+    _ => null,
+  };
 
   double get _tableWidth => _widths.fold(0, _sum);
 

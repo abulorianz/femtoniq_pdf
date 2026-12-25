@@ -1,4 +1,5 @@
 import '../layout/pdf_color.dart';
+import '../layout/pdf_page_format.dart';
 import '../layout/pdf_table_look.dart';
 import '../layout/pdf_text_style.dart';
 
@@ -14,6 +15,12 @@ final class PdfReportStyle {
     this.look = PdfTableLook.ledger,
     this.totalFill = const PdfColor(0xBDD7F0),
     this.groupFill = const PdfColor(0xD9E8F6),
+    this.pageTotalFill = const PdfColor(0xF2F2F2),
+    this.cellPadding = const PdfInsets.symmetric(horizontal: 6, vertical: 3),
+    this.groupSpace = 10,
+    this.subtotalSpace = 0,
+    this.pageTotalSpace = 10,
+    this.totalSpace = 10,
   }) : strong = strong ?? text;
 
   final PdfTextStyle text;
@@ -33,6 +40,24 @@ final class PdfReportStyle {
   /// The ground of the name of a group and of its subtotals.
   final PdfColor groupFill;
 
+  /// The ground of the totals of each page.
+  final PdfColor pageTotalFill;
+
+  /// The room around what is in a cell of the table.
+  final PdfInsets cellPadding;
+
+  /// The empty room above the name of a group, in points.
+  final double groupSpace;
+
+  /// The empty room above the subtotals of a group.
+  final double subtotalSpace;
+
+  /// The empty room above the totals at the end of a page.
+  final double pageTotalSpace;
+
+  /// The empty room above the totals of the report.
+  final double totalSpace;
+
   PdfReportStyle copyWith({
     PdfTextStyle? text,
     PdfTextStyle? strong,
@@ -41,6 +66,12 @@ final class PdfReportStyle {
     PdfTableLook? look,
     PdfColor? totalFill,
     PdfColor? groupFill,
+    PdfColor? pageTotalFill,
+    PdfInsets? cellPadding,
+    double? groupSpace,
+    double? subtotalSpace,
+    double? pageTotalSpace,
+    double? totalSpace,
   }) => PdfReportStyle(
     text: text ?? this.text,
     strong: strong ?? this.strong,
@@ -49,5 +80,11 @@ final class PdfReportStyle {
     look: look ?? this.look,
     totalFill: totalFill ?? this.totalFill,
     groupFill: groupFill ?? this.groupFill,
+    pageTotalFill: pageTotalFill ?? this.pageTotalFill,
+    cellPadding: cellPadding ?? this.cellPadding,
+    groupSpace: groupSpace ?? this.groupSpace,
+    subtotalSpace: subtotalSpace ?? this.subtotalSpace,
+    pageTotalSpace: pageTotalSpace ?? this.pageTotalSpace,
+    totalSpace: totalSpace ?? this.totalSpace,
   );
 }

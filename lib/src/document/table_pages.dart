@@ -68,6 +68,7 @@ final class TablePages {
     var hasStarted = false;
     LaidBox? rest = box;
     while (rest != null) {
+      if (_isFresh && !hasStarted) rest = LaidTable.atTop(rest);
       final room = _flow.room - end.height;
       if (rest.height <= room + _tolerance) {
         _flow.paint(rest);

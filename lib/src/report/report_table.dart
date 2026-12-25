@@ -47,11 +47,17 @@ final class ReportTable {
     headerStyle: _report.style.strong,
     rows: _rows(),
     foot: <PdfTableRow>[
-      for (final total in _report.totals)
-        _totalRow(total, _report.words.total, _report.style.totalFill),
+      for (final (i, total) in _report.totals.indexed)
+        _totalRow(
+          total,
+          _report.words.total,
+          _report.style.totalFill,
+          i == 0 ? _report.style.totalSpace : 0,
+        ),
     ],
     pageRows: _pageTotals,
     look: _report.style.look,
+    cellPadding: _report.style.cellPadding,
   );
 
   Iterable<PdfTableRow> _rows() sync* {
@@ -73,6 +79,7 @@ final class ReportTable {
       style: style.strong,
       fill: style.groupFill,
       staysWithNext: true,
+      spaceAbove: style.groupSpace,
     );
     final sums = AmountSums();
     for (final row in group.rows) {
@@ -80,9 +87,14 @@ final class ReportTable {
     }
     _check(group.subtotals, sums, group: group.name);
     sums.byCurrency.forEach(_all.addAll);
-    for (final total in group.subtotals) {
+    for (final (i, total) in group.subtotals.indexed) {
       _count++;
-      yield _totalRow(total, _report.words.subtotal, style.groupFill);
+      yield _totalRow(
+        total,
+        _report.words.subtotal,
+        style.groupFill,
+        i == 0 ? style.subtotalSpace : 0,
+      );
     }
   }
 
@@ -111,7 +123,12 @@ final class ReportTable {
     ]);
   }
 
-  PdfTableRow _totalRow(PdfReportTotal total, String name, PdfColor fill) {
+  PdfTableRow _totalRow(
+    PdfReportTotal total,
+    String name,
+    PdfColor fill,
+    double space,
+  ) {
     final PdfReportTotal(:label, :isMain) = total;
     return amountsRow(
       total.amountsIn(_columns),
@@ -119,6 +136,7 @@ final class ReportTable {
       label: label ?? name,
       style: isMain ? _report.style.strong : _report.style.text,
       fill: isMain ? fill : PdfColor.white,
+      spaceAbove: space,
     );
   }
 

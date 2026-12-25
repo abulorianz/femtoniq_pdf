@@ -106,6 +106,52 @@ void main() {
     });
   });
 
+  group('room above a row', () {
+    PdfTable tableOf(int before) => PdfTable.styled(
+      columns: const <PdfTableColumn>[PdfTableColumn()],
+      header: <PdfElement>[PdfText('head')],
+      rows: <PdfTableRow>[
+        for (var i = 0; i < before; i++)
+          PdfTableRow(<PdfElement>[PdfText('r$i')]),
+        PdfTableRow(<PdfElement>[PdfText('apart')], spaceAbove: 12),
+      ],
+    );
+
+    test('is there in the middle of a page, and not below a header', () {
+      // Each row is a line and the padding of its cell high.
+      final rowHeight = lineHeight + 6;
+      final tops = <bool>{};
+      for (var before = 0; before < 20; before++) {
+        final lines = pagesOf(<PdfElement>[
+          tableOf(before),
+        ], height: 200).last.lines;
+        final at = lines.indexWhere((line) => line.text == 'apart');
+        final isTop = lines[at - 1].text == 'head';
+        tops.add(isTop);
+        expect(
+          lines[at - 1].baseline - lines[at].baseline,
+          closeTo(isTop ? rowHeight : rowHeight + 12, 0.02),
+          reason: '$before rows before',
+        );
+      }
+      expect(tops, <bool>{true, false});
+    });
+
+    test('must not be negative', () {
+      expect(
+        () => pagesOf(<PdfElement>[
+          PdfTable.styled(
+            columns: const <PdfTableColumn>[PdfTableColumn()],
+            rows: <PdfTableRow>[
+              PdfTableRow(<PdfElement>[PdfText('a')], spaceAbove: -1),
+            ],
+          ),
+        ]),
+        throwsArgumentError,
+      );
+    });
+  });
+
   test('a whole text widens its column, and never breaks at a space', () {
     final pages = pagesOf(<PdfElement>[
       PdfTable(

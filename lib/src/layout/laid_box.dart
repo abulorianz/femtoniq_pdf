@@ -94,11 +94,18 @@ final class LaidStack extends LaidBox {
 final class LaidTable extends LaidBox {
   LaidTable(
     this._header,
-    this._rows, {
+    List<LaidBox> rows, {
     required bool showsHeader,
     this.edge,
     this.startsPage = false,
-  }) : _startsPart = showsHeader;
+  }) : _startsPart = showsHeader,
+       _rows = <LaidBox>[
+         for (final (i, row) in rows.indexed)
+           if (i == 0 && showsHeader) atTop(row) else row,
+       ];
+
+  /// [row] as it stands at the top of a page or below the header.
+  static LaidBox atTop(LaidBox row) => row is LaidSpaced ? row.box : row;
 
   final LaidBox? _header;
   final List<LaidBox> _rows;
@@ -108,7 +115,7 @@ final class LaidTable extends LaidBox {
   final bool startsPage;
 
   /// The line along its top on each page, and where it goes.
-  final ({PdfLine line, double left, double width})? edge;
+  final TableEdge? edge;
 
   /// Whether it is the first of the table on its page.
   final bool _startsPart;
@@ -132,9 +139,7 @@ final class LaidTable extends LaidBox {
       row.paint(canvas, x, y);
       y += row.height;
     }
-    if (edge case (:final line, :final left, :final width) when _startsPart) {
-      canvas.fill(x + left, top, width, line.width, line.color);
-    }
+    if (_startsPart) edge?.paint(canvas, x, top);
   }
 
   @override
@@ -169,6 +174,43 @@ final class LaidTable extends LaidBox {
 
   LaidTable _part(List<LaidBox> rows, {required bool startsPart}) =>
       LaidTable(_header, rows, showsHeader: startsPart, edge: edge);
+}
+
+/// The line along the top of a table.
+final class TableEdge {
+  const TableEdge(this._line, {required this.left, required this.width});
+
+  final PdfLine _line;
+  final double left;
+  final double width;
+
+  void paint(PageCanvas canvas, double x, double top) =>
+      canvas.fill(x + left, top, width, _line.width, _line.color);
+}
+
+/// Rows of a table with empty room above them, unless they start a page.
+final class LaidSpaced extends LaidBox {
+  const LaidSpaced(this.box, this._space, this._edge);
+
+  final LaidBox box;
+  final double _space;
+  final TableEdge? _edge;
+
+  @override
+  double get height => _space + box.height;
+
+  @override
+  void paint(PageCanvas canvas, double x, double top) {
+    box.paint(canvas, x, top + _space);
+    _edge?.paint(canvas, x, top + _space);
+  }
+
+  @override
+  (LaidBox?, LaidBox?) split(double room, double pageHeight) {
+    final (head, tail) = box.split(room - _space, pageHeight);
+    if (head == null) return (null, box);
+    return (LaidSpaced(head, _space, _edge), tail);
+  }
 }
 
 /// Boxes that stay on one page, if they fit on one.
