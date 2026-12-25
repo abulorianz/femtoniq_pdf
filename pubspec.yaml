@@ -1,0 +1,28 @@
+name: femtoniq_pdf
+description: >-
+  Read and write PDF files in pure Dart, with correct, searchable Arabic and
+  Kurdish text, tables and reports.
+version: 0.1.0-dev.1
+# Not for pub.dev until 0.1.0 is ready; the owner removes this line and
+# publishes.
+publish_to: none
+homepage: https://femtoniq.com
+repository: https://github.com/abulorianz/femtoniq_pdf
+issue_tracker: https://github.com/abulorianz/femtoniq_pdf/issues
+topics:
+  - pdf
+  - report
+  - arabic
+  - kurdish
+  - export
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  # The compression of the streams inside the file.
+  archive: ^4.5.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

@@ -1,0 +1,11 @@
+# Takes the place of .gitignore when publishing.
+.dart_tool/
+build/
+doc/api/
+pubspec.lock
+.env*
+
+# The tests and their font stay in the repository.
+.github/
+test/
+tool/

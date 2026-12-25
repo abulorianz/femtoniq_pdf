@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.8.0', stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Format
+        if: matrix.sdk == 'stable'
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: dart analyze --fatal-infos
+      - name: Test
+        run: dart test
+      - name: Test on Node, without dart:io
+        if: matrix.sdk == 'stable'
+        run: dart test -p node
+      - name: Test with the lowest allowed archive
+        run: |
+          dart pub downgrade archive
+          dart analyze --fatal-infos
+          dart test
+
+  other-programs:
+    name: Compare with HarfBuzz, qpdf, Poppler and PDFium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install the programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qpdf poppler-utils
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install uharfbuzz==0.57.0 pypdfium2==5.15.2 pillow
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - run: dart pub get
+      - name: The expected shapes are what HarfBuzz gives
+        run: python tool/harfbuzz_expected.py --check
+      - name: The font in the tests is the font file
+        run: python tool/font_to_dart.py --check
+      - name: Write the example
+        run: dart run example/example.dart
+      - name: Check the example with other programs
+        run: python tool/check_sample.py build/sample.pdf

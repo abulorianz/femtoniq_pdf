@@ -1,0 +1,69 @@
+# femtoniq_pdf — Roadmap
+
+> `[x]` done with evidence, `[ ]` open. A release is published once all its
+> items are done.
+
+## Stage 0 — the smallest proof
+
+- [x] One page with an Arabic and a Kurdish line, in real text.
+- [x] Both lines read back from the file exactly, by our reader, Poppler and
+      PDFium (`tool/check_sample.py`).
+- [x] Shapes and places as HarfBuzz gives them (`tool/harfbuzz_expected.py`).
+- [x] The ten Kurdish letters ڕ ڵ ۆ ێ ە ڤ گ چ پ ژ in every position: 32
+      shapes.
+- [x] Only the used letters of the font are kept.
+- [ ] The owner has looked at the page in two PDF readers.
+
+## Stage 1 — text
+
+- [ ] The bidirectional algorithm, with the official Unicode test data: names
+      in Latin letters, phone numbers and amounts in an Arabic line.
+- [ ] A shaper for the Latin script: English, Turkish and Kurmanji.
+- [ ] Vowel signs in other readers. Poppler and PDFium break words with vowel
+      signs apart when copying; our reader does not. The idea to try: put the
+      place of a sign into the small font, so the pen never moves back.
+- [ ] The remaining kinds of layout rules (`GSUB` 2, 3, 5, 7, 8 and `GPOS` 3,
+      7), the rules of one language (`locl`), and the combining signs outside
+      U+064B to U+0652 and U+0670. Until then they give a typed error.
+- [ ] More than one font on a page, bold among them.
+
+## 0.1.0 — writing
+
+- [ ] Tables over many pages: repeated header, widths, wrapped cells, no row
+      lost or repeated.
+- [ ] Page size, margins, header, footer, page numbers, lines, colours.
+- [ ] PNG and JPEG pictures.
+- [ ] Pages written as a stream; "page 3 of 50" without holding the pages.
+- [ ] The final API of writing, in place of `encodePdfTextPage`.
+- [ ] Speed, memory and size measured on 10,000 rows, and written down here.
+
+## 0.2.0 — reports
+
+- [ ] Title, logo, company details, date range, table, groups, subtotals,
+      grand total, page totals, notes, page numbers.
+- [ ] Exact decimal amounts, and a total for each currency.
+- [ ] Examples: invoice, account statement, sales report, stock report.
+- [ ] Right-to-left and left-to-right pages from the same report code.
+- [ ] An example that writes the same data to Excel, with no dependency.
+
+## 0.3.0 — reading
+
+- [ ] Files of other programs: page count and size, title and details, text
+      in reading order with its places, pictures.
+- [ ] Typed errors for a password, a broken file and a scanned page.
+- [ ] Files saved by several real programs, kept as tests.
+
+## 0.4.0 — changing files
+
+- [ ] Merge, split, reorder and turn pages; add text or a stamp.
+- [ ] Tables as rows and cells, each with how sure it is. Never an invented
+      cell.
+
+## 1.0.0
+
+- [ ] A stable API. Charts, once tables are solid.
+
+## Later
+
+Passwords (AES-256), PDF/A, accessibility tags, QR and barcodes, links and
+bookmarks, forms, digital signatures, SVG, more languages.
