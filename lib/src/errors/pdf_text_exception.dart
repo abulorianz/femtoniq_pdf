@@ -7,7 +7,7 @@ enum PdfTextError {
   /// A character this version cannot lay out correctly yet.
   unsupportedCharacter,
 
-  /// A number does not fit in its place, even at seven tenths of its size. It
+  /// A number, or a text that is to stay whole, does not fit in its place, even at seven tenths of its size. It
   /// is never cut nor broken over two lines.
   numberTooWide,
 

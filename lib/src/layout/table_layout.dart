@@ -8,6 +8,14 @@ import 'pdf_table_look.dart';
 import 'pdf_text_style.dart';
 import 'share_widths.dart';
 
+/// Rows that no page divides, with the numbers of the first and the last.
+typedef TableBlock = ({
+  List<({PdfTableRow row, bool isStriped})> rows,
+  int first,
+  int last,
+  bool isFoot,
+});
+
 /// Lays out a table for a width, row by row.
 final class TableLayout {
   TableLayout(this._layout, this._table, this._width, this._look) {
@@ -36,27 +44,18 @@ final class TableLayout {
 
   /// What each column that fits asks for.
   final Map<int, double> _wanted = <int, double>{};
-  late List<double> _widths;
+  List<double> _widths = const <double>[];
   LaidBox? _header;
 
   /// Each row as a table of its own, the first one with the header. The header
-  /// alone when there are no rows.
+  /// alone when there are no rows. Rows that stay together are one.
   Iterable<LaidTable> layRows() sync* {
-    final rows = _checkedRows().iterator;
-    final foot = _checkedFoot();
-    final first = <PdfTableRow>[];
-    while (first.length < _measured && rows.moveNext()) {
-      first.add(rows.current);
-    }
-    _measure(<PdfTableRow>[...first, ...foot]);
-
     var isFirst = true;
-    var count = 0;
-    LaidTable next(PdfTableRow row) {
+    for (final block in blocks()) {
       final before = _widths;
-      final box = _layRow(row, count++);
+      final box = layBlock(block);
       final hasWidened = !identical(before, _widths);
-      final table = LaidTable(
+      yield LaidTable(
         _header,
         <LaidBox>[box],
         edge: _edge,
@@ -64,40 +63,100 @@ final class TableLayout {
         startsPage: !isFirst && hasWidened,
       );
       isFirst = false;
-      return table;
     }
-
-    for (final row in first) {
-      yield next(row);
-    }
-    first.clear();
-    while (rows.moveNext()) {
-      yield next(rows.current);
-    }
-    for (final row in foot) {
-      yield next(row);
-    }
-    if (isFirst && _header != null) {
-      yield LaidTable(
-        _header,
-        const <LaidBox>[],
-        edge: _edge,
-        showsHeader: true,
-      );
-    }
+    if (isFirst && _header != null) yield top(const <PdfTableRow>[]);
   }
 
-  /// The table as one box, with the same widths all the way.
-  LaidTable layWhole() {
-    final body = _checkedRows().toList();
+  /// Finds the first widths, and gives the rows as they come, and the foot.
+  Iterable<TableBlock> blocks() sync* {
+    final rows = _checkedRows().iterator;
     final foot = _checkedFoot();
-    final rows = <PdfTableRow>[...body, ...foot];
-    _measure(<PdfTableRow>[...body.take(_measured), ...foot]);
+    final first = <PdfTableRow>[];
+    while (first.length < _measured && rows.moveNext()) {
+      first.add(rows.current);
+    }
+    _measure(<PdfTableRow>[...first, ...foot]);
+    yield* _blocksOf(() sync* {
+      yield* first;
+      first.clear();
+      while (rows.moveNext()) {
+        yield rows.current;
+      }
+    }(), isFoot: false);
+    yield* _blocksOf(foot, isFoot: true);
+  }
+
+  Iterable<TableBlock> _blocksOf(
+    Iterable<PdfTableRow> rows, {
+    required bool isFoot,
+  }) sync* {
+    var block = <({PdfTableRow row, bool isStriped})>[];
+    var number = 0;
+    var stripe = 0;
+    TableBlock take() => (
+      rows: block,
+      first: number - block.length,
+      last: number - 1,
+      isFoot: isFoot,
+    );
+    for (final row in rows) {
+      stripe = row.fill == null ? stripe + 1 : 0;
+      number++;
+      block.add((row: row, isStriped: stripe > 0 && stripe.isEven));
+      if (row.staysWithNext) continue;
+      yield take();
+      block = <({PdfTableRow row, bool isStriped})>[];
+    }
+    if (block.isNotEmpty) yield take();
+  }
+
+  /// The rows of [block] below each other, all with the same widths.
+  LaidBox layBlock(TableBlock block) {
     while (true) {
       final before = _widths;
       final boxes = <LaidBox>[
-        for (final (i, row) in rows.indexed) _layRow(row, i),
+        for (final (:row, :isStriped) in block.rows) _layRow(row, isStriped),
       ];
+      if (boxes.length == 1) return boxes.single;
+      if (identical(before, _widths)) return LaidKept(LaidStack(boxes, 0));
+    }
+  }
+
+  /// Rows that belong to a page and not to the table.
+  LaidBox layPageRows(List<PdfTableRow> rows) {
+    for (final row in rows) {
+      _checkedRow(row, 'pageRows');
+    }
+    return layBlock((
+      rows: <({PdfTableRow row, bool isStriped})>[
+        for (final row in rows) (row: row, isStriped: false),
+      ],
+      first: 0,
+      last: 0,
+      isFoot: false,
+    ));
+  }
+
+  /// The top of the table on a page: its header, and [rows] below it.
+  LaidTable top(List<PdfTableRow> rows) {
+    final box = layPageRows(rows);
+    return LaidTable(
+      _header,
+      <LaidBox>[if (rows.isNotEmpty) box],
+      edge: _edge,
+      showsHeader: true,
+    );
+  }
+
+  /// Another object whenever the columns have changed.
+  Object get widths => _widths;
+
+  /// The table as one box, with the same widths all the way.
+  LaidTable layWhole() {
+    final all = blocks().toList();
+    while (true) {
+      final before = _widths;
+      final boxes = <LaidBox>[for (final block in all) layBlock(block)];
       if (identical(before, _widths)) {
         return LaidTable(_header, boxes, edge: _edge, showsHeader: true);
       }
@@ -227,8 +286,8 @@ final class TableLayout {
     ].fold(0, max);
   }
 
-  /// Lays out the row number [index], and widens the columns for a number that needs it.
-  LaidBox _layRow(PdfTableRow row, int index) {
+  /// Lays out a row, and widens the columns for a number that needs it.
+  LaidBox _layRow(PdfTableRow row, bool isStriped) {
     // The columns that cannot be as wide as this row asks for.
     final full = <int>{};
     while (true) {
@@ -256,7 +315,7 @@ final class TableLayout {
         return _place(
           boxes,
           widths,
-          fill: row.fill ?? (index.isOdd ? _table.look.stripeFill : null),
+          fill: row.fill ?? (isStriped ? _table.look.stripeFill : null),
           line: _table.look.rowLine,
         );
       }

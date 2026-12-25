@@ -39,8 +39,12 @@ final class ElementLayout {
   /// gives each row on its own.
   Iterable<LaidBox> layParts(PdfElement element, double width) =>
       element is PdfTable
-      ? TableLayout(this, element, width, _plain).layRows()
+      ? tableOf(element, width).layRows()
       : <LaidBox>[lay(element, width)];
+
+  /// A table of the document itself, to lay out page by page.
+  TableLayout tableOf(PdfTable table, double width) =>
+      TableLayout(this, table, width, _plain);
 
   LaidBox lay(PdfElement element, double width, [TextLook? look]) {
     final given = look ?? _plain;
@@ -295,7 +299,12 @@ final class ElementLayout {
     for (final spans in _paragraphsOf(text, base, scale)) {
       final paragraph = _prepare(spans.spans, offset);
       offset += paragraph.codePoints.length + spans.breakLength;
-      for (final line in LineBreaker(_shaper, paragraph, width).breakLines()) {
+      for (final line in LineBreaker(
+        _shaper,
+        paragraph,
+        width,
+        mayBreak: !text.isWhole,
+      ).breakLines()) {
         // The height of the text's own style counts for each line, so that
         // they stand evenly.
         final size = base.size * scale;

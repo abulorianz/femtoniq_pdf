@@ -156,11 +156,31 @@ PdfReport(
 Amounts are exact texts such as `1300000`, never a `double`. The report writes
 `1,300,000`, with the decimals of the currency: `PdfCurrency.iqd` has none and
 `PdfCurrency.usd` two. Others are made with `PdfCurrency('EUR')`. An amount with
-more decimals than that throws a `PdfAmountException`, and is never rounded. The
-totals are those of the app, and are not checked yet.
+more decimals than that throws a `PdfAmountException`, and is never rounded.
+
+The totals are those of the app. The report adds up the rows too, and throws a
+`PdfTotalException` with both numbers if they differ; `checksTotals: false` turns
+this off. A `PdfReportTotal.line`, such as a discount, is not checked. Mark a
+column whose sum means nothing, such as a price or a balance, with
+`isSummed: false`. In a long report pages are written before the last row is
+added up, so delete the file after an error.
 
 For several currencies, name one in each row, `PdfReportRow(cells, currency:
 PdfCurrency.usd)`, and give a total for each.
+
+Rows may come in groups, each with a name and its own subtotals:
+
+```dart
+groups: [
+  PdfReportGroup('بغداد', baghdadRows, subtotals: [
+    PdfReportTotal(['750000'], PdfCurrency.iqd),
+  ]),
+],
+```
+
+`pageTotals: PdfPageTotals.ofPage` ends each page of a long report with the sum of
+its rows, and `PdfPageTotals.carriedForward` with the sum so far, which starts the
+next page too.
 
 With `PdfReportWords.english` the same report starts from the left. Change a word
 with `copyWith`, or make a `PdfReportWords` for another language. Fonts and

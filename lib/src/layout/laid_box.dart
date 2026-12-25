@@ -171,6 +171,26 @@ final class LaidTable extends LaidBox {
       LaidTable(_header, rows, showsHeader: startsPart, edge: edge);
 }
 
+/// Boxes that stay on one page, if they fit on one.
+final class LaidKept extends LaidBox {
+  const LaidKept(this._box);
+
+  final LaidBox _box;
+
+  @override
+  double get height => _box.height;
+
+  @override
+  void paint(PageCanvas canvas, double x, double top) =>
+      _box.paint(canvas, x, top);
+
+  @override
+  (LaidBox?, LaidBox?) split(double room, double pageHeight) =>
+      height <= pageHeight + _tolerance && height > room + _tolerance
+      ? (null, this)
+      : _box.split(room, pageHeight);
+}
+
 /// Boxes side by side, each at its place from the left.
 final class LaidRow extends LaidBox {
   LaidRow(this._boxes);

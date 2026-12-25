@@ -13,6 +13,7 @@ final class PdfReportStyle {
     this.quiet = const PdfColor(0x595959),
     this.look = PdfTableLook.ledger,
     this.totalFill = const PdfColor(0xBDD7F0),
+    this.groupFill = const PdfColor(0xD9E8F6),
   }) : strong = strong ?? text;
 
   final PdfTextStyle text;
@@ -29,6 +30,9 @@ final class PdfReportStyle {
   /// The ground of the totals.
   final PdfColor totalFill;
 
+  /// The ground of the name of a group and of its subtotals.
+  final PdfColor groupFill;
+
   PdfReportStyle copyWith({
     PdfTextStyle? text,
     PdfTextStyle? strong,
@@ -36,6 +40,7 @@ final class PdfReportStyle {
     PdfColor? quiet,
     PdfTableLook? look,
     PdfColor? totalFill,
+    PdfColor? groupFill,
   }) => PdfReportStyle(
     text: text ?? this.text,
     strong: strong ?? this.strong,
@@ -43,5 +48,6 @@ final class PdfReportStyle {
     quiet: quiet ?? this.quiet,
     look: look ?? this.look,
     totalFill: totalFill ?? this.totalFill,
+    groupFill: groupFill ?? this.groupFill,
   );
 }
