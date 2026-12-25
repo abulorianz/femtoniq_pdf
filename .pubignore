@@ -5,8 +5,9 @@ doc/api/
 pubspec.lock
 .env*
 
-# The tests and their font stay in the repository.
+# What only the work on the package needs stays in the repository.
 .github/
+AGENTS.md
+docs/
 test/
 tool/
-docs/HANDOFF.md

@@ -12,7 +12,7 @@ wins over all of them: check what is said here before relying on it.
 | 1. Pages (#5) | On `main` |
 | 2. Tables (#6) | On `main`, `b3179e07ba2ce0458d155971b9db4a684aa8a709` |
 | 3. Looks (#7) | On `main` |
-| 4. Numbers | On `main`, once the pull request of `perf/ten-thousand-rows` is merged |
+| 4. Numbers (#9) | On `main` |
 
 Nothing is on pub.dev. All work is pushed; there is none left on a machine.
 
@@ -33,9 +33,10 @@ What is left is spread out: about a sixth of the time is the compression in
 
 ### 3. The release of 0.1.0
 
-Give the CHANGELOG and the version their final form, run
-`dart pub publish --dry-run`, and stop there. **The owner publishes**, and he
-removes `publish_to: none` himself.
+The version, the CHANGELOG and the README are final, and
+`dart pub publish --dry-run` finds nothing wrong. It was run on a copy without
+`publish_to: none`. **The owner publishes**, and removes that line himself. A
+tag and a release on GitHub come after that.
 
 ### 4. 0.2.0, reports
 

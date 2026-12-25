@@ -1,9 +1,9 @@
 name: femtoniq_pdf
 description: >-
-  Read and write PDF files in pure Dart, with correct, searchable Arabic and
-  Kurdish text, tables and reports.
-version: 0.1.0-dev.1
-# Not for pub.dev until 0.1.0 is ready; the owner removes this line and
+  Write PDF files in pure Dart, with correct, searchable Arabic, Kurdish and
+  Latin text, tables, colours and pictures. For Flutter, servers and the web.
+version: 0.1.0
+# Guards against publishing by mistake. The owner removes this line and
 # publishes.
 publish_to: none
 homepage: https://femtoniq.com
@@ -15,6 +15,9 @@ topics:
   - arabic
   - kurdish
   - export
+screenshots:
+  - description: A page in five languages, and an invoice with a table.
+    path: screenshots/proof.png
 
 environment:
   sdk: ^3.8.0

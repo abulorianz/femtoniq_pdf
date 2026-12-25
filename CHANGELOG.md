@@ -1,6 +1,6 @@
-## 0.1.0-dev.1
+## 0.1.0
 
-Not published:
+The first release. It writes PDF files:
 
 - `PdfDocumentWriter` writes elements one below the other, on as many pages as
   they take. A full page goes out at once and is not kept.
@@ -12,8 +12,8 @@ Not published:
 - A header and a footer on each page, with its number and how many there are.
 - `PdfColor` for texts, `PdfBox` with a ground and a border, `PdfDivider`, and
   `PdfTableLook` for the lines and colours of a table. By default there is a
-  line around each cell, and every second row is light blue. Each line and colour
-  can be changed.
+  line around each cell, and every second row is light blue. Each line and
+  colour can be changed.
 - `PdfPicture` shows PNG and JPEG pictures. A picture is in the file once.
 - Lines break at spaces, and long words between letters. A number is drawn
   smaller, never cut or broken.
@@ -25,5 +25,5 @@ Not published:
 - Words with vowel signs can be searched and copied in other readers too.
 - `language` picks the rules a font has for one language, such as Turkish.
 - Only the used letters of the font go into the file.
-- `PdfFontException` and `PdfTextException`, with fixed codes, for a font or
-  a text that cannot be written right.
+- `PdfFontException`, `PdfTextException` and `PdfImageException`, with fixed
+  codes, for what cannot be written right.
