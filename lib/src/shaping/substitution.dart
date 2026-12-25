@@ -13,8 +13,13 @@ final class Substitution {
   Substitution(this._table, this._walker, this._definitions);
 
   static const int _single = 1;
+  static const int _multiple = 2;
+  static const int _alternate = 3;
   static const int _ligature = 4;
+  static const int _context = 5;
   static const int _chainedContext = 6;
+  static const int _reverseChained = 8;
+  static const int _deepest = 16;
 
   final LayoutTable _table;
   final GlyphWalker _walker;
@@ -26,24 +31,35 @@ final class Substitution {
   /// Runs one lookup over the line, at the glyphs [isWanted] allows.
   void apply(int lookupIndex, bool Function(GlyphSlot slot) isWanted) {
     final lookup = _table.lookup(lookupIndex);
+    bool isOpen(GlyphSlot slot) =>
+        isWanted(slot) && !_walker.isPassedOver(lookup, slot);
+    if (lookup.type == _reverseChained) {
+      for (var i = _slots.length - 1; i >= 0; i--) {
+        if (isOpen(_slots[i])) _applyAt(lookup, i, 0);
+      }
+      return;
+    }
     var i = 0;
     while (i < _slots.length) {
-      final slot = _slots[i];
-      final next = isWanted(slot) && !_walker.isPassedOver(lookup, slot)
-          ? _applyAt(lookup, i)
-          : -1;
+      final next = isOpen(_slots[i]) ? _applyAt(lookup, i, 0) : -1;
       i = next < 0 ? i + 1 : next;
     }
   }
 
   /// Tries [lookup] at [index]. Gives where to go on, or -1 for no change.
-  int _applyAt(Lookup lookup, int index) {
+  int _applyAt(Lookup lookup, int index, int depth) {
+    if (depth > _deepest) {
+      throw const PdfFontException(PdfFontError.damaged, 'nested contexts');
+    }
     for (final rule in lookup.subtables) {
       _walker.spend();
       final next = switch (lookup.type) {
         _single => _replace(rule, index),
+        _multiple => _split(rule, index),
+        _alternate => _replaceByFirst(rule, index),
         _ligature => _join(lookup, rule, index),
-        _chainedContext => _inContext(lookup, rule, index),
+        _context || _chainedContext => _inContext(lookup, rule, index, depth),
+        _reverseChained => _replaceInReverse(lookup, rule, index),
         final type => throw PdfFontException(
           PdfFontError.unsupported,
           'GSUB lookup type $type',
@@ -67,26 +83,135 @@ final class Substitution {
     return index + 1;
   }
 
-  int _inContext(Lookup lookup, FontData rule, int index) {
+  /// One glyph becomes several, or none.
+  int _split(FontData rule, int index) {
+    final slot = _slots[index];
+    final covered = coverageIndex(rule.at(rule.u16(2)), slot.glyph);
+    if (covered < 0) return -1;
+    final sequence = rule.at(rule.u16(6 + covered * 2));
+    final count = sequence.u16(0);
+    if (count == 0) {
+      _giveAway(index);
+      return index;
+    }
+    _walker.spendRoom(count - 1);
+    _setGlyph(slot, sequence.u16(2));
+    _slots.insertAll(index + 1, <GlyphSlot>[
+      for (var i = 1; i < count; i++)
+        GlyphSlot.extra(
+          slot,
+          glyph: sequence.u16(2 + i * 2),
+          kind: _definitions.classOfGlyph(sequence.u16(2 + i * 2)),
+        ),
+    ]);
+    return index + count;
+  }
+
+  /// Takes a glyph out. A neighbour keeps its characters, so that no text is
+  /// lost.
+  void _giveAway(int index) {
+    final gone = _slots.removeAt(index);
+    if (gone.codePoints.isEmpty) return;
+    if (_slots.isEmpty) {
+      throw const PdfFontException(
+        PdfFontError.unsupported,
+        'a font that draws nothing for a text',
+      );
+    }
+    final keeper = _slots[index > 0 ? index - 1 : 0];
+    keeper.codePoints = index > 0
+        ? <int>[...keeper.codePoints, ...gone.codePoints]
+        : <int>[...gone.codePoints, ...keeper.codePoints];
+    _shareRange(
+      gone.start < keeper.start ? gone.start : keeper.start,
+      gone.end > keeper.end ? gone.end : keeper.end,
+    );
+  }
+
+  /// A set of shapes to choose from: the first is the font's own choice.
+  int _replaceByFirst(FontData rule, int index) {
+    final slot = _slots[index];
+    final covered = coverageIndex(rule.at(rule.u16(2)), slot.glyph);
+    if (covered < 0) return -1;
+    final choices = rule.at(rule.u16(6 + covered * 2));
+    if (choices.u16(0) == 0) return -1;
+    _setGlyph(slot, choices.u16(2));
+    return index + 1;
+  }
+
+  /// A context that replaces one glyph and is tried from the end of the line.
+  int _replaceInReverse(Lookup lookup, FontData rule, int index) {
+    final slot = _slots[index];
+    final covered = coverageIndex(rule.at(rule.u16(2)), slot.glyph);
+    if (covered < 0) return -1;
+    final beforeCount = rule.u16(4);
+    final afterAt = 6 + beforeCount * 2;
+    final afterCount = rule.u16(afterAt);
+    bool surrounds(int at, int count, int step) {
+      var edge = index;
+      for (var i = 0; i < count; i++) {
+        final glyphs = rule.at(rule.u16(at + i * 2));
+        edge = _walker.neighbour(
+          lookup,
+          edge,
+          step,
+          (slot) => coverageIndex(glyphs, slot.glyph) >= 0,
+          passJoiners: true,
+        );
+        if (edge < 0) return false;
+      }
+      return true;
+    }
+
+    if (!surrounds(6, beforeCount, -1) ||
+        !surrounds(afterAt + 2, afterCount, 1)) {
+      return -1;
+    }
+    _setGlyph(slot, rule.u16(afterAt + 4 + (afterCount + covered) * 2));
+    return index + 1;
+  }
+
+  int _inContext(Lookup lookup, FontData rule, int index, int depth) {
     final match = matchContext(
       _walker,
       lookup,
       rule,
       index,
+      isChained: lookup.type == _chainedContext,
       isPositioning: false,
     );
     if (match == null) return -1;
+    final places = match.places;
+    var end = places.last + 1;
     for (final (:at, lookup: inner) in match.actions) {
+      if (at >= places.length || places[at] >= _slots.length) continue;
       final nested = _table.lookup(inner);
-      if (nested.type != _single) {
-        throw const PdfFontException(
-          PdfFontError.unsupported,
-          'a context that does more than replace single glyphs',
-        );
+      if (at == 0 && identical(nested, lookup)) continue;
+      final before = _slots.length;
+      _applyAt(nested, places[at], depth + 1);
+      final change = _slots.length - before;
+      if (change != 0) {
+        end += change;
+        _shift(places, at, change);
+        if (end < places[at]) end = places[at];
       }
-      if (!_walker.isPassedOver(nested, _slots[at])) _applyAt(nested, at);
     }
-    return match.last + 1;
+    return end;
+  }
+
+  /// Keeps the places of a context right after the glyph number [at] became
+  /// several, or joined some of those after it.
+  static void _shift(List<int> places, int at, int change) {
+    final later = places.sublist(at + 1);
+    places.length = at + 1;
+    if (change > 0) {
+      for (var i = 0; i < change; i++) {
+        places.add(places.last + 1);
+      }
+      places.addAll(later.map((place) => place + change));
+    } else {
+      places.addAll(later.skip(-change).map((place) => place + change));
+    }
   }
 
   int _join(Lookup lookup, FontData rule, int index) {
@@ -138,14 +263,7 @@ final class Substitution {
       if (slots[i].start < start) start = slots[i].start;
       if (slots[i].end > end) end = slots[i].end;
     }
-    // Every glyph that shares a character with the merged range joins it.
-    for (final slot in slots) {
-      if (slot.start < end && slot.end > start) {
-        slot
-          ..start = start
-          ..end = end;
-      }
-    }
+    _shareRange(start, end);
     final codePoints = <int>[for (final i in parts) ...slots[i].codePoints];
     if (areMarks) {
       // A ligature of marks stands where its first mark stood.
@@ -163,6 +281,18 @@ final class Substitution {
       ..isMark = false;
     _setGlyph(first, glyph);
     _removeAll(parts.skip(1));
+  }
+
+  /// Every glyph that shares a character with the range from [from] to [to]
+  /// joins it.
+  void _shareRange(int from, int to) {
+    for (final slot in _slots) {
+      if (slot.start < to && slot.end > from) {
+        slot
+          ..start = from
+          ..end = to;
+      }
+    }
   }
 
   /// Notes, for each mark on a part of a new ligature, which part it is on.

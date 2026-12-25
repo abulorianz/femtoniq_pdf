@@ -6,6 +6,7 @@ import 'package:femtoniq_pdf/src/font/font_subsetter.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
+import '../test_fonts.dart';
 
 void main() {
   Uint8List copy() => Uint8List.fromList(vazirmatnRegular);
@@ -54,8 +55,10 @@ void main() {
     final font = PdfFont.parse(vazirmatnRegular);
     // Lam with a small v is built from other glyphs.
     final glyph = font.glyphFor(0x06B5);
-    final wanted = (glyph: glyph, advance: 100, dx: 0, dy: 0);
-    final blank = (glyph: blankGlyph, advance: 7, dx: 0, dy: 0);
+    final wanted = SubsetGlyph(<GlyphPart>[
+      (glyph: glyph, dx: 0, dy: 0),
+    ], advance: 100);
+    const blank = SubsetGlyph(<GlyphPart>[], advance: 7);
     final subset = subsetFont(font, <SubsetGlyph>[wanted, blank]);
     final data = ByteData.sublistView(subset.bytes);
     final metrics = tableAt(subset.bytes, 'hmtx');
@@ -67,9 +70,17 @@ void main() {
   test('a glyph can be moved inside the subset', () {
     final font = PdfFont.parse(vazirmatnRegular);
     final fatha = font.glyphFor(0x064E);
-    final still = (glyph: fatha, advance: 0, dx: 0, dy: 0);
-    final moved = (glyph: fatha, advance: 0, dx: 300, dy: -40);
-    final subset = subsetFont(font, <SubsetGlyph>[still, moved]);
+    final still = SubsetGlyph(<GlyphPart>[
+      (glyph: fatha, dx: 0, dy: 0),
+    ], advance: 0);
+    final moved = SubsetGlyph(<GlyphPart>[
+      (glyph: fatha, dx: 300, dy: -40),
+    ], advance: 0);
+    final both = SubsetGlyph(<GlyphPart>[
+      ...still.parts,
+      ...moved.parts,
+    ], advance: 0);
+    final subset = subsetFont(font, <SubsetGlyph>[still, moved, both]);
     final data = ByteData.sublistView(subset.bytes);
 
     /// The number of contours and the box of a glyph.
@@ -88,6 +99,7 @@ void main() {
       right + 300,
       top - 40,
     ]);
+    expect(headOf(both), <int>[-1, left, bottom - 40, right + 300, top]);
     // Drawing programs line the box up with this number.
     final metrics = tableAt(subset.bytes, 'hmtx');
     expect(
@@ -96,35 +108,39 @@ void main() {
     );
   });
 
-  test('a broken font gives an error, never a hang or a crash', () {
-    final random = Random(7);
-    var failures = 0;
-    for (var round = 0; round < 400; round++) {
-      var bytes = copy();
-      if (round % 8 == 0) {
-        bytes = bytes.sublist(0, random.nextInt(bytes.length));
-      } else {
-        // Aim at the tables that are followed, not only at the outlines.
-        final tag = const <String>[
-          'GSUB', 'GPOS', 'GDEF', 'cmap', 'glyf', 'loca', 'hhea', 'maxp', //
-        ][random.nextInt(8)];
-        final start = tableAt(bytes, tag);
-        for (var i = 0; i < 1 + random.nextInt(30); i++) {
-          final at = start + random.nextInt(tag == 'glyf' ? 60000 : 2000);
-          if (at < bytes.length) bytes[at] = random.nextInt(256);
+  for (final (whole, _, _) in testFonts) {
+    final name = PdfFont.parse(whole).postScriptName;
+    test('a broken $name gives an error, never a hang or a crash', () {
+      final random = Random(7);
+      var failures = 0;
+      for (var round = 0; round < 300; round++) {
+        var bytes = Uint8List.fromList(whole);
+        if (round % 8 == 0) {
+          bytes = bytes.sublist(0, random.nextInt(bytes.length));
+        } else {
+          // Aim at the tables that are followed, not only at the outlines.
+          final tag = const <String>[
+            'GSUB', 'GPOS', 'GDEF', 'cmap', 'glyf', 'loca', 'hhea', 'maxp', //
+          ][random.nextInt(8)];
+          final start = tableAt(bytes, tag);
+          final reach = <int>[200, 2000, 60000][random.nextInt(3)];
+          for (var i = 0; i < 1 + random.nextInt(30); i++) {
+            final at = start + random.nextInt(reach);
+            if (at < bytes.length) bytes[at] = random.nextInt(256);
+          }
+        }
+        try {
+          encodePdfTextPage(
+            font: PdfFont.parse(bytes),
+            lines: const <String>['بِسْمِ الله گوڵ', 'ڕێگا، لَا', 'AV fi'],
+          );
+        } on PdfFontException {
+          failures++;
+        } on PdfTextException {
+          failures++;
         }
       }
-      try {
-        encodePdfTextPage(
-          font: PdfFont.parse(bytes),
-          lines: const <String>['بِسْمِ الله گوڵ', 'ڕێگا، لَا'],
-        );
-      } on PdfFontException {
-        failures++;
-      } on PdfTextException {
-        failures++;
-      }
-    }
-    expect(failures, greaterThan(50));
-  });
+      expect(failures, greaterThan(50));
+    });
+  }
 }

@@ -8,23 +8,40 @@ import 'run_shaper.dart';
 import 'script_rules.dart';
 import 'shaped_line.dart';
 
+/// A piece of a line and the font it is drawn in.
+typedef FontSpan = ({String text, PdfFont font});
+
 /// Turns a line of any mix of the supported scripts into glyphs.
 final class LineShaper {
-  LineShaper(PdfFont font, {String? languageTag})
-    : _runs = RunShaper(font, languageTag: languageTag);
+  LineShaper({String? languageTag}) : _languageTag = languageTag;
 
-  final RunShaper _runs;
+  final String? _languageTag;
 
-  /// Shapes [text]. The line starts at the right when [isRightToLeft] is true,
-  /// at the left when it is false, and where its first letter asks for when it
-  /// is `null`.
+  /// A shaper for each font, made when it is first used.
+  final Map<PdfFont, RunShaper> _shapers = Map<PdfFont, RunShaper>.identity();
+
+  /// Shapes [spans], one after the other in the order they are typed. The line
+  /// starts at the right when [isRightToLeft] is true, at the left when it is
+  /// false, and where its first letter asks for when it is `null`.
   ///
-  /// The invisible characters that only steer direction do so, and are not in
+  /// A mark at the start of a span is drawn in the font of the letter before
+  /// it. The invisible characters that only steer direction do so, and are not in
   /// the result. Throws a [PdfTextException] for a text that cannot be drawn
   /// right.
-  ShapedLine shape(String text, {bool? isRightToLeft}) {
-    final typed = text.runes.toList();
-    final classes = typed.map(BidiClass.of).toList();
+  ShapedLine shape(List<FontSpan> spans, {bool? isRightToLeft}) {
+    final typed = <int>[];
+    final classes = <BidiClass>[];
+    final fonts = <PdfFont>[];
+    for (final (:text, :font) in spans) {
+      for (final code in text.runes) {
+        final type = BidiClass.of(code);
+        // Only the font of a letter knows where its marks go.
+        final isMark = type == BidiClass.nsm && fonts.isNotEmpty;
+        typed.add(code);
+        classes.add(type);
+        fonts.add(isMark ? fonts.last : font);
+      }
+    }
     for (final (i, type) in classes.indexed) {
       // Text forced against its own direction would need letters turned.
       if (type == BidiClass.lro || type == BidiClass.rlo) {
@@ -50,7 +67,7 @@ final class LineShaper {
         for (final i in visualOrder(<int>[
           for (final part in parts) part.level,
         ]))
-          _shapePart(parts[i]),
+          ..._shapePart(parts[i], fonts),
       ],
       codePoints: <int>[for (final part in parts) ...part.codePoints],
       isRightToLeft: bidi.paragraph.isOdd,
@@ -71,13 +88,39 @@ final class LineShaper {
     return parts;
   }
 
+  /// Shapes a part, font by font, and gives the runs from left to right.
+  ///
   /// Without overrides, letters of the Arabic script always have odd levels,
   /// and Latin letters and numbers even ones.
-  ShapedRun _shapePart(_Part part) {
-    final ScriptRules rules = part.level.isOdd
+  List<ShapedRun> _shapePart(_Part part, List<PdfFont> fonts) {
+    final (:level, :indexes, :codePoints) = part;
+    final ScriptRules rules = level.isOdd
         ? const ArabicRules()
         : const LatinRules();
-    return _runs.shape(part.codePoints, rules, indexes: part.indexes);
+    // Letters join over the border of two fonts too.
+    final forms = rules.formsOf(codePoints);
+    final runs = <ShapedRun>[];
+    for (var i = 0; i < codePoints.length;) {
+      final font = fonts[indexes[i]];
+      var end = i + 1;
+      while (end < codePoints.length && identical(fonts[indexes[end]], font)) {
+        end++;
+      }
+      final shaper = _shapers[font] ??= RunShaper(
+        font,
+        languageTag: _languageTag,
+      );
+      runs.add(
+        shaper.shape(
+          codePoints.sublist(i, end),
+          rules,
+          indexes: indexes.sublist(i, end),
+          forms: forms.sublist(i, end),
+        ),
+      );
+      i = end;
+    }
+    return level.isOdd ? runs.reversed.toList() : runs;
   }
 }
 

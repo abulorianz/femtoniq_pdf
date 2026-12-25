@@ -7,7 +7,8 @@ import 'glyph_slot.dart';
 /// glyphs its flags tell it to pass over.
 final class GlyphWalker {
   GlyphWalker(this.slots, this._definitions)
-    : _budget = 16384 + slots.length * 256;
+    : _budget = 65536 + slots.length * 4096,
+      _room = 1024 + slots.length * 16;
 
   static const int _ignoreBases = 0x0002;
   static const int _ignoreLigatures = 0x0004;
@@ -16,6 +17,7 @@ final class GlyphWalker {
   final List<GlyphSlot> slots;
   final GlyphDefinitions _definitions;
   int _budget;
+  int _room;
 
   /// Counts one step of work. A font made to loop runs out of steps.
   void spend() {
@@ -23,6 +25,18 @@ final class GlyphWalker {
       throw const PdfFontException(
         PdfFontError.damaged,
         'the layout rules take too many steps',
+      );
+    }
+  }
+
+  /// Counts [more] glyphs that a rule adds. A font made to grow without end
+  /// runs out of room.
+  void spendRoom(int more) {
+    _room -= more;
+    if (_room < 0) {
+      throw const PdfFontException(
+        PdfFontError.damaged,
+        'the layout rules add too many glyphs',
       );
     }
   }

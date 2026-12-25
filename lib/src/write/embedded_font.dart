@@ -11,9 +11,12 @@ import 'pdf_file_writer.dart';
 /// each width it is given, so every code leads back to exactly the text it
 /// came from, even when one glyph draws different letters.
 final class EmbeddedFont {
-  EmbeddedFont(this.font);
+  EmbeddedFont(this.font, this.name);
 
   final PdfFont font;
+
+  /// What the commands of a page call it.
+  final String name;
   final Map<(SubsetGlyph, String), int> _codes = <(SubsetGlyph, String), int>{};
 
   /// The code for [glyph] where it draws [codePoints].
@@ -32,11 +35,11 @@ final class EmbeddedFont {
   double _scaled(int units) => units * 1000 / font.unitsPerEm;
 
   /// Writes the font, once all of its codes are known.
-  void write(PdfFileWriter file, PdfReference reference) {
+  PdfReference write(PdfFileWriter file) {
     final subset = subsetFont(font, <SubsetGlyph>[
       for (final (glyph, _) in _codes.keys) glyph,
     ]);
-    final name = PdfName('${_tagOf(subset.bytes)}+${font.postScriptName}');
+    final fontName = PdfName('${_tagOf(subset.bytes)}+${font.postScriptName}');
     final program = file.addStream(subset.bytes, <String, PdfObject>{
       'Length1': PdfNumber(subset.bytes.length),
     });
@@ -44,13 +47,13 @@ final class EmbeddedFont {
       PdfDictionary(<String, PdfObject>{
         'Type': const PdfName('Font'),
         'Subtype': const PdfName('CIDFontType2'),
-        'BaseFont': name,
+        'BaseFont': fontName,
         'CIDSystemInfo': PdfDictionary(<String, PdfObject>{
           'Registry': PdfString(latin1.encode('Adobe')),
           'Ordering': PdfString(latin1.encode('Identity')),
           'Supplement': const PdfNumber(0),
         }),
-        'FontDescriptor': file.add(_descriptor(name, program)),
+        'FontDescriptor': file.add(_descriptor(fontName, program)),
         'DW': const PdfNumber(0),
         'W': PdfArray(<PdfObject>[
           const PdfNumber(1),
@@ -61,12 +64,11 @@ final class EmbeddedFont {
         'CIDToGIDMap': file.addStream(_glyphMap(subset.newIds)),
       }),
     );
-    file.write(
-      reference,
+    return file.add(
       PdfDictionary(<String, PdfObject>{
         'Type': const PdfName('Font'),
         'Subtype': const PdfName('Type0'),
-        'BaseFont': name,
+        'BaseFont': fontName,
         'Encoding': const PdfName('Identity-H'),
         'DescendantFonts': PdfArray(<PdfObject>[descendant]),
         'ToUnicode': file.addStream(latin1.encode(_unicodeMap())),

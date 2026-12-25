@@ -1,3 +1,4 @@
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 
 import '../errors/pdf_font_exception.dart';
@@ -14,13 +15,33 @@ final class FontSubset {
   final Map<SubsetGlyph, int> newIds;
 }
 
-/// A glyph as a file needs it: the outline of [glyph] moved by [dx] and [dy],
-/// or no outline at all for [blankGlyph], with an [advance] that may differ
-/// from the font's own.
-typedef SubsetGlyph = ({int glyph, int advance, int dx, int dy});
+/// A glyph of the full font, moved by [dx] and [dy].
+typedef GlyphPart = ({int glyph, int dx, int dy});
 
-/// Draws nothing.
-const int blankGlyph = -1;
+/// A glyph as a file needs it: any number of [parts] drawn together, with an
+/// [advance] of its own. No parts at all draw nothing.
+final class SubsetGlyph {
+  const SubsetGlyph(this.parts, {required this.advance});
+
+  final List<GlyphPart> parts;
+  final int advance;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! SubsetGlyph ||
+        other.advance != advance ||
+        other.parts.length != parts.length) {
+      return false;
+    }
+    for (var i = 0; i < parts.length; i++) {
+      if (other.parts[i] != parts[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(advance, Object.hashAll(parts));
+}
 
 /// Keeps glyph 0, [glyphs], and the glyphs they are built from. Glyphs are
 /// numbered in the order they are given.
@@ -34,19 +55,21 @@ FontSubset subsetFont(PdfFont font, Iterable<SubsetGlyph> glyphs) {
     queue.add(glyph);
   }
 
-  SubsetGlyph asInFont(int glyph) =>
-      (glyph: glyph, advance: font.advanceOf(glyph), dx: 0, dy: 0);
+  SubsetGlyph asInFont(int glyph) => SubsetGlyph(<GlyphPart>[
+    (glyph: glyph, dx: 0, dy: 0),
+  ], advance: font.advanceOf(glyph));
 
   keep(asInFont(0));
   glyphs.forEach(keep);
   final kept = <Uint8List>[];
   // The queue grows while the parts of composite glyphs are found.
   for (var i = 0; i < queue.length; i++) {
-    final (:glyph, advance: _, :dx, :dy) = queue[i];
-    final outline = switch (glyph) {
-      blankGlyph => Uint8List(0),
-      _ when dx != 0 || dy != 0 => _moved(glyph, outlines.of(glyph), dx, dy),
-      _ => Uint8List.fromList(outlines.of(glyph).bytes),
+    final outline = switch (queue[i].parts) {
+      [] => Uint8List(0),
+      [(:final glyph, dx: 0, dy: 0)] => Uint8List.fromList(
+        outlines.of(glyph).bytes,
+      ),
+      final parts => _joined(parts, outlines),
     };
     for (final at in _componentOffsets(FontData(outline))) {
       final part = outline[at] << 8 | outline[at + 1];
@@ -84,25 +107,64 @@ final class _Outlines {
       _isLong ? _offsets.u32(index * 4) : _offsets.u16(index * 2) * 2;
 }
 
-/// An outline that draws [glyph], whose own outline is [original], moved by
-/// [dx] and [dy].
-Uint8List _moved(int glyph, FontData original, int dx, int dy) {
-  if (original.length == 0) return Uint8List(0);
-  int checked(int value) => value >= -0x8000 && value <= 0x7FFF
-      ? value
-      : throw const PdfFontException(PdfFontError.damaged, 'mark position');
+/// The corner points of an outline.
+typedef _Box = ({int left, int bottom, int right, int top});
+
+/// The box around all of [parts], or `null` when they draw nothing.
+_Box? _boxOf(List<GlyphPart> parts, _Outlines outlines) {
+  _Box? box;
+  for (final (:glyph, :dx, :dy) in parts) {
+    final outline = outlines.of(glyph);
+    if (outline.length == 0) continue;
+    final own = (
+      left: outline.i16(2) + dx,
+      bottom: outline.i16(4) + dy,
+      right: outline.i16(6) + dx,
+      top: outline.i16(8) + dy,
+    );
+    box = box == null
+        ? own
+        : (
+            left: min(box.left, own.left),
+            bottom: min(box.bottom, own.bottom),
+            right: max(box.right, own.right),
+            top: max(box.top, own.top),
+          );
+  }
+  return box;
+}
+
+/// An outline that draws [parts] together, each in its place.
+Uint8List _joined(List<GlyphPart> parts, _Outlines outlines) {
   const argumentsAreWords = 0x0001;
   const argumentsArePlaces = 0x0002;
-  final outline = ByteData(18)
+  const moreParts = 0x0020;
+  final box = _boxOf(parts, outlines);
+  if (box == null) return Uint8List(0);
+  int checked(int value) => value >= -0x8000 && value <= 0x7FFF
+      ? value
+      : throw const PdfFontException(PdfFontError.damaged, 'glyph position');
+  final drawn = <GlyphPart>[
+    for (final part in parts)
+      if (outlines.of(part.glyph).length > 0) part,
+  ];
+  final outline = ByteData(10 + drawn.length * 8)
     ..setInt16(0, -1)
-    ..setInt16(2, checked(original.i16(2) + dx))
-    ..setInt16(4, checked(original.i16(4) + dy))
-    ..setInt16(6, checked(original.i16(6) + dx))
-    ..setInt16(8, checked(original.i16(8) + dy))
-    ..setUint16(10, argumentsAreWords | argumentsArePlaces)
-    ..setUint16(12, glyph)
-    ..setInt16(14, checked(dx))
-    ..setInt16(16, checked(dy));
+    ..setInt16(2, checked(box.left))
+    ..setInt16(4, checked(box.bottom))
+    ..setInt16(6, checked(box.right))
+    ..setInt16(8, checked(box.top));
+  for (final (i, (:glyph, :dx, :dy)) in drawn.indexed) {
+    final isLast = i == drawn.length - 1;
+    outline
+      ..setUint16(
+        10 + i * 8,
+        argumentsAreWords | argumentsArePlaces | (isLast ? 0 : moreParts),
+      )
+      ..setUint16(12 + i * 8, glyph)
+      ..setInt16(14 + i * 8, checked(dx))
+      ..setInt16(16 + i * 8, checked(dy));
+  }
   return outline.buffer.asUint8List();
 }
 
@@ -141,17 +203,20 @@ Uint8List _buildFile(
   final locations = ByteData((glyphs.length + 1) * 4);
   final shapes = BytesBuilder(copy: false);
   final metrics = ByteData(glyphs.length * 4);
-  for (final (i, (:glyph, :advance, :dx, dy: _)) in glyphs.indexed) {
+  for (final (i, glyph) in glyphs.indexed) {
     locations.setUint32(i * 4, shapes.length);
     shapes.add(outlines[i]);
     // Outlines start at multiples of four.
     shapes.add(Uint8List(-outlines[i].length & 3));
+    // Drawing programs line the left side of the box up with this number.
+    final bearing = switch (glyph.parts) {
+      [(glyph: final only, dx: 0, dy: 0)] => font.leftBearingOf(only),
+      _ when outlines[i].isEmpty => 0,
+      _ => ByteData.sublistView(outlines[i]).getInt16(2),
+    };
     metrics
-      ..setUint16(i * 4, advance)
-      ..setInt16(
-        i * 4 + 2,
-        glyph == blankGlyph ? 0 : font.leftBearingOf(glyph) + dx,
-      );
+      ..setUint16(i * 4, glyph.advance)
+      ..setInt16(i * 4 + 2, bearing);
   }
   locations.setUint32(glyphs.length * 4, shapes.length);
 
@@ -162,13 +227,20 @@ Uint8List _buildFile(
     ..setUint16(50, 1);
   final hhea = copyOf('hhea')..setUint16(34, glyphs.length);
   final maxp = copyOf('maxp')..setUint16(4, glyphs.length);
-  if (glyphs.any((glyph) => glyph.dx != 0 || glyph.dy != 0)) {
-    // A moved glyph is one more level of parts.
+  final mostParts = glyphs.fold(0, (most, glyph) {
+    final isPlain = glyph.parts.every((part) => part.dx == 0 && part.dy == 0);
+    return isPlain && glyph.parts.length < 2
+        ? most
+        : max(most, glyph.parts.length);
+  });
+  if (mostParts > 0) {
+    // A joined glyph is one more level of parts.
     if (maxp.lengthInBytes < 32) {
       throw const PdfFontException(PdfFontError.damaged, 'short maxp');
     }
-    if (maxp.getUint16(28) == 0) maxp.setUint16(28, 1);
-    maxp.setUint16(30, maxp.getUint16(30) + 1);
+    maxp
+      ..setUint16(28, max(maxp.getUint16(28), mostParts))
+      ..setUint16(30, maxp.getUint16(30) + 1);
   }
 
   final tables = <String, Uint8List>{

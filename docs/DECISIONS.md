@@ -21,6 +21,8 @@ Stage 1:
 | 10 | Who sets the direction of a line? | Its first letter by default; the app can fix one direction for the file |
 | 11 | How is stage 1 split? | Three pull requests: mixed lines and Latin; copying vowel signs; other fonts and bold |
 | 12 | Who removes the line that tools add to pull request descriptions? | A workflow, as in `femtoniq_xlsx` |
+| 13 | Are the parts of a number such as `INV-1024` written in another order, so that Chrome finds it whole inside an Arabic line? | Only if Firefox still finds it. It does not (it reads `-1024INV`), so the order stays |
+| 14 | Which other fonts are tested? | Amiri and Scheherazade New, both under the SIL Open Font License |
 
 ## Inspiration, approved
 

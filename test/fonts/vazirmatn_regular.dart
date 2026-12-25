@@ -1,5 +1,6 @@
 // Written by tool/font_to_dart.py from Vazirmatn-Regular.ttf 33.003.
-// Copyright 2015 The Vazirmatn Project Authors, SIL OFL 1.1: OFL.txt.
+// Copyright 2015 The Vazirmatn Project Authors.
+// SIL OFL 1.1: Vazirmatn-OFL.txt.
 // dart format off
 import 'dart:convert';
 import 'dart:typed_data';

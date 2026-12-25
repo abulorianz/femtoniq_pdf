@@ -8,18 +8,22 @@ import 'glyph_walker.dart';
 
 /// Applies `GPOS` lookups: moves glyphs closer, and puts marks on letters.
 final class Positioning {
-  Positioning(this._table, this._walker);
+  Positioning(this._table, this._walker, {required bool isRightToLeft})
+    : _isRightToLeft = isRightToLeft;
 
   static const int _single = 1;
   static const int _pair = 2;
+  static const int _cursive = 3;
   static const int _markToBase = 4;
   static const int _markToLigature = 5;
   static const int _markToMark = 6;
+  static const int _context = 7;
   static const int _chainedContext = 8;
-  static const int _deepest = 8;
+  static const int _deepest = 16;
 
   final LayoutTable _table;
   final GlyphWalker _walker;
+  final bool _isRightToLeft;
 
   List<GlyphSlot> get _slots => _walker.slots;
 
@@ -40,10 +44,11 @@ final class Positioning {
       final next = switch (lookup.type) {
         _single => _moveOne(rule, index),
         _pair => _movePair(lookup, rule, index),
+        _cursive => _joinSlanted(lookup, rule, index),
         _markToBase => _markOnBase(lookup, rule, index),
         _markToLigature => _markOnLigature(rule, index),
         _markToMark => _markOnMark(lookup, rule, index),
-        _chainedContext => _inContext(lookup, rule, index, depth),
+        _context || _chainedContext => _inContext(lookup, rule, index, depth),
         final type => throw PdfFontException(
           PdfFontError.unsupported,
           'GPOS lookup type $type',
@@ -125,29 +130,98 @@ final class Positioning {
       lookup,
       rule,
       index,
+      isChained: lookup.type == _chainedContext,
       isPositioning: true,
     );
     if (match == null) return -1;
     for (final (:at, lookup: inner) in match.actions) {
-      final nested = _table.lookup(inner);
-      if (!_walker.isPassedOver(nested, _slots[at])) {
-        _applyAt(nested, at, depth + 1);
+      if (at >= match.places.length) continue;
+      _applyAt(_table.lookup(inner), match.places[at], depth + 1);
+    }
+    return match.places.last + 1;
+  }
+
+  /// Joins a letter to the one before it where the font says the strokes meet,
+  /// which can lift one of them.
+  int _joinSlanted(Lookup lookup, FontData rule, int index) {
+    const followsNext = 0x0001;
+    final glyphs = rule.at(rule.u16(2));
+    final slot = _slots[index];
+    final covered = coverageIndex(glyphs, slot.glyph);
+    if (covered < 0) return -1;
+    final entry = _anchor(rule, 6 + covered * 4);
+    if (entry == null) return -1;
+    final previous = _walker.neighbour(
+      lookup,
+      index,
+      -1,
+      (slot) => !slot.isJoiner && !slot.isNonJoiner,
+      passJoiners: true,
+    );
+    if (previous < 0) return -1;
+    final before = _slots[previous];
+    final coveredBefore = coverageIndex(glyphs, before.glyph);
+    if (coveredBefore < 0) return -1;
+    final exit = _anchor(rule, 8 + coveredBefore * 4);
+    if (exit == null) return -1;
+
+    if (_isRightToLeft) {
+      final cut = exit.$1 + before.dx;
+      before
+        ..advance -= cut
+        ..dx -= cut;
+      slot.advance = entry.$1 + slot.dx;
+    } else {
+      before.advance = exit.$1 + before.dx;
+      final cut = entry.$1 + slot.dx;
+      slot
+        ..advance -= cut
+        ..dx -= cut;
+    }
+    final rise = entry.$2 - exit.$2;
+    if (lookup.flags & followsNext != 0) {
+      _lean(before, slot, rise);
+    } else {
+      _lean(slot, before, -rise);
+    }
+    return index + 1;
+  }
+
+  /// Lets [child] follow the height of [parent].
+  static void _lean(GlyphSlot child, GlyphSlot parent, int rise) {
+    // A chain that would come back to the child is opened first.
+    for (GlyphSlot? link = parent; link != null; link = link.leans) {
+      if (identical(link.leans, child)) {
+        link.leans = null;
+        break;
       }
     }
-    return match.last + 1;
+    child
+      ..leans = parent
+      ..dy = rise;
   }
 
   int _markOnBase(Lookup lookup, FontData rule, int index) {
-    final base = _letterBefore(index);
+    final bases = rule.at(rule.u16(4));
+    // An extra glyph after a letter is passed over, unless the font has a
+    // place for marks on it.
+    final base = _letterBefore(
+      index,
+      (at) =>
+          !_slots[at].isExtra ||
+          at == 0 ||
+          _walker.isMark(_slots[at - 1]) ||
+          coverageIndex(bases, _slots[at].glyph) >= 0,
+    );
     if (base < 0) return -1;
     return _attach(rule, index, _slots[base], (covered, classes, markClass) {
-      final bases = rule.at(rule.u16(10));
-      return _anchor(bases, 2 + (covered * classes + markClass) * 2);
+      final points = rule.at(rule.u16(10));
+      return _anchor(points, 2 + (covered * classes + markClass) * 2);
     });
   }
 
   int _markOnLigature(FontData rule, int index) {
-    final base = _letterBefore(index);
+    final base = _letterBefore(index, (_) => true);
     if (base < 0) return -1;
     final mark = _slots[index];
     final letter = _slots[base];
@@ -198,10 +272,10 @@ final class Positioning {
         (lower.ligature > 0 && lower.ligaturePart == 0);
   }
 
-  int _letterBefore(int index) {
+  int _letterBefore(int index, bool Function(int at) accepts) {
     for (var i = index - 1; i >= 0; i--) {
       _walker.spend();
-      if (!_walker.isMark(_slots[i])) return i;
+      if (!_walker.isMark(_slots[i]) && accepts(i)) return i;
     }
     return -1;
   }

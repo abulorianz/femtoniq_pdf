@@ -10,7 +10,23 @@ final class GlyphSlot {
     required this.end,
     this.form,
     this.isMark = false,
-  });
+    this.isMirrored = false,
+  }) : isExtra = false;
+
+  /// Another glyph for the same place, which draws no character of its own.
+  GlyphSlot.extra(GlyphSlot of, {required this.glyph, required this.kind})
+    : isExtra = true,
+      codePoints = const <int>[],
+      start = of.start,
+      end = of.end,
+      form = of.form,
+      isMark = of.isMark,
+      isMirrored = of.isMirrored,
+      ligature = of.ligature,
+      ligaturePart = of.ligaturePart;
+
+  /// Whether the font added this glyph to the one before it.
+  final bool isExtra;
 
   int glyph;
 
@@ -26,6 +42,9 @@ final class GlyphSlot {
   int end;
 
   final LetterForm? form;
+
+  /// Whether [glyph] is already the mirrored partner of the character.
+  final bool isMirrored;
 
   /// Whether the character is a mark, for fonts without glyph classes.
   bool isMark;
@@ -46,6 +65,10 @@ final class GlyphSlot {
 
   /// The glyph this mark is placed on, or `null`.
   GlyphSlot? anchor;
+
+  /// The neighbour whose height this letter follows in a slanted line of
+  /// letters, or `null`.
+  GlyphSlot? leans;
 
   bool get isNonJoiner =>
       codePoints.length == 1 && codePoints[0] == zeroWidthNonJoiner;
