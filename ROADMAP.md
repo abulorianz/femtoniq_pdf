@@ -74,9 +74,9 @@ In four pull requests (decision 20).
    - [x] Over many pages: repeated header, widths by share, in points or from
          the first rows, no row lost or repeated. Rows are asked for as they
          are written, and not kept.
-   - [ ] A number further down that is wider than those of the first 100 rows,
-         such as a serial number that grows. In a `PdfWidth.fit` column it is
-         drawn smaller at 1,000 and an error at 10,000.
+   - [x] A number further down that is wider than those of the first 100 rows
+         widens its column from a new page on, or has its room from the start
+         when the app names the longest text.
 3. Looks
    - [ ] Header, footer, and "page 3 of 50" without holding the pages.
    - [ ] Lines, colours, PNG and JPEG pictures.

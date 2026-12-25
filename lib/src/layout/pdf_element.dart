@@ -87,11 +87,16 @@ sealed class PdfWidth {
 
   /// As wide as what is in it, with no line broken. When there is no room for
   /// that, the widest parts give way first.
-  const factory PdfWidth.fit() = PdfFitWidth;
+  ///
+  /// It is at least as wide as [longest], such as `10,000` for the numbers of
+  /// that many rows.
+  const factory PdfWidth.fit({String? longest}) = PdfFitWidth;
 }
 
 final class PdfFitWidth extends PdfWidth {
-  const PdfFitWidth();
+  const PdfFitWidth({this.longest});
+
+  final String? longest;
 }
 
 final class PdfFixedWidth extends PdfWidth {

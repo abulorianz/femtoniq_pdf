@@ -76,6 +76,7 @@ final class PdfDocumentWriter {
   void add(PdfElement element) {
     _checkOpen();
     for (final box in _layout.layParts(element, _format.contentWidth)) {
+      if (box is LaidTable && box.startsPage) addPageBreak();
       for (final (i, part) in _divide(box).indexed) {
         if (i > 0) _endPage();
         if (part != null) _paint(part);

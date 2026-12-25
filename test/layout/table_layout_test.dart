@@ -336,6 +336,141 @@ void main() {
     });
   });
 
+  group('a longer number after the first 100 rows', () {
+    const padding = PdfInsets.symmetric(horizontal: 8);
+    final grown = <int>[
+      for (var i = 1; i <= 110; i++) i,
+      for (final start in const <int>[1000, 10000, 100000])
+        for (var i = start - 5; i < start + 5; i++) i,
+    ];
+
+    PdfTable tableOf(
+      Iterable<int> numbers, {
+      PdfWidth width = const PdfWidth.fit(),
+    }) => PdfTable.text(
+      columns: <PdfTableColumn>[
+        PdfTableColumn(width: width),
+        const PdfTableColumn(),
+      ],
+      header: const <String>['n', 'name'],
+      rows: numbers.map((number) => <String>['$number', 'x$number']),
+      cellPadding: padding,
+    );
+
+    double fullWidthOf(String text) {
+      final line = pagesOf(<PdfElement>[PdfText(text)]).single.lines.single;
+      return line.right - line.left;
+    }
+
+    /// Checks that each number is there once, in full size.
+    void expectAll(List<PdfPageText> pages, List<int> numbers) {
+      final lines = <PdfTextLine>[
+        for (final page in pages)
+          for (final line in page.lines)
+            if (int.tryParse(line.text) != null) line,
+      ];
+      expect(
+        <String>[for (final line in lines) line.text],
+        <String>[for (final number in numbers) '$number'],
+      );
+      for (final line in lines) {
+        expect(
+          line.right - line.left,
+          closeTo(fullWidthOf(line.text), 0.05),
+          reason: line.text,
+        );
+      }
+    }
+
+    test('widens the column from a new page on', () {
+      final pages = pagesOf(<PdfElement>[tableOf(grown)], height: 5000);
+      expectAll(pages, grown);
+      for (final page in pages) {
+        expect(page.lines.first.text, 'n');
+        // One place for the names of a page, its header among them.
+        final names = page.lines.where(
+          (line) => line.text.startsWith(RegExp('x|name')),
+        );
+        for (final name in names) {
+          expect(name.left, closeTo(names.first.left, 0.05));
+        }
+      }
+      // Not for each digit more: 1,000 leaves room for a while.
+      expect(pages, hasLength(3));
+      expect(pages[1].lines[2].text, '1000');
+    });
+
+    test('has room from the start when the longest is named', () {
+      final pages = pagesOf(<PdfElement>[
+        tableOf(grown, width: const PdfWidth.fit(longest: '100,000')),
+      ], height: 5000);
+      expectAll(pages, grown);
+      expect(
+        pages.single.lines[1].left,
+        closeTo(fullWidthOf('100,000') + 24, 0.1),
+      );
+    });
+
+    test('widens a table inside another element all the way', () {
+      final pages = pagesOf(<PdfElement>[
+        PdfColumn(<PdfElement>[tableOf(grown)]),
+      ], height: 5000);
+      expectAll(pages, grown);
+      final names = pages.single.lines.where(
+        (line) => line.text.startsWith(RegExp('x|name')),
+      );
+      for (final name in names) {
+        expect(name.left, closeTo(names.first.left, 0.05));
+      }
+    });
+
+    test('is drawn smaller only where there is no room at all', () {
+      final wide = '9' * 30;
+      final full = fullWidthOf(wide);
+      final table = PdfTable.text(
+        columns: const <PdfTableColumn>[
+          PdfTableColumn(width: PdfWidth.fit()),
+          PdfTableColumn(width: PdfWidth.points(100)),
+        ],
+        rows: <List<String>>[
+          for (var i = 0; i < 100; i++) const <String>['1', 'a'],
+          <String>[wide, 'b'],
+          const <String>['1000', 'c'],
+        ],
+        cellPadding: padding,
+      );
+      final pages = pagesOf(
+        <PdfElement>[table],
+        width: 100 + 16 + full * 0.8,
+        height: 5000,
+      );
+      final lines = pages.expand((page) => page.lines).toList();
+      final number = lines.singleWhere((line) => line.text == wide);
+      expect(number.right - number.left, closeTo(full * 0.8, 0.2));
+      // The next one still gets the room it needs.
+      final next = lines.singleWhere((line) => line.text == '1000');
+      expect(next.right - next.left, closeTo(fullWidthOf('1000'), 0.05));
+    });
+  });
+
+  test('a part of a row is as wide as the longest text it names', () {
+    final row = PdfRow(
+      <PdfElement>[PdfText('1'), PdfText('b')],
+      widths: const <PdfWidth>[
+        PdfWidth.fit(longest: '1,250,000'),
+        PdfWidth.share(1),
+      ],
+      spacing: 20,
+    );
+    final longest = pagesOf(<PdfElement>[
+      PdfText('1,250,000'),
+    ]).single.lines.single;
+    expect(
+      pagesOf(<PdfElement>[row]).single.lines.last.left,
+      closeTo(longest.right + 20, 0.1),
+    );
+  });
+
   test('an empty table shows its header', () {
     PdfElement tableOf(List<String>? header) => PdfTable.text(
       columns: two,

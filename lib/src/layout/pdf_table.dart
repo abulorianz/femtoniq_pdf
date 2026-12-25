@@ -62,7 +62,10 @@ final class PdfTableColumn {
   });
 
   /// With [PdfWidth.fit], the header and the first 100 rows say how wide the
-  /// column is. A longer text further down breaks over two lines.
+  /// column is. A longer text further down breaks over two lines. For a longer
+  /// number the column widens: its row starts a new page, and the rows from
+  /// there on have the new widths. Name the longest text to have one width all
+  /// the way.
   final PdfWidth width;
 
   /// For the texts of the column that have no alignment of their own, those in

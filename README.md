@@ -59,9 +59,11 @@ stays whole on one page if it fits on one, and a table shows its header on each.
 
 A column takes a share of the room, a width in points, or, with `PdfWidth.fit`,
 as much as its header and first 100 rows need. A table asks for its rows one by
-one, so they can come from a `sync*` function and need not all be in memory. A
-number that grows with the rows, such as a serial number, needs a width in
-points for now.
+one, so they can come from a `sync*` function and need not all be in memory.
+
+A longer number after those rows, such as a serial number that grows, widens the
+column from a new page on. To have one width all the way, name the longest text:
+`PdfWidth.fit(longest: '10,000')`.
 
 A full page is written at once and not kept. For a long file, give the
 `openWrite()` of a `File` in place of `PdfBytes`, so that it never stands in

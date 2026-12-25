@@ -67,18 +67,19 @@ final class LaidStack extends LaidBox {
 /// Rows below each other. Each part of a divided table starts with the
 /// [_header].
 final class LaidTable extends LaidBox {
-  LaidTable(this._header, this._rows, {required bool showsHeader})
-    : _top = showsHeader ? _header : null;
-
-  /// Parts of one table that follow each other.
-  factory LaidTable.joined(List<LaidTable> parts) => LaidTable(
-    parts.isEmpty ? null : parts.first._header,
-    <LaidBox>[for (final part in parts) ...part._rows],
-    showsHeader: true,
-  );
+  LaidTable(
+    this._header,
+    this._rows, {
+    required bool showsHeader,
+    this.startsPage = false,
+  }) : _top = showsHeader ? _header : null;
 
   final LaidBox? _header;
   final List<LaidBox> _rows;
+
+  /// Whether it stands at the top of a page, as its columns are not those of the
+  /// rows before it.
+  final bool startsPage;
 
   /// The header, if this part shows it.
   final LaidBox? _top;

@@ -11,13 +11,24 @@ import 'share_widths.dart';
 import 'table_layout.dart';
 
 /// What a text takes that does not say it itself.
-typedef TextLook = ({PdfTextStyle style, PdfTextAlign align});
+///
+/// Where `mayShrink` is false, a number that is too wide is not drawn smaller,
+/// but gives a [NumberNeedsRoom].
+typedef TextLook = ({PdfTextStyle style, PdfTextAlign align, bool mayShrink});
+
+/// A number is [missing] points wider than its place, at a font size of [size].
+final class NumberNeedsRoom implements Exception {
+  const NumberNeedsRoom(this.missing, this.size);
+
+  final double missing;
+  final double size;
+}
 
 /// Works out the lines and places of elements for a width.
 final class ElementLayout {
   /// [style] is for texts that have none of their own.
   ElementLayout(this._shaper, PdfTextStyle style, this._direction)
-    : _plain = (style: style, align: PdfTextAlign.start);
+    : _plain = (style: style, align: PdfTextAlign.start, mayShrink: true);
 
   final LineShaper _shaper;
   final TextLook _plain;
@@ -46,14 +57,17 @@ final class ElementLayout {
           _partsOf(element),
           width,
           spacing: spacing,
-          fitWidthOf: (i) => naturalWidth(children[i], given),
+          fitWidthOf: (i) => _fitWidthOf(element, i, given),
         );
-        return laySideBySide(
-          children,
+        final inside = _shrinking(given);
+        return placeSideBySide(
+          <LaidBox>[
+            for (final (i, child) in children.indexed)
+              lay(child, widths[i], inside),
+          ],
           widths,
           width,
           spacing: spacing,
-          lookOf: (_) => given,
         );
       case PdfPadding(:final insets, :final child):
         _checkInsets(insets);
@@ -71,31 +85,44 @@ final class ElementLayout {
         _check(height, 'height');
         return LaidSpace(height);
       case PdfTable():
-        final rows = TableLayout(this, element, width, given).layRows();
-        return LaidTable.joined(rows.toList());
+        return TableLayout(this, element, width, _shrinking(given)).layWhole();
     }
   }
 
-  /// Puts [children] side by side in [width], the first where lines start.
-  LaidBox laySideBySide(
-    List<PdfElement> children,
+  /// Puts [boxes] side by side in [width], the first where lines start.
+  LaidBox placeSideBySide(
+    List<LaidBox> boxes,
     List<double> widths,
     double width, {
     required double spacing,
-    required TextLook Function(int index) lookOf,
   }) {
     final isRightToLeft = _direction == PdfTextDirection.rightToLeft;
     final cells = <({double x, LaidBox box})>[];
     var start = 0.0;
-    for (final (i, child) in children.indexed) {
+    for (final (i, box) in boxes.indexed) {
       cells.add((
         x: isRightToLeft ? width - start - widths[i] : start,
-        box: lay(child, widths[i], lookOf(i)),
+        box: box,
       ));
       start += widths[i] + spacing;
     }
     return LaidRow(cells);
   }
+
+  /// Only what stands in a cell itself can ask for a wider column.
+  static TextLook _shrinking(TextLook look) =>
+      (style: look.style, align: look.align, mayShrink: true);
+
+  double _fitWidthOf(PdfRow row, int index, TextLook look) => max(
+    naturalWidth(row.children[index], look),
+    longestWidth(row.widths![index], look),
+  );
+
+  /// How wide the longest text that [width] names is, zero if it names none.
+  double longestWidth(PdfWidth width, TextLook look) => switch (width) {
+    PdfFitWidth(:final longest?) => naturalWidth(PdfText(longest), look),
+    _ => 0,
+  };
 
   /// How wide [element] is with no line broken but where the text says so.
   double naturalWidth(PdfElement element, TextLook look) {
@@ -117,7 +144,9 @@ final class ElementLayout {
         return naturalWidthOf(
           _partsOf(element),
           spacing: spacing,
-          widthOf: (i) => naturalWidth(children[i], look),
+          widthOf: (i) => element.widths?[i] is PdfFitWidth
+              ? _fitWidthOf(element, i, look)
+              : naturalWidth(children[i], look),
         );
       case PdfPadding(:final insets, :final child):
         _checkInsets(insets);
@@ -176,6 +205,12 @@ final class ElementLayout {
       try {
         return _layScaledText(text, width, scale, look);
       } on PartTooWide catch (part) {
+        if (!look.mayShrink) {
+          throw NumberNeedsRoom(
+            part.width - width,
+            (text.style ?? look.style).size,
+          );
+        }
         // Rounded down, as a file states sizes with three places.
         scale = (scale * width / part.width * 1000).floor() / 1000;
         if (scale < smallest) {
