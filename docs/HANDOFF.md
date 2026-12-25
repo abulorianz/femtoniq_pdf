@@ -8,35 +8,24 @@ wins over all of them: check what is said here before relying on it.
 ## Where it stands
 
 **0.1.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)** since
-2026-12-25, under the publisher `femtoniq.com`. The published files are those of
-`main` at `feaf8d8ba732499ed0f39f09393bb598106ff9d6`, but for the lines of
-`publish_to: none` in `pubspec.yaml`, which stay in the repository. All work is
-pushed; there is none left on a machine.
+2026-12-25, under the publisher `femtoniq.com`, with a tag `v0.1.0` at
+`feaf8d8ba732499ed0f39f09393bb598106ff9d6` and a release on GitHub.
 
-A tag `v0.1.0` and a release on GitHub are the owner's to make, if he wants them.
+`publish_to: none` is gone (decision 34). **Still, only the owner publishes.**
 
 ## What to do next: 0.2.0, reports
 
-What belongs to it is in the ROADMAP. No code is written yet. The owner was
-asked the eight questions below on 2026-12-25 and **has not answered them**. Ask
-him first, all in one message and written out in full. "Agreed" means the
-recommended option of each. Then write the answers into `DECISIONS.md`, from
-number 26 on.
+The owner answered the questions: decisions 26 to 33. Three pull requests:
 
-| # | Question | A | B | C | Recommended |
-| --- | --- | --- | --- | --- | --- |
-| 1 | How does an app write a report? | One `PdfReport` with a title, company, table and totals. Medium cost, least code in the app | Parts that the app puts together, such as `PdfReportHeader` and `PdfTotals`. Less cost, more code in each app | A template for each kind, such as `PdfInvoice`. More cost, and each new kind needs a release | A, built of the parts of B, which stay open to apps |
-| 2 | Who gives an amount its form? | The package: `1250000` becomes `1,250,000`. Medium cost, one form everywhere | The app gives `1,250,000`. Less cost, but totals are harder to check | Both. More cost, and easy to mix up | A, with the decimals of each currency: 0 for IQD, 2 for USD |
-| 3 | How are totals of several currencies shown? | A line for each currency below the table. Small cost | A column for each. Medium cost, takes width | A table for each. Medium cost, breaks the order of the dates | A |
-| 4 | How do groups come, such as the sales of each customer? | The app gives group by group: a name, rows, a subtotal. Medium cost, memory stays flat | Sorted rows; a new name starts a group. Medium cost, a wrong order repeats groups | The package sorts. More cost, holds all rows in memory | A |
-| 5 | What if a total of the app is wrong (decision 6)? | A typed error with both numbers. Small cost, no wrong report | Go on and tell the app. Medium cost, easy to overlook | A mark on the paper. Medium cost, the customer sees it | A. In a long file pages are already written by then, so the app deletes the file |
-| 6 | Are there totals of each page? | Off, with an option. Medium cost, short invoices stay clean | Always on. Less cost, too much on one page | Carried forward: "so far" at the end of a page, and again on the next. More cost, good for statements | A, with both forms: the sum of the page, or carried forward |
-| 7 | Where do fixed words come from, such as "page" and "total"? | Arabic and English are built in, the app gives others. Small cost | Five languages are built in. More cost, and Kurdish and Turkish need a reader who knows them | The app gives all. Less cost, more work for each app | A, and each word can be changed |
-| 8 | The example that writes the same data to Excel? | A folder of its own with `femtoniq_xlsx` in its own `pubspec.yaml`. Small cost, nothing is added to the package | Only a text in the README. Less cost, CI does not check it | Later. No cost | A |
+1. The report and its amounts: `lib/reports.dart` and `lib/src/report/`.
+2. Groups with subtotals, the check of the totals, and totals of each page
+   (decisions 29 to 31). `PdfReportTotal.isMain` tells the totals of the rows,
+   which are to be checked, from other lines such as a discount.
+3. The four examples, and the one for Excel (decision 33).
 
-Then three pull requests: the report and its amounts; groups and totals; the
-four examples and the one for Excel. **Show the owner pictures of how a report
-looks, and wait for his yes, before merging.**
+**Show the owner pictures of how a report looks, and wait for his yes, before
+merging.** With the release, set the version, the CHANGELOG title and the
+README.
 
 ### Speed, if it is asked for again
 

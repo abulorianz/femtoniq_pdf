@@ -39,9 +39,9 @@ half-way is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 Each folder of `lib/src` has one job, and may use only those before it:
 
 `errors` · `compression` · `objects` · `unicode` → `font` · `bidi` · `image` →
-`shaping` → `write` · `read` · `layout` → `document`
+`shaping` → `write` · `read` · `layout` → `document` → `report`
 
-Reports will come after `document`. Files are small, one job each.
+Files are small, one job each.
 
 ## Work
 
@@ -60,6 +60,8 @@ dart test
 dart test -p node
 dart run example/example.dart
 python3 tool/check_sample.py build/sample.pdf build/invoice.pdf
+dart run example/report.dart
+python3 tool/check_report.py build/report_ar.pdf build/report_en.pdf
 dart run tool/pictures.dart
 python3 tool/image_samples.py --check build/pictures.pdf
 python3 tool/harfbuzz_expected.py --check

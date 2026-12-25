@@ -12,13 +12,38 @@ part of 'pdf_element.dart';
 final class PdfTable extends PdfElement {
   /// Each row, and the [header], has one cell for each of the [columns].
   PdfTable({
+    required List<PdfTableColumn> columns,
+    required Iterable<List<PdfElement>> rows,
+    List<PdfElement>? header,
+    PdfTextStyle? headerStyle,
+    PdfTableLook look = PdfTableLook.ledger,
+    PdfInsets cellPadding = const PdfInsets.symmetric(
+      horizontal: 4,
+      vertical: 3,
+    ),
+  }) : this.styled(
+         columns: columns,
+         rows: rows.map(PdfTableRow.new),
+         header: header,
+         headerStyle: headerStyle,
+         look: look,
+         cellPadding: cellPadding,
+       );
+
+  /// A table whose rows may have a ground and a style of their own, and cells
+  /// over several columns, as a line of totals has.
+  ///
+  /// The [foot] comes after the last row, once. It is known from the start, so
+  /// the columns have the room it needs all the way.
+  PdfTable.styled({
     required this.columns,
-    required this.rows,
+    required Iterable<PdfTableRow> rows,
+    this.foot = const <PdfTableRow>[],
     this.header,
     this.headerStyle,
     this.look = PdfTableLook.ledger,
     this.cellPadding = const PdfInsets.symmetric(horizontal: 4, vertical: 3),
-  });
+  }) : styledRows = rows;
 
   /// A table with nothing but texts, which take the style and alignment of
   /// their column.
@@ -42,8 +67,12 @@ final class PdfTable extends PdfElement {
        );
 
   final List<PdfTableColumn> columns;
-  final Iterable<List<PdfElement>> rows;
+  final Iterable<PdfTableRow> styledRows;
+  final List<PdfTableRow> foot;
   final List<PdfElement>? header;
+
+  /// What is in the cells of each row, without the [foot].
+  Iterable<List<PdfElement>> get rows => styledRows.map((row) => row.cells);
 
   /// For the texts of the [header] that have no style of their own.
   final PdfTextStyle? headerStyle;
@@ -57,6 +86,25 @@ final class PdfTable extends PdfElement {
   static List<PdfElement> _textsOf(List<String> texts) => <PdfElement>[
     for (final text in texts) PdfText(text),
   ];
+}
+
+/// A row of a [PdfTable].
+final class PdfTableRow {
+  /// Without [spans], each cell has a column of its own. With them, there is one
+  /// for each cell, and they add up to the number of columns.
+  const PdfTableRow(this.cells, {this.spans, this.style, this.fill});
+
+  final List<PdfElement> cells;
+
+  /// Over how many columns each cell goes.
+  final List<int>? spans;
+
+  /// For texts that have no style of their own, in place of that of their
+  /// column.
+  final PdfTextStyle? style;
+
+  /// The ground of the row, in place of that of the look of the table.
+  final PdfColor? fill;
 }
 
 /// A column of a [PdfTable].

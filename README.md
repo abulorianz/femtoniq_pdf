@@ -7,8 +7,9 @@ It writes documents of text and tables on as many pages as they take, in any mix
 of the two scripts, with headers, footers, colours, lines and pictures. There is
 no native code, so it runs in Flutter apps, on servers and on the web.
 
-This version does not read PDF files, and has no ready-made reports. Both are on
-the [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
+It also has ready-made reports, such as invoices, with exact amounts. It does not
+read PDF files yet: that is on the
+[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 The API may change before 1.0.0.
 
 ![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
@@ -121,6 +122,53 @@ PdfText.spans([
 By the Unicode rules, a number with spaces in it, such as a phone number, is
 read group by group from the right inside an Arabic line. Put it between
 U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u2069'`.
+
+## Reports
+
+A `PdfReport` puts together a header, a table, totals, notes and page numbers:
+
+```dart
+import 'package:femtoniq_pdf/reports.dart';
+
+PdfReport(
+  header: const PdfReportHeader(
+    title: 'فاتورة بيع',
+    company: 'ABC للتجارة',
+    details: [PdfReportDetail('رقم الفاتورة', 'INV-1024')],
+  ),
+  columns: const [
+    PdfReportColumn('المادة'),
+    PdfReportColumn.number('الكمية'),
+    PdfReportColumn.amount('المبلغ', currency: PdfCurrency.iqd),
+  ],
+  rows: const [
+    PdfReportRow(['شاشة 27 بوصة', '4', '1300000']),
+  ],
+  totals: const [
+    PdfReportTotal(['1300000'], PdfCurrency.iqd),
+    PdfReportTotal.line('الخصم', ['-50000'], PdfCurrency.iqd),
+  ],
+  style: PdfReportStyle(text: normal, strong: bold),
+  words: PdfReportWords.arabic,
+).write(bytes);
+```
+
+Amounts are exact texts such as `1300000`, never a `double`. The report writes
+`1,300,000`, with the decimals of the currency: `PdfCurrency.iqd` has none and
+`PdfCurrency.usd` two. Others are made with `PdfCurrency('EUR')`. An amount with
+more decimals than that throws a `PdfAmountException`, and is never rounded. The
+totals are those of the app, and are not checked yet.
+
+For several currencies, name one in each row, `PdfReportRow(cells, currency:
+PdfCurrency.usd)`, and give a total for each.
+
+With `PdfReportWords.english` the same report starts from the left. Change a word
+with `copyWith`, or make a `PdfReportWords` for another language. Fonts and
+colours are in the `PdfReportStyle`.
+
+`addTo` puts a report into a `PdfDocumentWriter` of your own, and
+`PdfReportHeader.toElement` gives the header alone. For a line of totals in a
+table of your own, `PdfTable.styled` takes rows with a ground and wide cells.
 
 ## What it does not do yet
 

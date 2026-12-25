@@ -5,6 +5,7 @@ import 'laid_box.dart';
 import 'pdf_color.dart';
 import 'pdf_element.dart';
 import 'pdf_table_look.dart';
+import 'pdf_text_style.dart';
 import 'share_widths.dart';
 
 /// Lays out a table for a width, row by row.
@@ -42,15 +43,16 @@ final class TableLayout {
   /// alone when there are no rows.
   Iterable<LaidTable> layRows() sync* {
     final rows = _checkedRows().iterator;
-    final first = <List<PdfElement>>[];
+    final foot = _checkedFoot();
+    final first = <PdfTableRow>[];
     while (first.length < _measured && rows.moveNext()) {
       first.add(rows.current);
     }
-    _measure(first);
+    _measure(<PdfTableRow>[...first, ...foot]);
 
     var isFirst = true;
     var count = 0;
-    LaidTable next(List<PdfElement> row) {
+    LaidTable next(PdfTableRow row) {
       final before = _widths;
       final box = _layRow(row, count++);
       final hasWidened = !identical(before, _widths);
@@ -72,6 +74,9 @@ final class TableLayout {
     while (rows.moveNext()) {
       yield next(rows.current);
     }
+    for (final row in foot) {
+      yield next(row);
+    }
     if (isFirst && _header != null) {
       yield LaidTable(
         _header,
@@ -84,8 +89,10 @@ final class TableLayout {
 
   /// The table as one box, with the same widths all the way.
   LaidTable layWhole() {
-    final rows = _checkedRows().toList();
-    _measure(rows.take(_measured).toList());
+    final body = _checkedRows().toList();
+    final foot = _checkedFoot();
+    final rows = <PdfTableRow>[...body, ...foot];
+    _measure(<PdfTableRow>[...body.take(_measured), ...foot]);
     while (true) {
       final before = _widths;
       final boxes = <LaidBox>[
@@ -100,7 +107,10 @@ final class TableLayout {
   /// How wide the table would be with no line broken, by the rows that are
   /// measured.
   double naturalWidth() {
-    final rows = _checkedRows().take(_measured).toList();
+    final rows = <PdfTableRow>[
+      ..._checkedRows().take(_measured),
+      ..._checkedFoot(),
+    ];
     return _layout.naturalWidthOf(
       _columnWidths,
       spacing: 0,
@@ -112,11 +122,46 @@ final class TableLayout {
     for (final column in _table.columns) column.width,
   ];
 
-  Iterable<List<PdfElement>> _checkedRows() sync* {
+  Iterable<PdfTableRow> _checkedRows() sync* {
     var count = 0;
-    for (final row in _table.rows) {
-      yield _checked(row, 'row $count');
+    for (final row in _table.styledRows) {
+      yield _checkedRow(row, 'row $count');
       count++;
+    }
+  }
+
+  List<PdfTableRow> _checkedFoot() => <PdfTableRow>[
+    for (final (i, row) in _table.foot.indexed) _checkedRow(row, 'foot $i'),
+  ];
+
+  PdfTableRow _checkedRow(PdfTableRow row, String name) {
+    final spans = row.spans;
+    if (spans == null) {
+      _checked(row.cells, name);
+      return row;
+    }
+    final wanted = _table.columns.length;
+    final isRight =
+        spans.length == row.cells.length &&
+        spans.every((span) => span > 0) &&
+        spans.fold(0, (sum, span) => sum + span) == wanted;
+    if (isRight) return row;
+    throw ArgumentError.value(
+      spans,
+      name,
+      'must have a span for each cell, $wanted columns in all',
+    );
+  }
+
+  /// Each cell of [row] with its first column, and how many it goes over.
+  static Iterable<({PdfElement cell, int column, int span})> _placesOf(
+    PdfTableRow row,
+  ) sync* {
+    var column = 0;
+    for (final (i, cell) in row.cells.indexed) {
+      final span = row.spans?[i] ?? 1;
+      yield (cell: cell, column: column, span: span);
+      column += span;
     }
   }
 
@@ -131,7 +176,7 @@ final class TableLayout {
   }
 
   /// Finds the first widths, by the header and [rows].
-  void _measure(List<List<PdfElement>> rows) {
+  void _measure(List<PdfTableRow> rows) {
     for (final (i, width) in _columnWidths.indexed) {
       if (width is PdfFitWidth) _wanted[i] = _fitWidth(i, rows);
     }
@@ -152,14 +197,15 @@ final class TableLayout {
     _header = _place(
       <LaidBox>[
         for (final (i, cell) in _checked(header, 'header').indexed)
-          _layout.lay(_padded(cell), widths[i], _lookOf(i, isHeader: true)),
+          _layout.lay(_padded(cell), widths[i], _headerLookOf(i)),
       ],
+      widths,
       fill: _table.look.headerFill,
       line: _table.look.headerLine,
     );
   }
 
-  double _fitWidth(int column, List<List<PdfElement>> rows) {
+  double _fitWidth(int column, List<PdfTableRow> rows) {
     final header = _table.header;
     final look = _lookOf(column);
     final padding = _table.cellPadding.horizontal;
@@ -167,27 +213,38 @@ final class TableLayout {
       if (header != null)
         _layout.naturalWidth(
           _padded(_checked(header, 'header')[column]),
-          _lookOf(column, isHeader: true),
+          _headerLookOf(column),
         ),
       _layout.longestWidth(_table.columns[column].width, look) + padding,
-      for (final row in rows) _layout.naturalWidth(_padded(row[column]), look),
+      for (final row in rows)
+        for (final place in _placesOf(row))
+          // A cell over several columns takes the room that the others need.
+          if (place.column == column && place.span == 1)
+            _layout.naturalWidth(
+              _padded(place.cell),
+              _lookOf(column, style: row.style),
+            ),
     ].fold(0, max);
   }
 
   /// Lays out the row number [index], and widens the columns for a number that needs it.
-  LaidBox _layRow(List<PdfElement> row, int index) {
+  LaidBox _layRow(PdfTableRow row, int index) {
     // The columns that cannot be as wide as this row asks for.
     final full = <int>{};
     while (true) {
       final boxes = <LaidBox>[];
-      for (final (i, cell) in row.indexed) {
-        final canWiden = _wanted.containsKey(i) && !full.contains(i);
+      final widths = <double>[];
+      for (final (cell: cell, column: i, span: span) in _placesOf(row)) {
+        final canWiden =
+            span == 1 && _wanted.containsKey(i) && !full.contains(i);
+        final width = _widths.skip(i).take(span).fold(0.0, _sum);
+        widths.add(width);
         try {
           boxes.add(
             _layout.lay(
               _padded(cell),
-              _widths[i],
-              _lookOf(i, mayShrink: !canWiden),
+              width,
+              _lookOf(i, style: row.style, mayShrink: !canWiden),
             ),
           );
         } on NumberNeedsRoom catch (number) {
@@ -195,10 +252,11 @@ final class TableLayout {
           break;
         }
       }
-      if (boxes.length == row.length) {
+      if (boxes.length == row.cells.length) {
         return _place(
           boxes,
-          fill: index.isOdd ? _table.look.stripeFill : null,
+          widths,
+          fill: row.fill ?? (index.isOdd ? _table.look.stripeFill : null),
           line: _table.look.rowLine,
         );
       }
@@ -232,14 +290,17 @@ final class TableLayout {
         _ => null,
       };
 
-  double get _tableWidth => _widths.fold(0, (sum, width) => sum + width);
+  double get _tableWidth => _widths.fold(0, _sum);
+
+  static double _sum(double sum, double width) => sum + width;
 
   LaidBox _place(
-    List<LaidBox> cells, {
+    List<LaidBox> cells,
+    List<double> widths, {
     required PdfColor? fill,
     required PdfLine? line,
   }) {
-    final row = _layout.placeSideBySide(cells, _widths, _width, spacing: 0);
+    final row = _layout.placeSideBySide(cells, widths, _width, spacing: 0);
     final upright = _table.look.columnLine;
     if (fill == null && line == null && upright == null) return row;
     return LaidFrame(
@@ -248,16 +309,19 @@ final class TableLayout {
       left: _layout.startOf(_tableWidth, _width),
       fill: fill,
       bottom: line,
-      uprights: upright == null ? const <Upright>[] : _uprights(upright),
+      uprights: upright == null
+          ? const <Upright>[]
+          : _uprights(upright, widths),
     );
   }
 
-  /// [line] at both sides of the table, and in the middle between two columns.
-  List<Upright> _uprights(PdfLine line) {
+  /// [line] at both sides of the table, and in the middle between two cells of
+  /// these [widths].
+  List<Upright> _uprights(PdfLine line, List<double> widths) {
     final uprights = <Upright>[(x: 0, line: line)];
-    final fromLeft = _layout.isRightToLeft ? _widths.reversed : _widths;
+    final fromLeft = _layout.isRightToLeft ? widths.reversed : widths;
     var x = 0.0;
-    for (final width in fromLeft.take(_widths.length - 1)) {
+    for (final width in fromLeft.take(widths.length - 1)) {
       x += width;
       uprights.add((x: x - line.width / 2, line: line));
     }
@@ -266,11 +330,18 @@ final class TableLayout {
 
   PdfElement _padded(PdfElement cell) => PdfPadding(_table.cellPadding, cell);
 
-  TextLook _lookOf(int column, {bool isHeader = false, bool mayShrink = true}) {
-    final PdfTableColumn(:align, :style) = _table.columns[column];
+  TextLook _headerLookOf(int column) => (
+    style: _table.headerStyle ?? _look.style,
+    align: _table.columns[column].align,
+    mayShrink: true,
+  );
+
+  /// [style] is that of the row.
+  TextLook _lookOf(int column, {PdfTextStyle? style, bool mayShrink = true}) {
+    final own = _table.columns[column];
     return (
-      style: (isHeader ? _table.headerStyle : style) ?? _look.style,
-      align: align,
+      style: style ?? own.style ?? _look.style,
+      align: own.align,
       mayShrink: mayShrink,
     );
   }

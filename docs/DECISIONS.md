@@ -40,6 +40,20 @@ Stage 1:
 | 24 | Who merges a pull request? | The agent, once CI has passed. One with an open question, or with something to look at, waits for the owner |
 | 25 | What is that look called, and which colours has it? | `PdfTableLook.ledger`: a blue header (`BDD7F0`) and light blue rows (`EAF3FB`). They are only the default: an app can change each colour and line |
 
+0.2.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 26 | How does an app write a report? | One `PdfReport`, built of parts such as `PdfReportHeader` that stay open to apps |
+| 27 | Who gives an amount its form? | The package: `1250000` becomes `1,250,000`, with the decimals of its currency, 0 for IQD and 2 for USD |
+| 28 | How are totals of several currencies shown? | A line for each currency below the table |
+| 29 | How do groups come? | The app gives group by group: a name, rows, a subtotal |
+| 30 | What if a total of the app is wrong (decision 6)? | A typed error with both numbers. In a long file pages are written by then, so the app deletes the file |
+| 31 | Are there totals of each page? | Off, with an option of two forms: the sum of the page, or carried forward |
+| 32 | Where do fixed words come from? | Arabic and English are built in, the app gives others, and each word can be changed |
+| 33 | Where is the example that writes the same data to Excel? | In a folder of its own, with `femtoniq_xlsx` in its own `pubspec.yaml` |
+| 34 | Does `publish_to: none` stay in the repository? | No. pub.dev cannot verify the repository with it. The owner still publishes |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.
