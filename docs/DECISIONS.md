@@ -20,6 +20,7 @@ Stage 1:
 | 9 | Where are the large official test files kept? | Not in the repository. CI downloads them each time and checks their SHA-256; a small sample is kept |
 | 10 | Who sets the direction of a line? | Its first letter by default; the app can fix one direction for the file |
 | 11 | How is stage 1 split? | Three pull requests: mixed lines and Latin; copying vowel signs; other fonts and bold |
+| 12 | Who removes the line that tools add to pull request descriptions? | A workflow, as in `femtoniq_xlsx` |
 
 ## Inspiration, approved
 

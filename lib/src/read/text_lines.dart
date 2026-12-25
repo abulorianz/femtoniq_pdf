@@ -44,31 +44,63 @@ PdfTextLine _read(List<TextPiece> pieces) {
   );
 }
 
-/// The texts of [pieces] from left to right.
+/// The texts of [pieces] from left to right, each letter with its marks.
 List<String> _drawnTexts(List<TextPiece> pieces) {
-  // Marks have no width of their own; they go with the letter before them.
-  final units = <({StringBuffer text, double left, int index})>[];
+  final units = <({String text, double left, int index})>[];
+  // Marks that wait for the letter they are drawn in front of.
+  final waiting = <TextPiece>[];
   for (final piece in pieces) {
     if (piece.text.isEmpty) continue;
-    if (units.isNotEmpty && piece.text.runes.every(isArabicMark)) {
-      units.last.text.write(piece.text);
+    if (piece.text.runes.every(isArabicMark)) {
+      waiting.add(piece);
       continue;
     }
     // Places in a file are rounded. Two pieces at one place, such as a letter
     // and an invisible joiner, keep the order they were drawn in.
     final before = units.isEmpty ? double.nan : units.last.left;
-    final isSamePlace = (piece.left - before).abs() < piece.size.abs() * 0.001;
+    final isSamePlace = _isSamePlace(piece, before);
+    if (waiting.isNotEmpty && !_isSamePlace(piece, waiting.last.left)) {
+      _addToLast(units, waiting);
+    }
     units.add((
-      text: StringBuffer(piece.text),
+      // From left to right, the last mark comes first.
+      text: piece.text + _join(waiting.reversed),
       left: isSamePlace ? before : piece.left,
       index: units.length,
     ));
+    waiting.clear();
   }
+  if (waiting.isNotEmpty) _addToLast(units, waiting);
   units.sort((a, b) {
     final byPlace = a.left.compareTo(b.left);
     return byPlace != 0 ? byPlace : a.index.compareTo(b.index);
   });
-  return <String>[for (final unit in units) '${unit.text}'];
+  return <String>[for (final unit in units) unit.text];
+}
+
+bool _isSamePlace(TextPiece piece, double left) =>
+    (piece.left - left).abs() < piece.size.abs() * 0.001;
+
+String _join(Iterable<TextPiece> pieces) =>
+    <String>[for (final piece in pieces) piece.text].join();
+
+/// Marks with no letter at their place go with the one drawn before them, or
+/// stand alone at the start.
+void _addToLast(
+  List<({String text, double left, int index})> units,
+  List<TextPiece> marks,
+) {
+  if (units.isEmpty) {
+    units.add((text: _join(marks.reversed), left: marks.first.left, index: 0));
+  } else {
+    final last = units.removeLast();
+    units.add((
+      text: last.text + _join(marks),
+      left: last.left,
+      index: last.index,
+    ));
+  }
+  marks.clear();
 }
 
 /// Whether [stated] has the characters of [drawn], in any order. A file cannot

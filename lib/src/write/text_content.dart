@@ -4,9 +4,9 @@ import '../font/font_subsetter.dart';
 import '../objects/pdf_number_text.dart';
 import '../objects/pdf_object.dart';
 import '../objects/pdf_serializer.dart';
-import '../shaping/arabic_joining.dart';
 import '../shaping/shaped_line.dart';
 import 'embedded_font.dart';
+import 'typed_letters.dart';
 
 /// Writes shaped lines as the drawing commands of a page.
 final class TextContent {
@@ -57,6 +57,8 @@ final class TextContent {
       left += run.width;
     }
     _endRun();
+    // The rise outlives the text object: the next line must not inherit it.
+    if (_rise != 0) _line.writeln('0 Ts');
     _line.writeln('ET');
 
     // Some mixed lines look the same for two different texts. Those also say
@@ -76,69 +78,81 @@ final class TextContent {
     _drawn.clear();
   }
 
+  /// Draws a letter, or a ligature of letters, and the marks on them.
+  ///
+  /// Readers turn a right-to-left line around code by code, and take a pen
+  /// that moves back or up for a new word or line. So each letter of a
+  /// ligature gets its own code and its own share of the width, and the place
+  /// of a mark is put into the small font: the pen stays where it is.
   void _addCluster(GlyphCluster cluster) {
-    if (cluster.readsAsTyped) {
-      _addGlyphs(cluster.glyphs);
+    final letters = typedLettersOf(cluster, isRightToLeft: _isRightToLeft);
+    if (letters == null) {
+      _addStated(cluster);
       return;
     }
-    // The glyphs do not come in the order of the letters, so the text is
-    // stated for all of them together.
-    _endRun();
+    // From left to right on the page.
+    for (final (i, letter)
+        in (_isRightToLeft ? letters.reversed : letters).indexed) {
+      _addLetter(letter, isFirst: i == 0);
+    }
+  }
+
+  /// The marks of a right-to-left letter come before it, so that they follow
+  /// it once the line is turned around.
+  void _addLetter(TypedLetter letter, {required bool isFirst}) {
+    final (:base, :codePoints, :x, :advance, :marks) = letter;
+    _drawn.add(
+      String.fromCharCodes(<int>[
+        ...(_isRightToLeft ? codePoints.map(mirrorOf) : codePoints),
+        for (final (_, text) in marks) ...text,
+      ]),
+    );
+    void addMarks(int pen) {
+      for (final (mark, text) in _isRightToLeft ? marks.reversed : marks) {
+        _show(
+          (glyph: mark.glyph, advance: 0, dx: mark.x - pen, dy: mark.y),
+          text,
+          pen,
+          0,
+        );
+      }
+    }
+
+    if (base == null) {
+      addMarks(x);
+      return;
+    }
+    if (_isRightToLeft) addMarks(x);
+    _show(
+      (
+        glyph: isFirst ? base.glyph : blankGlyph,
+        advance: advance,
+        dx: 0,
+        dy: 0,
+      ),
+      codePoints,
+      x,
+      base.y,
+    );
+    if (!_isRightToLeft) addMarks(x + advance);
+  }
+
+  /// Draws glyphs that cannot be told apart by letter, and states their text
+  /// for all of them together.
+  void _addStated(GlyphCluster cluster) {
     final text = String.fromCharCodes(cluster.codePoints);
+    _drawn.add(text);
+    _endRun();
     _line.writeln(
       '/Span <</ActualText <${hexOf(PdfString.text(text).bytes)}>>> BDC',
     );
-    final count = _drawn.length;
-    _addGlyphs(cluster.glyphs);
-    _drawn
-      ..length = count
-      ..add(text);
+    for (final PlacedGlyph(:glyph, :codePoints, :x, :y, :advance)
+        in cluster.glyphs) {
+      _show((glyph: glyph, advance: advance, dx: 0, dy: 0), codePoints, x, y);
+    }
     _endRun();
     _line.writeln('EMC');
   }
-
-  /// Draws a letter, or a ligature of letters, and the marks on it.
-  ///
-  /// Many readers turn a right-to-left line around code by code, which would
-  /// mix up the letters inside one code. So each letter of a ligature gets
-  /// its own code and its own share of the width: the one at the left end
-  /// draws the ligature and the others draw nothing.
-  void _addGlyphs(List<PlacedGlyph> glyphs) {
-    final first = glyphs.first;
-    if (first.isMark) {
-      glyphs.forEach(_addMark);
-      return;
-    }
-    final letters = _lettersOf(first.codePoints);
-    final share = _font.font.advanceOf(first.glyph) ~/ letters.length;
-    for (var i = 0; i < letters.length; i++) {
-      final letter = _isRightToLeft ? letters.length - 1 - i : i;
-      _show(
-        (glyph: i == 0 ? first.glyph : blankGlyph, advance: share),
-        letters[letter],
-        first.x + i * share,
-        first.y,
-      );
-      // The marks follow the last letter, which they were typed after.
-      if (letter == letters.length - 1) glyphs.skip(1).forEach(_addMark);
-    }
-  }
-
-  /// Splits [codePoints] into letters, each with the marks after it.
-  static List<List<int>> _lettersOf(List<int> codePoints) {
-    final letters = <List<int>>[];
-    for (final code in codePoints) {
-      if (letters.isNotEmpty && isArabicMark(code)) {
-        letters.last.add(code);
-      } else {
-        letters.add(<int>[code]);
-      }
-    }
-    return letters;
-  }
-
-  void _addMark(PlacedGlyph mark) =>
-      _show((glyph: mark.glyph, advance: 0), mark.codePoints, mark.x, mark.y);
 
   void _show(SubsetGlyph glyph, List<int> codePoints, int x, int y) {
     final unit = 1000 / _font.font.unitsPerEm;
@@ -159,11 +173,6 @@ final class TextContent {
     final stated = _isRightToLeft
         ? codePoints.map(mirrorOf).toList()
         : codePoints;
-    if (_drawn.isNotEmpty && stated.every(isArabicMark)) {
-      _drawn.last += String.fromCharCodes(stated);
-    } else {
-      _drawn.add(String.fromCharCodes(stated));
-    }
     final code = _font.codeFor(glyph, stated);
     _run.add('<${hexOf(<int>[code >> 8, code & 0xFF])}>');
     _pen += double.parse(pdfNumberText(_font.widthOf(glyph)));

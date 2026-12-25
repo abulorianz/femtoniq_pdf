@@ -6,6 +6,7 @@ Not published. The first proof:
 - Lines mix the Arabic and Latin scripts, numbers and punctuation, by the
   Unicode Bidirectional Algorithm. The first letter gives the direction of a
   line, or `PdfTextDirection` fixes it.
+- Words with vowel signs can be searched and copied in other readers too.
 - `language` picks the rules a font has for one language, such as Turkish.
 - Only the used letters of the font go into the file.
 - `PdfFontException` and `PdfTextException`, with fixed codes, for a font or
