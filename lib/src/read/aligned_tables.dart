@@ -18,30 +18,75 @@ List<TableDraft> alignedTablesOf(
   List<TextPiece> pieces,
   List<DrawnLine> drawn,
 ) {
-  final lines = _linesOf(<TextPiece>[
-    for (final piece in pieces)
-      if (piece.angle == 0 && piece.text.trim().isNotEmpty) piece,
-  ], 0.45);
+  final upright = pieces.where((piece) => piece.angle == 0).toList();
+  final spaces = <TextPiece>[
+    for (final piece in upright)
+      if (piece.text.trim().isEmpty) piece,
+  ];
+  final letters = <TextPiece>[
+    for (final piece in upright)
+      if (piece.text.trim().isNotEmpty) piece,
+  ];
+  var lines = _linesOf(letters, 0.45);
+  // A program that types the spaces between words leaves a gap without one only
+  // between texts that have nothing to do with each other.
+  if (spaces.length * 20 > letters.length) {
+    lines = <_Line>[for (final line in lines) _cutWithoutSpace(line, spaces)];
+  }
   return _tablesIn(lines, drawn, 0);
 }
+
+/// Cuts [line] where there is a gap with none of [spaces] in it.
+_Line _cutWithoutSpace(_Line line, List<TextPiece> spaces) {
+  final middles = <double>[
+    for (final space in spaces)
+      if ((space.baseline - line.baseline).abs() < line.size * 0.3)
+        (space.left + space.right) / 2,
+  ];
+  final blocks = <_Block>[];
+  for (final block in line.blocks) {
+    final byPlace = block.pieces.toList()
+      ..sort((a, b) => _leftOf(a).compareTo(_leftOf(b)));
+    var part = <TextPiece>[];
+    var right = double.negativeInfinity;
+    void end() {
+      if (part.isEmpty) return;
+      // In the order they were drawn, which says how they were typed.
+      final own = Set<TextPiece>.identity()..addAll(part);
+      blocks.add(_blockOf(block.pieces.where(own.contains).toList()));
+      part = <TextPiece>[];
+    }
+
+    for (final piece in byPlace) {
+      final left = _leftOf(piece);
+      if (left - right > line.size * 0.15 &&
+          !middles.any((middle) => middle > right && middle < left)) {
+        end();
+      }
+      part.add(piece);
+      right = max(right, _rightOf(piece));
+    }
+    end();
+  }
+  return (baseline: line.baseline, size: line.size, blocks: blocks);
+}
+
+double _leftOf(TextPiece piece) => min(piece.left, piece.right);
+double _rightOf(TextPiece piece) => max(piece.left, piece.right);
+
+_Block _blockOf(List<TextPiece> pieces) => (
+  left: pieces.map(_leftOf).reduce(min),
+  right: pieces.map(_rightOf).reduce(max),
+  pieces: pieces,
+);
 
 List<_Line> _linesOf(List<TextPiece> pieces, double gap) => <_Line>[
   for (final line in blockLinesOf(pieces, gap: gap))
     (
       baseline: line.first.first.baseline,
       size: line.first.first.size,
-      blocks: <_Block>[
-        for (final block in line)
-          (
-            left: block
-                .map((piece) => min(piece.left, piece.right))
-                .reduce(min),
-            right: block
-                .map((piece) => max(piece.left, piece.right))
-                .reduce(max),
-            pieces: block,
-          ),
-      ]..sort((a, b) => a.left.compareTo(b.left)),
+      blocks: <_Block>[for (final block in line) _blockOf(block)]
+        ..sort((a, b) => a.left.compareTo(b.left)),
     ),
 ];
 

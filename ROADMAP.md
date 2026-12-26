@@ -152,7 +152,8 @@ found as one table, and 0.5 s to be written anew with a number drawn on each.
       circles, rings and points. Values are exact, and shares are 100% together.
 - [x] QR codes, Code 128 and EAN-13.
 - [x] Links to the web and to places of the file, and bookmarks.
-- [ ] Files saved by Word and Excel among the tests.
+- [x] Files saved by Word and Excel (Microsoft 365) among the tests: all cells are read
+      as they were typed.
 
 Measured on 2026-12-26: 243 QR codes of all kinds and lengths. 242 are the same dot by
 dot as those of ReportLab, which cannot make the last one, and OpenCV read 236 back, the

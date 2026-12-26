@@ -487,7 +487,8 @@ shows all of it.
   text is read line by line, each with its angle.
 - Tables: text over several lines in a table without lines is told apart from a new
   row by its distance, and a row with little in it is marked `mayBelongAbove`. A table
-  that is only a picture is not read.
+  that is only a picture is not read. When a table without lines goes on over pages, a
+  row that stands alone on one of them is only in the text of the page.
 - Changing: forms cannot be filled in or kept as forms, and a new file has no lock.
 - `125 IQD` and `IQD 125` look the same inside an Arabic line. They are told apart
   by what was drawn first. Some programs, such as Chrome, draw from left to right,

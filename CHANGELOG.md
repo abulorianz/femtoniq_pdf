@@ -17,6 +17,8 @@ other ones. The old ones still work in this version, with a warning:
   could not read is a `PdfCodeException`.
 - `PdfLink` to the web, a telephone number or a `PdfPlace` of the file, and
   `PdfBookmark` for the list of contents beside the pages.
+- Tables without lines, as Excel writes them: a name that nearly touches the number
+  beside it is a cell of its own. Until now the two could be one.
 - A header or footer without a colour of its own is black. Until now it could take the
   colour of the last text on the page.
 

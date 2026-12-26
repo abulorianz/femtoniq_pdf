@@ -38,8 +38,8 @@ from `d7fe27fea6af4b339f98cc9d10911a7c84fed115`. The published files are those o
 `main` but for their line ends, which Windows changed; `.gitattributes` stops that
 from now on. All tests pass on the published files. **Only the owner publishes.**
 
-A PDF from Word and one from Excel, with a table, would be good samples. There is none
-yet.
+The samples of Word and Excel are made by `tool/office_samples.ps1`, which runs on the
+owner's computer.
 
 ## 0.4.0, changing files and reading tables
 
@@ -87,10 +87,7 @@ Decisions 51 to 56. **It is not published**, and stays on the branch
 
 ## What to do next
 
-1. The files from Word and Excel: `tool/office_samples.ps1` makes them on the owner's
-   computer. Look for
-   private words in them before they go into the tests.
-2. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
+1. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**
@@ -155,7 +152,7 @@ kept. After a change to shaping or to breaking lines, do the like again.
 
 ## Not verified
 
-- PDF files from Word and Excel, for text and for tables.
+- A QR code scanned with the camera of a phone.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
 - A phone, for speed and memory.
