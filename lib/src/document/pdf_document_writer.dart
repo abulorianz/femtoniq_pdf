@@ -210,8 +210,10 @@ final class PdfDocumentWriter {
     throw const PdfTextException(PdfTextError.lineTooHigh);
   }
 
-  DrawnPage _newPage() =>
-      DrawnPage(_format.height, PageContent(_fonts, _images, _opacities));
+  DrawnPage _newPage({bool isEnds = false}) => DrawnPage(
+    _format.height,
+    PageContent(_fonts, _images, _opacities, isAfterOthers: isEnds),
+  );
 
   /// Writes the header and footer of each page, now that their number is
   /// known.
@@ -219,7 +221,7 @@ final class PdfDocumentWriter {
     for (final (i, (:content, :links)) in _waiting.indexed) {
       final number = PdfPageNumber(i + 1, _pages.length);
       final PdfPageFormat(:margins, :height) = _format;
-      final page = _newPage();
+      final page = _newPage(isEnds: true);
       _ends.headerOf(number)?.paint(page, margins.left, margins.top);
       final footer = _ends.footerOf(number);
       footer?.paint(

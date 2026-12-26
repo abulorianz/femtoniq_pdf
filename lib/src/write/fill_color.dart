@@ -3,8 +3,11 @@ import '../objects/pdf_number_text.dart';
 /// The colour that a page fills shapes and letters with, so that it is written
 /// only where it changes.
 final class FillColor {
-  /// Pages start with black.
-  var _rgb = 0;
+  /// Pages start with black. A part that comes after another one of the same
+  /// page finds the colour that this left: it is not [isKnown].
+  FillColor({bool isKnown = true}) : _rgb = isKnown ? 0 : null;
+
+  int? _rgb;
 
   /// The command that changes the colour to [rgb], nothing if it is that.
   String changeTo(int rgb) {

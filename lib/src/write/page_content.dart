@@ -11,7 +11,14 @@ import 'text_content.dart';
 /// Writes the drawing commands of a page. Places are in points from its left
 /// and bottom edges.
 final class PageContent {
-  PageContent(FontSet fonts, this._images, this._opacities) {
+  /// One that [isAfterOthers] goes on where another content of the same page
+  /// ends.
+  PageContent(
+    FontSet fonts,
+    this._images,
+    this._opacities, {
+    bool isAfterOthers = false,
+  }) : _color = FillColor(isKnown: !isAfterOthers) {
     _text = TextContent(fonts, out: _out, color: _color);
   }
 
@@ -23,7 +30,7 @@ final class PageContent {
   final FillColor _groundColor = FillColor();
 
   final StringBuffer _out = StringBuffer();
-  final FillColor _color = FillColor();
+  final FillColor _color;
   late final TextContent _text;
 
   @override
