@@ -1,8 +1,7 @@
 import 'dart:math';
 
 import '../bidi/bidi_class.dart';
-import '../bidi/drawn_line.dart';
-import '../shaping/arabic_joining.dart';
+import 'line_units.dart';
 import 'matrix.dart';
 import 'pdf_page_text.dart';
 import 'reading_order.dart';
@@ -103,18 +102,18 @@ List<TextBlock> _blocksOf(List<(int, TextPiece)> line) {
 }
 
 PdfTextLine _read(List<TextPiece> pieces) {
-  final units = _unitsOf(pieces);
+  final units = unitsOf(pieces);
   final stated = pieces.first.line;
   final isStated =
       stated != null &&
       pieces.every((piece) => identical(piece.line, stated)) &&
       _isSameText(stated.text, units.map((unit) => unit.text).join());
-  final spaced = isStated ? units : _withSpaces(units);
+  final spaced = isStated ? units : withSpaces(units);
   final text = isStated
       ? stated.text
-      : typedTextOf(<String>[for (final unit in spaced) unit.text]);
+      : typedOrder(spaced).map((piece) => piece.text).join();
   final first = pieces.first;
-  final box = _boxOf(pieces.map(_placeOf), first.angle);
+  final box = _boxOf(pieces.map(placeOfPiece), first.angle);
   final start = pieces.map((piece) => piece.left).reduce(min);
   return PdfTextLine(
     text: text,
@@ -129,25 +128,6 @@ PdfTextLine _read(List<TextPiece> pieces) {
   );
 }
 
-/// Where something is while its line goes to the right.
-typedef _Place = ({double left, double right, double top, double bottom});
-
-_Place _placeOf(TextPiece piece) => (
-  left: min(piece.left, piece.right),
-  right: max(piece.left, piece.right),
-  top: piece.baseline + piece.top * piece.size,
-  bottom: piece.baseline + piece.bottom * piece.size,
-);
-
-_Place _around(Iterable<_Place> places) => places.reduce(
-  (a, b) => (
-    left: min(a.left, b.left),
-    right: max(a.right, b.right),
-    top: max(a.top, b.top),
-    bottom: min(a.bottom, b.bottom),
-  ),
-);
-
 Point<double> _back(double along, double up, int angle) {
   if (angle == 0) return Point<double>(along, up);
   final (cosine, sine) = turnOf(angle);
@@ -155,8 +135,8 @@ Point<double> _back(double along, double up, int angle) {
 }
 
 /// The box around [places] on the page itself.
-_Place _boxOf(Iterable<_Place> places, int angle) {
-  final all = _around(places);
+LinePlace _boxOf(Iterable<LinePlace> places, int angle) {
+  final all = around(places);
   if (angle == 0) return all;
   final corners = <Point<double>>[
     _back(all.left, all.top, angle),
@@ -172,149 +152,11 @@ _Place _boxOf(Iterable<_Place> places, int angle) {
   );
 }
 
-/// A letter with its marks, or letters that are drawn together.
-typedef _Unit = ({String text, _Place place, double size, double after});
-
-/// The units of [pieces] from left to right.
-List<_Unit> _unitsOf(List<TextPiece> pieces) {
-  final units =
-      <
-        ({
-          String text,
-          double left,
-          int index,
-          _Place place,
-          double size,
-          double after,
-        })
-      >[];
-  // Marks that wait for the letter they are drawn in front of.
-  final waiting = <TextPiece>[];
-  // Marks with no letter at their place go with the one drawn before them, or
-  // stand alone at the start.
-  void addToLast() {
-    if (units.isEmpty) {
-      units.add((
-        text: _join(waiting.reversed),
-        left: waiting.first.left,
-        index: 0,
-        place: _placeOf(waiting.first),
-        size: waiting.first.size,
-        after: 0,
-      ));
-    } else {
-      final last = units.removeLast();
-      units.add((
-        text: last.text + _join(waiting),
-        left: last.left,
-        index: last.index,
-        place: last.place,
-        size: last.size,
-        after: last.after,
-      ));
-    }
-    waiting.clear();
-  }
-
-  for (final piece in pieces) {
-    if (piece.text.isEmpty) continue;
-    if (piece.text.runes.every(isArabicMark)) {
-      waiting.add(piece);
-      continue;
-    }
-    // Places in a file are rounded. Two pieces at one place, such as a letter
-    // and an invisible joiner, keep the order they were drawn in.
-    final before = units.isEmpty ? double.nan : units.last.left;
-    final isSamePlace = _isSamePlace(piece, before);
-    if (waiting.isNotEmpty && !_isSamePlace(piece, waiting.last.left)) {
-      addToLast();
-    }
-    units.add((
-      // From left to right, the last mark comes first.
-      text: piece.text + _join(waiting.reversed),
-      left: isSamePlace ? before : piece.left,
-      index: units.length,
-      place: _placeOf(piece),
-      size: piece.size,
-      after: piece.spaceAfter,
-    ));
-    waiting.clear();
-  }
-  if (waiting.isNotEmpty) addToLast();
-  units.sort((a, b) {
-    final byPlace = a.left.compareTo(b.left);
-    return byPlace != 0 ? byPlace : a.index.compareTo(b.index);
-  });
-  return <_Unit>[
-    for (final (:text, left: _, index: _, :place, :size, :after) in units)
-      (text: text, place: place, size: size, after: after),
-  ];
-}
-
-bool _isSamePlace(TextPiece piece, double left) =>
-    (piece.left - left).abs() < piece.size * 0.001;
-
-String _join(Iterable<TextPiece> pieces) =>
-    <String>[for (final piece in pieces) piece.text].join();
-
-/// Many programs draw no spaces, and only leave room between the words.
-List<_Unit> _withSpaces(List<_Unit> units) {
-  if (units.length < 2) return units;
-  final gaps = <double>[];
-  var right = units.first.place.right;
-  var after = units.first.after;
-  for (final unit in units.skip(1)) {
-    gaps.add((unit.place.left - right - after) / max(unit.size, 0.01));
-    right = max(right, unit.place.right);
-    after = unit.after;
-  }
-  final least = _leastSpace(units, gaps);
-  final out = <_Unit>[units.first];
-  for (final (i, unit) in units.skip(1).indexed) {
-    final before = out.last;
-    if (gaps[i] > least && !_isBlank(before.text) && !_isBlank(unit.text)) {
-      out.add((
-        text: ' ',
-        place: (
-          left: before.place.right,
-          right: unit.place.left,
-          top: unit.place.top,
-          bottom: unit.place.bottom,
-        ),
-        size: unit.size,
-        after: 0,
-      ));
-    }
-    out.add(unit);
-  }
-  return out;
-}
-
-/// The least gap that is a space, for a size of 1. A title may have its letters
-/// set apart; numbers never count as such, since joining two would make another
-/// one.
-double _leastSpace(List<_Unit> units, List<double> gaps) {
-  const usual = 0.17;
-  if (units.length < 8) return usual;
-  final isApart =
-      units.every(
-        (unit) => unit.text.runes.every(
-          (code) => BidiClass.of(code) == BidiClass.l || code == 0x20,
-        ),
-      ) &&
-      gaps.where((gap) => gap > usual).length > gaps.length * 0.7;
-  if (!isApart) return usual;
-  final sorted = gaps.toList()..sort();
-  return sorted[sorted.length ~/ 2] + usual;
-}
-
-bool _isBlank(String text) => text.trim().isEmpty;
-
 /// The words of a line, in the order of its [text].
-List<PdfTextWord> _wordsOf(List<_Unit> units, String text, int angle) {
+List<PdfTextWord> _wordsOf(List<LineUnit> units, String text, int angle) {
   final words = <PdfTextWord>[];
   final letters = StringBuffer();
-  var places = <_Place>[];
+  var places = <LinePlace>[];
   void end() {
     if (places.isEmpty) return;
     final box = _boxOf(places, angle);
@@ -328,11 +170,10 @@ List<PdfTextWord> _wordsOf(List<_Unit> units, String text, int angle) {
       ),
     );
     letters.clear();
-    places = <_Place>[];
+    places = <LinePlace>[];
   }
 
-  final drawn = <String>[for (final unit in units) unit.text];
-  for (final (:place, text: typed) in typedOrderOf(drawn)) {
+  for (final (:place, text: typed) in typedOrder(units)) {
     final parts = typed.split(RegExp(r'\s+'));
     final unit = units[place].place;
     for (final (i, part) in parts.indexed) {

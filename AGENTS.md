@@ -38,7 +38,7 @@ half-way is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 Each folder of `lib/src` has one job, and may use only those before it:
 
-`errors` · `compression` · `objects` · `unicode` → `font` · `bidi` · `image` →
+`errors` · `compression` · `crypto` · `objects` · `unicode` → `font` · `bidi` · `image` →
 `shaping` → `write` · `read` · `layout` → `document` → `report`
 
 Files are small, one job each.
@@ -69,6 +69,7 @@ dart run tool/pictures.dart
 python3 tool/image_samples.py --check build/pictures.pdf
 python3 tool/harfbuzz_expected.py --check
 python3 tool/font_to_dart.py --check
+python3 tool/pdf_samples.py --check
 python3 tool/unicode_tables.py --download build/ucd
 python3 tool/unicode_tables.py --check build/ucd
 dart run tool/bidi_conformance.dart build/ucd

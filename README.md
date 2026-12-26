@@ -1,14 +1,14 @@
 # femtoniq_pdf
 
-Write PDF files in pure Dart, with correct, searchable Arabic, Kurdish and Latin
-text.
+Write and read PDF files in pure Dart, with correct, searchable Arabic, Kurdish
+and Latin text.
 
 It writes documents of text and tables on as many pages as they take, in any mix
 of the two scripts, with headers, footers, colours, lines and pictures. There is
 no native code, so it runs in Flutter apps, on servers and on the web.
 
-It also has ready-made reports, such as invoices, with exact amounts. It does not
-read PDF files yet: that is on the
+It also has ready-made reports, such as invoices, with exact amounts, and reads
+the text and pictures of files of other programs. What comes next is on the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 The API may change before 1.0.0.
 
@@ -213,6 +213,56 @@ groups in two currencies, and a stock report on a wide page.
 writes the same data to a PDF report and, with
 [`femtoniq_xlsx`](https://pub.dev/packages/femtoniq_xlsx), to an Excel file.
 
+## Read
+
+```dart
+import 'package:femtoniq_pdf/reader.dart';
+
+switch (openPdf(bytes, password: password)) { // The password may be null.
+  case PdfReadSuccess(value: final file):
+    print(file.details.title);
+    for (var i = 0; i < file.pageCount; i++) {
+      if (file.readPage(i) case PdfReadSuccess(value: final page)) {
+        print(page.text.text);
+        for (final line in page.text.lines) {
+          line.left; // In points, from the left and the bottom of the page.
+          line.words; // Each with its place, worked out when you ask for it.
+        }
+      }
+    }
+  case PdfReadFailure(:final error):
+    // A fixed code, such as PdfReadError.passwordNeeded.
+}
+```
+
+Arabic comes out as it was typed, also from files that keep the shapes of the
+letters in place of the letters. Columns of running text come one after the other,
+and the cells of a table row by row.
+
+**Locked files.** Many files, such as bank statements, are locked but open without
+asking, and need no password here either. Others give `passwordNeeded` or
+`wrongPassword`.
+
+**Damaged files** never throw. They are mended as far as they can be, and
+`file.repairs` says what was done. **When it is not empty, something may be missing
+or changed**: say so to the person, and do not trust the amounts without a look at
+the original.
+
+**Letters that cannot be read** are `\uFFFD` in the text. `page.text.unreadable`
+says how many there are, in which font, and why: the font does not say which
+letters it draws, its codes are not known, or it is damaged.
+
+**Scanned pages** have `page.isScanned`, and their picture. The package does not
+recognize letters in pictures yet. If the scanner added its own text, that is read.
+
+**Pictures** are in `page.pictures` with their places. `picture.read()` gives a JPEG
+as it is in the file, and any other as a PNG.
+
+`PdfReadLimits` stops files that were made to fill the memory. A read is
+synchronous; run a long one with `Isolate.run`.
+[`example/read.dart`](https://github.com/abulorianz/femtoniq_pdf/blob/main/example/read.dart)
+shows all of it.
+
 ## What it does not do yet
 
 - Scripts other than Arabic and Latin give a `PdfTextException`, and so do
@@ -223,3 +273,9 @@ writes the same data to a PDF report and, with
 - Firefox copies a vowel sign at the end of a word to the wrong side of the
   space after it. Text without vowel signs comes out right.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.
+- Reading: no fax (CCITT, JBIG2) or JPEG 2000 pictures, and no old codes for
+  Chinese, Japanese and Korean without a table in the file. A turned or curved
+  text is read line by line, each with its angle.
+- `125 IQD` and `IQD 125` look the same inside an Arabic line. They are told apart
+  by what was drawn first. Some programs, such as Chrome, draw from left to right,
+  and then the currency comes first. The words themselves are always right.

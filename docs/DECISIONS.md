@@ -56,6 +56,18 @@ Stage 1:
 | 35 | Which colours has a report when the app names none? | Green: `PdfTableLook.greenLedger`, with room between groups and totals. Each colour and each room can be changed. A table on its own stays blue (decision 25) |
 | 36 | Is each version published as soon as it is done? | No. 0.2.0 is on `main` and waits, and is published together with what comes next |
 
+0.3.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 37 | What about a file that is a little damaged? | It is mended, and says so. The documentation says plainly that data may be lost or changed |
+| 38 | And a locked file? | One that opens without asking is opened, and any other with its password |
+| 39 | And a font that does not say its letters? | They are looked up by their standard names. The rest is U+FFFD, with how many there are and why |
+| 40 | And a scanned page? | It is marked, and gives its picture. Later versions read the letters in it |
+| 41 | How is text given? | By lines. The words and their places are worked out only when they are asked for |
+| 42 | How are pictures given? | JPEG as it is, and all others as PNG |
+| 43 | Which files of other programs are the tests? | Files with made-up texts, written here and kept in the repository |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.
