@@ -20,8 +20,7 @@ and `lib/src/report/`, the rows at the end of a page are placed by
 `lib/src/document/table_pages.dart`, and the examples are in `example/reports`
 and `example/excel`. The version, the CHANGELOG and the README are set.
 
-**It is not published.** The owner wants fewer releases (decision 36), so it goes
-out with 0.3.0.
+It was not published on its own, and is part of 0.3.0 (decision 36).
 
 ## 0.3.0, reading
 
@@ -34,9 +33,10 @@ Decisions 37 to 43. The entry point is `lib/reader.dart`, and the code is in
   each code is, and `text_lines.dart` puts the letters into lines.
 - `pdf_file.dart` is what an app uses.
 
-The version, the CHANGELOG and the README are set. **Only the owner publishes.**
-Look at pub.dev first: if 0.3.0 is there, compare the published files with `main`,
-and see that the tag `v0.3.0` and the release on GitHub are made.
+**0.3.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)** since 2026-12-26,
+from `d7fe27fea6af4b339f98cc9d10911a7c84fed115`. The published files are those of
+`main` but for their line ends, which Windows changed; `.gitattributes` stops that
+from now on. All tests pass on the published files. **Only the owner publishes.**
 
 A PDF from Word and one from Excel would be good samples. There is none yet.
 

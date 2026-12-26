@@ -1,0 +1,6 @@
+# The same line ends on every computer, so that what is published from Windows is
+# byte for byte what is here.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.ttf binary
