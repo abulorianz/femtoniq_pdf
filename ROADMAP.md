@@ -57,6 +57,12 @@ Limits that stay, for now:
 - pdf.js puts the parts of an Arabic line in several fonts in the order they
   stand from left to right. Each word is found, unless its letters are in two
   fonts.
+- Samsung Notes misses much in Arabic lines, whoever wrote the file (2026-12-26). On a
+  page that Word wrote it marked 10 of the 25 places of the digit 5: `4,500` in a row
+  with a Latin name, and not `5,500` in a row with an Arabic one, though both are written
+  alike. One line was then written in six ways. Ours was the only one where it found the
+  digit, and one with each letter on its own the only one where it found an Arabic word;
+  none had both. So nothing is changed (decision 57). Microsoft Edge finds both in ours.
 - Not tried in Adobe Reader.
 
 ## 0.1.0 — writing
@@ -102,7 +108,23 @@ with `dart compile exe`, on a cloud server with two cores:
 
 The files before and now are the same, byte for byte. So are the shapes of
 56,337 random lines and 1,000 files of random text in five fonts. Not measured:
-a phone and a browser.
+a browser, and the memory on a phone.
+
+On a phone, a Samsung SM-A576B with Android 17, in a small app of our own built for
+release with 0.5.0 and Flutter 3.50.4 (2026-12-26). The first time has the fonts read
+anew, and the next is the shorter of two:
+
+| Task | First | Next | Pages | File |
+| --- | --- | --- | --- | --- |
+| An invoice with a logo and a QR code | 27 ms | 17 ms | 1 | 21,626 bytes |
+| A report of 1,000 rows | 214 ms | 198 ms | 33 | 95,120 bytes |
+| A report of 10,000 rows | 2,051 ms | 2,048 ms | 323 | 852,067 bytes |
+| Three charts | 8 ms | 8 ms | 1 | 13,294 bytes |
+| Two files joined, with stamps | 22 ms | 21 ms | 4 | 94,209 bytes |
+| The tables of a file of Word, read | 95 ms | 76 ms | 3 | |
+
+The files are the same, byte for byte, as those made on a server, and so are the cells
+that were read.
 
 ## 0.2.0 — reports
 
@@ -162,6 +184,7 @@ ReportLab, and OpenCV read the EAN-13 from the page.
 
 ## 1.0.0
 
+- [x] 0.5.0 measured on a phone, in a small app of our own (2026-12-26).
 - [ ] 0.5.0 tried in a real app, on a phone (decision 51).
 - [x] Names gone through once (decision 55): three have new ones.
 - [ ] The old names taken out.
