@@ -1,5 +1,6 @@
 import 'dart:math' show max, min;
 
+import '../font/pdf_font.dart';
 import '../image/pdf_image.dart';
 import '../shaping/shaped_line.dart';
 import '../write/drawn_shape.dart';

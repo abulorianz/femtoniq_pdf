@@ -52,7 +52,10 @@ final class PdfReportColumn {
   /// When it is `null`, numbers and amounts stand at the right in every
   /// direction, so that their ones are below each other.
   final PdfTextAlign? align;
+}
 
+/// What the table of a report asks of its columns. It is not exported.
+extension ReportCells on PdfReportColumn {
   PdfTextAlign alignIn(PdfTextDirection direction) =>
       align ??
       (direction == PdfTextDirection.rightToLeft

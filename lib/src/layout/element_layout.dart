@@ -1,6 +1,7 @@
 import 'dart:math' show max, min;
 
 import '../errors/pdf_text_exception.dart';
+import '../font/pdf_font.dart';
 import '../shaping/line_shaper.dart';
 import 'laid_box.dart';
 import 'line_breaker.dart';

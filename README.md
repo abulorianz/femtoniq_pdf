@@ -20,8 +20,9 @@ can mix them.
 
 There is no native code, so it runs in Flutter apps, on servers and on the web. What
 comes next is on the
-[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md). The API may
-change before 1.0.0.
+[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md). The API is
+stable: what an app uses works in every 1.x version. An error, a kind of loss or another
+enum may get new values, so give a `switch` over one a case for the rest.
 
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).

@@ -1,6 +1,7 @@
 import '../bidi/bidi_class.dart';
 import '../bidi/drawn_line.dart';
 import '../font/font_subsetter.dart';
+import '../font/pdf_font.dart';
 import '../objects/pdf_number_text.dart';
 import '../objects/pdf_object.dart';
 import '../objects/pdf_serializer.dart';

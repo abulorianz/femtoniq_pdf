@@ -15,25 +15,6 @@ final class PdfFileDetails {
     this.changed,
   });
 
-  factory PdfFileDetails.of(PdfFileReader file) {
-    final information = file.resolve(file.trailer['Info']);
-    if (information is! PdfDictionary) return const PdfFileDetails();
-    String? text(String key) => switch (file.resolve(information[key])) {
-      PdfString(:final bytes) => decodePdfText(bytes),
-      _ => null,
-    };
-    return PdfFileDetails(
-      title: text('Title'),
-      author: text('Author'),
-      subject: text('Subject'),
-      keywords: text('Keywords'),
-      creator: text('Creator'),
-      producer: text('Producer'),
-      created: _dateOf(text('CreationDate')),
-      changed: _dateOf(text('ModDate')),
-    );
-  }
-
   final String? title;
   final String? author;
   final String? subject;
@@ -75,6 +56,22 @@ final class PdfFileDetails {
   }
 }
 
-/// The old name of [PdfFileDetails].
-@Deprecated('Use PdfFileDetails. This goes away in 1.0.0.')
-typedef PdfDetails = PdfFileDetails;
+/// What [file] says of itself. For the package only.
+PdfFileDetails detailsOf(PdfFileReader file) {
+  final information = file.resolve(file.trailer['Info']);
+  if (information is! PdfDictionary) return const PdfFileDetails();
+  String? text(String key) => switch (file.resolve(information[key])) {
+    PdfString(:final bytes) => decodePdfText(bytes),
+    _ => null,
+  };
+  return PdfFileDetails(
+    title: text('Title'),
+    author: text('Author'),
+    subject: text('Subject'),
+    keywords: text('Keywords'),
+    creator: text('Creator'),
+    producer: text('Producer'),
+    created: PdfFileDetails._dateOf(text('CreationDate')),
+    changed: PdfFileDetails._dateOf(text('ModDate')),
+  );
+}

@@ -7,7 +7,7 @@ import 'stored_image.dart';
 
 /// A PNG or JPEG picture. It is in the file once, however often it is shown.
 final class PdfImage {
-  PdfImage._(this.stored);
+  PdfImage._(this._stored);
 
   /// Reads a `.png` or `.jpg` file. A PNG keeps its transparency.
   ///
@@ -24,12 +24,17 @@ final class PdfImage {
     );
   }
 
-  /// For the package itself.
-  final StoredImage stored;
+  final StoredImage _stored;
 
   /// Dots across, the way up it is shown.
-  int get width => stored.isTurned ? stored.height : stored.width;
+  int get width => _stored.isTurned ? _stored.height : _stored.width;
 
   /// Dots down, the way up it is shown.
-  int get height => stored.isTurned ? stored.width : stored.height;
+  int get height => _stored.isTurned ? _stored.width : _stored.height;
+}
+
+/// The inside of a picture, for the parts of this package that build on it. It
+/// is not exported.
+extension ImageInside on PdfImage {
+  StoredImage get stored => _stored;
 }

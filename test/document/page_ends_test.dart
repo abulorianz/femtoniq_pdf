@@ -1,4 +1,5 @@
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
+import 'package:femtoniq_pdf/src/font/pdf_font.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';

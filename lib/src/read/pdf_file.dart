@@ -40,11 +40,7 @@ PdfReadResult<PdfFile> openPdf(
   final allowed = limits ?? PdfReadLimits();
   return _guarded(() {
     final reader = PdfFileReader(bytes, allowed, password: password);
-    return PdfFile._(
-      reader,
-      pagesOf(reader, allowed),
-      PdfFileDetails.of(reader),
-    );
+    return PdfFile._(reader, pagesOf(reader, allowed), detailsOf(reader));
   });
 }
 
@@ -98,14 +94,8 @@ final class PdfFile {
         for (final placed in content.pictures) _pictureOf(placed),
       ];
       final hasVisibleText = content.hasVisibleText;
-      return PdfPage(
-        findTables: () => tablesOf(
-          content.pieces,
-          content.lines,
-          page: index,
-          isRecognized: !hasVisibleText,
-        ),
-        text: PdfPageText(
+      return PdfPage._(
+        PdfPageText(
           width: width,
           height: height,
           lines: linesOf(content.pieces),
@@ -118,10 +108,16 @@ final class PdfFile {
               ),
           ],
         ),
-        pictures: pictures,
-        isScanned:
-            !hasVisibleText &&
+        pictures,
+        !hasVisibleText &&
             _covered(pictures, width, height) > width * height * 0.7,
+        const <PdfFoundTable>[],
+        () => tablesOf(
+          content.pieces,
+          content.lines,
+          page: index,
+          isRecognized: !hasVisibleText,
+        ),
       );
     });
   }
@@ -192,15 +188,25 @@ final class PdfTablesResult {
 
 /// A page of a file.
 final class PdfPage {
+  /// Such as one that is made up for the tests of an app.
   PdfPage({
-    required this.text,
-    required this.pictures,
-    required this.isScanned,
-    List<PlacedTable> Function()? findTables,
-  }) : _findTables = findTables;
+    required PdfPageText text,
+    required List<PdfPagePicture> pictures,
+    required bool isScanned,
+    List<PdfFoundTable> tables = const <PdfFoundTable>[],
+  }) : this._(text, pictures, isScanned, tables, null);
+
+  PdfPage._(
+    this.text,
+    this.pictures,
+    this.isScanned,
+    this._given,
+    this._findTables,
+  );
 
   final PdfPageText text;
 
+  final List<PdfFoundTable> _given;
   final List<PlacedTable> Function()? _findTables;
   late final List<PlacedTable> _placed =
       _findTables?.call() ?? const <PlacedTable>[];
@@ -211,6 +217,7 @@ final class PdfPage {
   ///
   /// **A cell that is not certain says so**: see [PdfFoundCell.confidence].
   late final List<PdfFoundTable> tables = <PdfFoundTable>[
+    ..._given,
     for (final placed in _placed) placed.table,
   ];
 

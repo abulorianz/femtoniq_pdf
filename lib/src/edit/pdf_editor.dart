@@ -91,10 +91,6 @@ final class PdfEditor {
   void rotate(int index, [int quarters = 1]) =>
       _pages[_checked(index)].quarters += quarters;
 
-  /// The old name of [rotate].
-  @Deprecated('Use rotate. This goes away in 1.0.0.')
-  void turn(int index, [int quarters = 1]) => rotate(index, quarters);
-
   /// Draws [stamp] on the pages with these indexes, or on all that are there
   /// now. It stays with its page when that is moved or turned, and stands
   /// upright on the page as it is seen in the end.
