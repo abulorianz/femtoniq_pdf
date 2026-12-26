@@ -60,24 +60,30 @@ try {
   $book = $excel.Workbooks.Add()
   $s = $book.Worksheets.Item(1)
   $s.DisplayRightToLeft = $true
-  for ($c = 1; $c -le 4; $c++) { $s.Cells.Item(1, $c).Value2 = $head[$c - 1] }
+  # All cells at once: PowerShell remembers the type of the first value it gives to
+  # Excel, and then takes no other.
+  $cells = New-Object 'object[,]' 61, 4
+  for ($c = 0; $c -lt 4; $c++) { $cells[0, $c] = $head[$c] }
   for ($r = 1; $r -le 60; $r++) {
-    $s.Cells.Item($r + 1, 1).Value2 = $r
-    $s.Cells.Item($r + 1, 2).Value2 = $items[$r % 5]
-    $s.Cells.Item($r + 1, 3).Value2 = $r * 2
-    $s.Cells.Item($r + 1, 4).Value2 = $r * 12500
+    $cells[$r, 0] = $r
+    $cells[$r, 1] = $items[$r % 5]
+    $cells[$r, 2] = $r * 2
+    $cells[$r, 3] = $r * 12500
   }
+  $s.Range('A1:D61').Value2 = $cells
   $s.Range('D2:D61').NumberFormat = '#,##0'
   $s.Range('A1:D61').Borders.LineStyle = 1
   $null = $s.Columns.AutoFit()
   try { $s.PageSetup.PrintTitleRows = '$1:$1' } catch { Write-Host 'Excel: no printer, headings are not repeated' }
   $n = $book.Worksheets.Add([Type]::Missing, $s)
   $n.DisplayRightToLeft = $true
+  $cells = New-Object 'object[,]' 12, 3
   for ($r = 1; $r -le 12; $r++) {
-    $n.Cells.Item($r, 1).Value2 = $items[$r % 5]
-    $n.Cells.Item($r, 2).Value2 = $r
-    $n.Cells.Item($r, 3).Value2 = $r * 1250
+    $cells[($r - 1), 0] = $items[$r % 5]
+    $cells[($r - 1), 1] = $r
+    $cells[($r - 1), 2] = $r * 1250
   }
+  $n.Range('A1:C12').Value2 = $cells
   $null = $n.Columns.AutoFit()
   $book.ExportAsFixedFormat(0, (Join-Path $dir 'excel_table.pdf'), 0, $false)
   $book.Close($false)
