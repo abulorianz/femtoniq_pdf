@@ -6,10 +6,19 @@
 - `PdfAmount` and `PdfCurrency`: exact amounts, written with commas and the
   decimals of their currency. A wrong one is a `PdfAmountException`.
 - A total for each currency, and other lines such as a discount.
+- `PdfReportGroup`: rows below a name, with subtotals.
+- A total or subtotal that is not the sum of its rows is a `PdfTotalException`
+  with both numbers. `checksTotals: false` turns the check off.
+- `PdfPageTotals`: the sum of each page, or a sum carried forward to the next.
+- `PdfReportStyle`: fonts, colours, the padding of cells, and the room above
+  groups and totals. Each can be changed. A report is green by default, with the
+  new `PdfTableLook.greenLedger`.
 - `PdfReportWords` for Arabic and English, and for other languages of the app.
   They also turn the page to the right or left.
 - `PdfTable.styled`: rows with a ground and a style of their own, cells over
-  several columns, and rows at the foot of the table.
+  several columns, and rows at the foot of the table. `staysWithNext` keeps two
+  rows on one page, `spaceAbove` keeps them apart, and `PdfTablePageRows` adds rows where a page ends.
+- `PdfText.isWhole` keeps a text such as `1,250 IQD` on one line.
 
 ## 0.1.0
 

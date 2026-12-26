@@ -5,11 +5,14 @@ import '../layout/pdf_element.dart';
 import '../layout/pdf_page_format.dart';
 import '../layout/pdf_text_style.dart';
 import 'kept_order.dart';
+import 'page_totals.dart';
 import 'pdf_report_column.dart';
+import 'pdf_report_group.dart';
 import 'pdf_report_header.dart';
 import 'pdf_report_style.dart';
 import 'pdf_report_total.dart';
 import 'pdf_report_words.dart';
+import 'report_table.dart';
 
 /// A report with a header, a table, totals and notes, such as an invoice or an
 /// account statement.
@@ -28,15 +31,18 @@ import 'pdf_report_words.dart';
 /// ).write(sink);
 /// ```
 final class PdfReport {
-  /// [rows] is gone through once and not kept, so the rows may come one by one,
-  /// from a `sync*` function for example.
+  /// [rows] and [groups] are gone through once and not kept, so they may come
+  /// one by one, from a `sync*` function for example.
   const PdfReport({
     required this.header,
     required this.columns,
-    required this.rows,
     required this.style,
     required this.words,
+    this.rows = const <PdfReportRow>[],
+    this.groups = const <PdfReportGroup>[],
     this.totals = const <PdfReportTotal>[],
+    this.checksTotals = true,
+    this.pageTotals = PdfPageTotals.none,
     this.notes = const <String>[],
     this.beforeTable = const <PdfElement>[],
     this.afterTable = const <PdfElement>[],
@@ -44,8 +50,18 @@ final class PdfReport {
 
   final PdfReportHeader header;
   final List<PdfReportColumn> columns;
+
+  /// Rows of no group. They come before the [groups].
   final Iterable<PdfReportRow> rows;
+  final Iterable<PdfReportGroup> groups;
+
+  /// Below all rows, one for each currency, and other lines.
   final List<PdfReportTotal> totals;
+
+  /// Whether a total or subtotal that is not the sum of its rows throws a
+  /// `PdfTotalException`.
+  final bool checksTotals;
+  final PdfPageTotals pageTotals;
 
   /// A paragraph each, below all else.
   final List<String> notes;
@@ -63,8 +79,9 @@ final class PdfReport {
   /// Each page has a [footer] with the name of the company and the number of the
   /// page. Give another one to change it.
   ///
-  /// Throws a `PdfAmountException` for a wrong amount, and a `PdfTextException`
-  /// for a text that cannot be drawn right. Pages may be written by then, so
+  /// Throws a `PdfAmountException` for a wrong amount, a `PdfTotalException` for
+  /// a wrong total, and a `PdfTextException` for a text that cannot be drawn
+  /// right. Pages may be written by then, so
   /// the app deletes what the [sink] got.
   void write(
     Sink<List<int>> sink, {
@@ -87,8 +104,8 @@ final class PdfReport {
   /// Adds the report to a document of the app, below what is there. The
   /// document should have the direction of the [words].
   void addTo(PdfDocumentWriter pdf) {
-    // Wrong totals are found before the first page is written.
-    final table = _table();
+    // Totals that are no amounts are found before the first page is written.
+    final table = ReportTable(this).make();
     pdf
       ..add(header.toElement(style, words))
       ..add(const PdfSpace(12));
@@ -100,40 +117,6 @@ final class PdfReport {
         ..add(const PdfSpace(12))
         ..add(_notes());
     }
-  }
-
-  PdfTable _table() => PdfTable.styled(
-    columns: <PdfTableColumn>[
-      for (final column in columns)
-        PdfTableColumn(
-          width: column.width,
-          align: column.alignIn(words.direction),
-          style: style.text,
-        ),
-    ],
-    header: <PdfElement>[
-      for (final column in columns) PdfText(keptOrder(column.title)),
-    ],
-    headerStyle: style.strong,
-    rows: rows.map(_rowOf),
-    foot: <PdfTableRow>[
-      for (final total in totals) total.toRow(columns, style, words),
-    ],
-    look: style.look,
-  );
-
-  PdfTableRow _rowOf(PdfReportRow row) {
-    if (row.cells.length != columns.length) {
-      throw ArgumentError.value(
-        row.cells.length,
-        'cells',
-        'must have one text for each of the ${columns.length} columns',
-      );
-    }
-    return PdfTableRow(<PdfElement>[
-      for (final (i, column) in columns.indexed)
-        PdfText(column.cellText(row.cells[i], row.currency)),
-    ]);
   }
 
   PdfElement _notes() => PdfColumn(<PdfElement>[

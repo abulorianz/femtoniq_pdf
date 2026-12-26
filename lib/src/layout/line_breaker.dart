@@ -11,7 +11,12 @@ final class PartTooWide implements Exception {
 
 /// Cuts a paragraph into lines that are no wider than [_width].
 final class LineBreaker {
-  LineBreaker(this._shaper, this._paragraph, this._width);
+  LineBreaker(
+    this._shaper,
+    this._paragraph,
+    this._width, {
+    this.mayBreak = true,
+  });
 
   /// Widths are sums of many small numbers. This much is no overflow.
   static const double _tolerance = 0.001;
@@ -20,10 +25,14 @@ final class LineBreaker {
   final Paragraph _paragraph;
   final double _width;
 
+  /// Whether the paragraph may take more than one line.
+  final bool mayBreak;
+
   /// Throws a [PartTooWide] when a letter or a number alone does not fit.
   List<ShapedLine> breakLines() {
     final whole = _shaper.shape(_paragraph);
     if (_fits(whole)) return <ShapedLine>[whole];
+    if (!mayBreak) throw PartTooWide(whole.width);
     final words = _wordsOf(_paragraph);
     if (words.isEmpty) return <ShapedLine>[whole];
 

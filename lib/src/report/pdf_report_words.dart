@@ -8,6 +8,10 @@ final class PdfReportWords {
     required this.from,
     required this.to,
     required this.total,
+    required this.subtotal,
+    required this.pageTotal,
+    required this.carriedForward,
+    required this.broughtForward,
     required this.notes,
     required this.page,
     this.language,
@@ -18,6 +22,10 @@ final class PdfReportWords {
     from: 'من',
     to: 'إلى',
     total: 'المجموع',
+    subtotal: 'مجموع القسم',
+    pageTotal: 'مجموع الصفحة',
+    carriedForward: 'المنقول إلى الصفحة التالية',
+    broughtForward: 'المنقول من الصفحة السابقة',
     notes: 'ملاحظات',
     page: _arabicPage,
   );
@@ -27,6 +35,10 @@ final class PdfReportWords {
     from: 'From',
     to: 'to',
     total: 'Total',
+    subtotal: 'Subtotal',
+    pageTotal: 'Page total',
+    carriedForward: 'Carried forward',
+    broughtForward: 'Brought forward',
     notes: 'Notes',
     page: _englishPage,
   );
@@ -39,6 +51,18 @@ final class PdfReportWords {
   /// Between the first day and the last.
   final String to;
   final String total;
+
+  /// Below the rows of a group.
+  final String subtotal;
+
+  /// At the end of a page, for the rows on it.
+  final String pageTotal;
+
+  /// At the end of a page, for all rows up to there.
+  final String carriedForward;
+
+  /// The same sum again at the top of the next page.
+  final String broughtForward;
   final String notes;
 
   /// Such as "Page 1 of 3".
@@ -54,6 +78,10 @@ final class PdfReportWords {
     String? from,
     String? to,
     String? total,
+    String? subtotal,
+    String? pageTotal,
+    String? carriedForward,
+    String? broughtForward,
     String? notes,
     String Function(int number, int count)? page,
     String? language,
@@ -62,6 +90,10 @@ final class PdfReportWords {
     from: from ?? this.from,
     to: to ?? this.to,
     total: total ?? this.total,
+    subtotal: subtotal ?? this.subtotal,
+    pageTotal: pageTotal ?? this.pageTotal,
+    carriedForward: carriedForward ?? this.carriedForward,
+    broughtForward: broughtForward ?? this.broughtForward,
     notes: notes ?? this.notes,
     page: page ?? this.page,
     language: language ?? this.language,

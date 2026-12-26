@@ -20,6 +20,15 @@ final class PdfTableLook {
     columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
   );
 
+  /// The [ledger] in green, as a report has it when the app names none.
+  static const PdfTableLook greenLedger = PdfTableLook(
+    headerFill: PdfColor(0xBFE0BF),
+    stripeFill: PdfColor(0xF1F8F1),
+    headerLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    rowLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
+  );
+
   /// Text alone.
   static const PdfTableLook plain = PdfTableLook();
 

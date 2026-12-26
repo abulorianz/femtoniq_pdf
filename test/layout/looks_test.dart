@@ -169,6 +169,14 @@ void main() {
       look: look,
     );
 
+    test('is the same in green', () {
+      const green = PdfTableLook.greenLedger;
+      expect(green.headerFill, const PdfColor(0xBFE0BF));
+      expect(green.stripeFill, const PdfColor(0xF1F8F1));
+      expect(green.rowLine, same(PdfTableLook.ledger.rowLine));
+      expect(green.columnLine, same(PdfTableLook.ledger.columnLine));
+    });
+
     test('has the lines of a grid on blue by default', () {
       const columns = <PdfTableColumn>[PdfTableColumn()];
       for (final table in <PdfTable>[

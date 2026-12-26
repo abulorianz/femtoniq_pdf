@@ -53,6 +53,7 @@ Stage 1:
 | 32 | Where do fixed words come from? | Arabic and English are built in, the app gives others, and each word can be changed |
 | 33 | Where is the example that writes the same data to Excel? | In a folder of its own, with `femtoniq_xlsx` in its own `pubspec.yaml` |
 | 34 | Does `publish_to: none` stay in the repository? | No. pub.dev cannot verify the repository with it. The owner still publishes |
+| 35 | Which colours has a report when the app names none? | Green: `PdfTableLook.greenLedger`, with room between groups and totals. Each colour and each room can be changed. A table on its own stays blue (decision 25) |
 
 ## Inspiration, approved
 

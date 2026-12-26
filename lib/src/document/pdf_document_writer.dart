@@ -18,6 +18,7 @@ import '../write/language_tag.dart';
 import '../write/page_content.dart';
 import '../write/pdf_file_writer.dart';
 import 'page_ends.dart';
+import 'table_pages.dart';
 
 /// Writes a PDF file element by element, each below the one before it, on as
 /// many pages as it takes.
@@ -95,6 +96,11 @@ final class PdfDocumentWriter {
   /// [PdfTable], the rows before the one at fault stay.
   void add(PdfElement element) {
     _checkOpen();
+    if (element case PdfTable(:final pageRows?)) {
+      final table = _layout.tableOf(element, _format.contentWidth);
+      TablePages(_Flow(this), table, pageRows).add();
+      return;
+    }
     for (final box in _layout.layParts(element, _format.contentWidth)) {
       if (box is LaidTable && box.startsPage) addPageBreak();
       for (final (i, part) in _divide(box).indexed) {
@@ -263,6 +269,28 @@ final class PdfDocumentWriter {
   }
 
   static const double _tolerance = 0.001;
+}
+
+/// The pages of a document, for the parts that end pages themselves.
+final class _Flow implements PageFlow {
+  _Flow(this._pdf);
+
+  final PdfDocumentWriter _pdf;
+
+  @override
+  double get room => _pdf._roomOn(_pdf._pages.length + 1) - _pdf._used;
+
+  @override
+  double get nextRoom => _pdf._roomOn(_pdf._pages.length + 2);
+
+  @override
+  bool get isAtTop => _pdf._page == null;
+
+  @override
+  void paint(LaidBox box) => _pdf._paint(box);
+
+  @override
+  void endPage() => _pdf._endPage();
 }
 
 /// Collects the bytes of a file in memory.

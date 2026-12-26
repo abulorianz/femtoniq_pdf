@@ -14,7 +14,8 @@ final class PdfReportColumn {
     this.width = const PdfWidth.share(1),
     this.align = PdfTextAlign.start,
   }) : cells = PdfReportCells.texts,
-       currency = null;
+       currency = null,
+       isSummed = false;
 
   /// A column of numbers that are no amounts, such as quantities. The app gives
   /// `1250.5`, and the report writes `1,250.5`.
@@ -23,7 +24,8 @@ final class PdfReportColumn {
     this.width = const PdfWidth.fit(),
     this.align,
   }) : cells = PdfReportCells.numbers,
-       currency = null;
+       currency = null,
+       isSummed = false;
 
   /// A column of amounts. The app gives them as `1250000`, and the report writes
   /// `1,250,000`, with the decimals of the [currency].
@@ -32,6 +34,7 @@ final class PdfReportColumn {
   const PdfReportColumn.amount(
     this.title, {
     this.currency,
+    this.isSummed = true,
     this.width = const PdfWidth.fit(),
     this.align,
   }) : cells = PdfReportCells.amounts;
@@ -39,6 +42,11 @@ final class PdfReportColumn {
   final String title;
   final PdfReportCells cells;
   final PdfCurrency? currency;
+
+  /// Whether the sum of the column means anything. It does not for the price of
+  /// a piece or the balance after each row: these are not checked and have no
+  /// totals of the page.
+  final bool isSummed;
   final PdfWidth width;
 
   /// When it is `null`, numbers and amounts stand at the right in every
@@ -56,10 +64,15 @@ final class PdfReportColumn {
     if (cells == PdfReportCells.texts) return keptOrder(given);
     if (given.isEmpty) return given;
     if (cells == PdfReportCells.numbers) return numberText(given);
+    final amount = amountOf(given, rowCurrency);
     // The sign tells rows of several currencies apart.
-    if (rowCurrency != null) return PdfAmount(given, rowCurrency).withSign;
-    final own = currency;
-    if (own != null) return PdfAmount(given, own).text;
+    return rowCurrency == null ? amount.text : amount.withSign;
+  }
+
+  /// The amount that is [given] in a cell of an amount column.
+  PdfAmount amountOf(String given, PdfCurrency? rowCurrency) {
+    final used = rowCurrency ?? currency;
+    if (used != null) return PdfAmount(given, used);
     throw ArgumentError.value(
       title,
       'currency',

@@ -19,12 +19,17 @@ sealed class PdfElement {
 /// until it fits, down to seven tenths of its size, and then it is a
 /// `PdfTextException`.
 final class PdfText extends PdfElement {
-  PdfText(String text, {this.style, this.align})
+  PdfText(String text, {this.style, this.align, this.isWhole = false})
     : spans = <PdfTextSpan>[PdfTextSpan(text)];
 
   /// A text in several styles. The spans follow each other in the order they
   /// are typed.
-  const PdfText.spans(this.spans, {this.style, this.align});
+  const PdfText.spans(
+    this.spans, {
+    this.style,
+    this.align,
+    this.isWhole = false,
+  });
 
   final List<PdfTextSpan> spans;
 
@@ -35,6 +40,10 @@ final class PdfText extends PdfElement {
   /// When it is `null`, that of the table column the text is in, or
   /// [PdfTextAlign.start].
   final PdfTextAlign? align;
+
+  /// Whether lines break at `\n` alone, and all of a line is treated as one
+  /// number is: such as `1,250 IQD`, whose currency belongs on the same line.
+  final bool isWhole;
 }
 
 /// Elements one below the other.

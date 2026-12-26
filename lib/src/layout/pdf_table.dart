@@ -39,6 +39,7 @@ final class PdfTable extends PdfElement {
     required this.columns,
     required Iterable<PdfTableRow> rows,
     this.foot = const <PdfTableRow>[],
+    this.pageRows,
     this.header,
     this.headerStyle,
     this.look = PdfTableLook.ledger,
@@ -69,6 +70,10 @@ final class PdfTable extends PdfElement {
   final List<PdfTableColumn> columns;
   final Iterable<PdfTableRow> styledRows;
   final List<PdfTableRow> foot;
+
+  /// Rows where a page ends in the middle of the table, such as the sum of the
+  /// page. A table inside another element has none.
+  final PdfTablePageRows? pageRows;
   final List<PdfElement>? header;
 
   /// What is in the cells of each row, without the [foot].
@@ -92,7 +97,14 @@ final class PdfTable extends PdfElement {
 final class PdfTableRow {
   /// Without [spans], each cell has a column of its own. With them, there is one
   /// for each cell, and they add up to the number of columns.
-  const PdfTableRow(this.cells, {this.spans, this.style, this.fill});
+  const PdfTableRow(
+    this.cells, {
+    this.spans,
+    this.style,
+    this.fill,
+    this.staysWithNext = false,
+    this.spaceAbove = 0,
+  });
 
   final List<PdfElement> cells;
 
@@ -103,8 +115,29 @@ final class PdfTableRow {
   /// column.
   final PdfTextStyle? style;
 
-  /// The ground of the row, in place of that of the look of the table.
+  /// The ground of the row, in place of that of the look of the table. The
+  /// coloured rows of the look are counted anew after it.
   final PdfColor? fill;
+
+  /// Whether no page ends between this row and the next, as below the name of a
+  /// group.
+  final bool staysWithNext;
+
+  /// Empty room between the row above and this one, in points, where the table
+  /// is not drawn. There is none at the top of a page or below the header.
+  final double spaceAbove;
+}
+
+/// The rows that a [PdfTable] adds where a page ends in the middle of it. They
+/// are asked for in order, often several times for a page. Rows are counted from
+/// 0, without the header and the foot.
+abstract interface class PdfTablePageRows {
+  /// Below the rows from [first] to [last], all that start on the page. If none
+  /// does, [last] is before [first]. On the last page they stand above the foot.
+  List<PdfTableRow> atEnd(int first, int last, {required bool isLastPage});
+
+  /// Above the row [first], below the header of a new page.
+  List<PdfTableRow> atStart(int first);
 }
 
 /// A column of a [PdfTable].

@@ -106,6 +106,87 @@ void main() {
     });
   });
 
+  group('room above a row', () {
+    PdfTable tableOf(int before) => PdfTable.styled(
+      columns: const <PdfTableColumn>[PdfTableColumn()],
+      header: <PdfElement>[PdfText('head')],
+      rows: <PdfTableRow>[
+        for (var i = 0; i < before; i++)
+          PdfTableRow(<PdfElement>[PdfText('r$i')]),
+        PdfTableRow(<PdfElement>[PdfText('apart')], spaceAbove: 12),
+      ],
+    );
+
+    test('is there in the middle of a page, and not below a header', () {
+      // Each row is a line and the padding of its cell high.
+      final rowHeight = lineHeight + 6;
+      final tops = <bool>{};
+      for (var before = 0; before < 20; before++) {
+        final lines = pagesOf(<PdfElement>[
+          tableOf(before),
+        ], height: 200).last.lines;
+        final at = lines.indexWhere((line) => line.text == 'apart');
+        final isTop = lines[at - 1].text == 'head';
+        tops.add(isTop);
+        expect(
+          lines[at - 1].baseline - lines[at].baseline,
+          closeTo(isTop ? rowHeight : rowHeight + 12, 0.02),
+          reason: '$before rows before',
+        );
+      }
+      expect(tops, <bool>{true, false});
+    });
+
+    test('must not be negative', () {
+      expect(
+        () => pagesOf(<PdfElement>[
+          PdfTable.styled(
+            columns: const <PdfTableColumn>[PdfTableColumn()],
+            rows: <PdfTableRow>[
+              PdfTableRow(<PdfElement>[PdfText('a')], spaceAbove: -1),
+            ],
+          ),
+        ]),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  test('a whole text widens its column, and never breaks at a space', () {
+    final pages = pagesOf(<PdfElement>[
+      PdfTable(
+        columns: const <PdfTableColumn>[
+          PdfTableColumn(),
+          PdfTableColumn(width: PdfWidth.fit()),
+        ],
+        rows: <List<PdfElement>>[
+          for (var i = 0; i < 120; i++)
+            <PdfElement>[
+              PdfText('n$i'),
+              PdfText(i < 110 ? '1 IQD' : '1,000,000 IQD', isWhole: true),
+            ],
+        ],
+      ),
+    ]);
+    final texts = textsIn(pages).expand((page) => page);
+    expect(texts.where((text) => text == '1,000,000 IQD'), hasLength(10));
+  });
+
+  test('a whole text that cannot fit is an error', () {
+    expect(
+      () => pagesOf(<PdfElement>[
+        PdfText('one two three four', isWhole: true),
+      ], width: 40),
+      throwsA(
+        isA<PdfTextException>().having(
+          (e) => e.error,
+          'error',
+          PdfTextError.numberTooWide,
+        ),
+      ),
+    );
+  });
+
   group('on many pages', () {
     test('no row is lost or repeated, and each page has the header', () {
       final random = Random(3);

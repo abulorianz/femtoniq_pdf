@@ -123,6 +123,9 @@ void main() {
       totals: const <PdfReportTotal>[
         PdfReportTotal(<String>['1'], PdfCurrency.iqd),
       ],
+      rows: const <PdfReportRow>[
+        PdfReportRow(<String>['x', '1']),
+      ],
       words: PdfReportWords.arabic.copyWith(total: 'الإجمالي'),
     );
     final text = textOf(report);
