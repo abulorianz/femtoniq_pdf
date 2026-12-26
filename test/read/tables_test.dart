@@ -76,6 +76,39 @@ void main() {
       expect((sales.rowSpan, sales.columnSpan), (1, 2));
     });
 
+    test('of Word is one over two pages, with a merged cell at its end', () {
+      final [table, plain] = tablesIn(pdfSample('word_table'));
+      const items = <String>[
+        'شاشة 27 بوصة',
+        'لوحة مفاتيح عربية',
+        'کۆمپیوتەری دەستی',
+        'كيبل طويل يستخدم للأجهزة الجديدة مع ضمان سنة كاملة من الوكيل',
+        'HP LaserJet 1020',
+      ];
+      expect(
+        <List<String>>[
+          for (final row in table.texts)
+            <String>[for (final text in row) text.replaceAll('\n', ' ')],
+        ],
+        <List<String>>[
+          <String>['ت', 'المادة', 'الكمية', 'المبلغ'],
+          for (var i = 1; i <= 40; i++)
+            <String>['$i', items[i % 5], '${i * 2}', '$i,500'],
+          <String>['المجموع', '', '', '840,000'],
+        ],
+      );
+      expect(table.rows.last.cells.first.columnSpan, 3);
+      expect(table.rows.map((row) => row.page).toSet(), <int>{0, 1});
+      expect(
+        cellsOf(table).map((cell) => cell.confidence).toSet(),
+        <PdfCellConfidence>{PdfCellConfidence.certain},
+      );
+      // The second one has no lines. Its first row stands alone at the end of
+      // the page before, and is only in the text there.
+      expect(plain.columnCount, 3);
+      expect(plain.rows, hasLength(4));
+    });
+
     test('of this package is read back', () {
       final bytes = PdfBytes();
       PdfDocumentWriter(
