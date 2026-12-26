@@ -29,7 +29,10 @@ final class PdfReportTotal {
   /// Whether it is a total of the rows, on a ground of its own. The report
   /// checks these.
   final bool isMain;
+}
 
+/// What the table of a report asks of its totals. It is not exported.
+extension ReportTotalCells on PdfReportTotal {
   /// The [amounts] by the number of their column in [columns].
   Map<int, PdfAmount> amountsIn(List<PdfReportColumn> columns) {
     final places = <int>[

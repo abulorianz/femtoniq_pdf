@@ -1,3 +1,22 @@
+## 1.0.0
+
+The API is stable. What an app uses from here on works in every 1.x version.
+
+- The three names that 0.5.0 replaced are gone:
+
+  | Gone | Use |
+  | --- | --- |
+  | `PdfEditor.turn` | `PdfEditor.rotate` |
+  | `PdfDetails` | `PdfFileDetails` |
+  | `PdfLine` | `PdfLineStyle` |
+
+  `PdfDetails` was missing in 0.5.0 already, by mistake.
+- What was only for the package itself can no longer be seen: the tables and glyphs of
+  a `PdfFont`, `PdfImage.stored`, `PdfFileDetails.of`, `PdfQrCorrection.mark`, and
+  `alignIn`, `amountOf`, `cellText` and `amountsIn` of reports.
+- A `PdfPage` that an app makes up for its tests takes `tables` in place of `findTables`.
+- The files that are written are the same as those of 0.5.0.
+
 ## 0.5.0
 
 Charts, codes and links. What worked in 0.4.1 works as before, but three names are now

@@ -89,10 +89,14 @@ pass on them.
 
 ## What to do next
 
-1. The trial on a phone. A small app was measured on 2026-12-26 (the numbers are in the
-   ROADMAP). It is not in this repository. Next is one of the owner's own apps, Mowalled:
-   the receipt of a subscription with a QR code, in its repository and by its rules.
-2. Then 1.0.0: the three old names out, and a stable API.
+1. Merge and publish 1.0.0, if it is not on pub.dev yet.
+2. One of the owner's own apps, Mowalled: the receipt of a subscription with a QR code,
+   in its repository and by its rules (decision 58). The small app that was measured on
+   a phone is not in this repository.
+
+From 1.0.0 on, nothing that an app can see is taken away or renamed before 2.0.0. What
+the package needs of its own public classes is in extensions beside them, such as
+`FontInside`, which the entry points do not export.
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**

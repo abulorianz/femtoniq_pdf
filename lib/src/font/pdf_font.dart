@@ -42,39 +42,14 @@ final class PdfFont {
   late final FontData _metrics = requiredTable('hmtx');
   late final CharacterMap _characters = CharacterMap(requiredTable('cmap'));
 
-  late final int unitsPerEm = requiredTable('head').u16(18);
-  late final int glyphCount = requiredTable('maxp').u16(4);
-  late final int ascent = requiredTable('hhea').i16(4);
-  late final int descent = requiredTable('hhea').i16(6);
-  late final int advanceCount = requiredTable('hhea').u16(34);
+  late final int _unitsPerEm = requiredTable('head').u16(18);
+  late final int _glyphCount = requiredTable('maxp').u16(4);
+  late final int _ascent = requiredTable('hhea').i16(4);
+  late final int _descent = requiredTable('hhea').i16(6);
+  late final int _advanceCount = requiredTable('hhea').u16(34);
 
   /// The PostScript name, with only the characters a PDF name can hold plainly.
   late final String postScriptName = _readPostScriptName();
-
-  FontData? table(String tag) => _tables[tag];
-
-  FontData requiredTable(String tag) {
-    final found = _tables[tag];
-    if (found == null) {
-      throw PdfFontException(PdfFontError.damaged, 'no "$tag" table');
-    }
-    return found;
-  }
-
-  /// The glyph of [codePoint], or 0 when the font has none.
-  int glyphFor(int codePoint) {
-    final glyph = _characters.glyphFor(codePoint);
-    return glyph < glyphCount ? glyph : 0;
-  }
-
-  int advanceOf(int glyph) {
-    final index = glyph < advanceCount ? glyph : advanceCount - 1;
-    return _metrics.u16(index * 4);
-  }
-
-  int leftBearingOf(int glyph) => glyph < advanceCount
-      ? _metrics.i16(glyph * 4 + 2)
-      : _metrics.i16(advanceCount * 4 + (glyph - advanceCount) * 2);
 
   void _check() {
     if (_tables.containsKey('fvar')) {
@@ -124,4 +99,39 @@ final class PdfFont {
     }
     return 'Font';
   }
+}
+
+/// The inside of a font, for the parts of this package that build on it. It is
+/// not exported.
+extension FontInside on PdfFont {
+  int get unitsPerEm => _unitsPerEm;
+  int get glyphCount => _glyphCount;
+  int get ascent => _ascent;
+  int get descent => _descent;
+  int get advanceCount => _advanceCount;
+
+  FontData? table(String tag) => _tables[tag];
+
+  FontData requiredTable(String tag) {
+    final found = _tables[tag];
+    if (found == null) {
+      throw PdfFontException(PdfFontError.damaged, 'no "$tag" table');
+    }
+    return found;
+  }
+
+  /// The glyph of [codePoint], or 0 when the font has none.
+  int glyphFor(int codePoint) {
+    final glyph = _characters.glyphFor(codePoint);
+    return glyph < _glyphCount ? glyph : 0;
+  }
+
+  int advanceOf(int glyph) {
+    final index = glyph < _advanceCount ? glyph : _advanceCount - 1;
+    return _metrics.u16(index * 4);
+  }
+
+  int leftBearingOf(int glyph) => glyph < _advanceCount
+      ? _metrics.i16(glyph * 4 + 2)
+      : _metrics.i16(_advanceCount * 4 + (glyph - _advanceCount) * 2);
 }

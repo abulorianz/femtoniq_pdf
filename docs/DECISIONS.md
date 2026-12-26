@@ -96,6 +96,8 @@ After 0.5.0:
 | # | Question | Decision |
 | --- | --- | --- |
 | 57 | Samsung Notes misses words in Arabic lines. Is text written in another way for it? | No. It does so with files of Word too, and no way of writing helped with words and numbers both. The README says it |
+| 58 | Does 1.0.0 wait for a real app, as decision 51 says? | No. The numbers of the trial on the phone were good, so 1.0.0 comes first and the app after it (the owner, 2026-12-26) |
+| 59 | What does a stable API hold? | What an app needs. The inside of fonts, pictures and reports was seen by mistake and is hidden. Enums may get new values in 1.x |
 
 ## Inspiration, approved
 

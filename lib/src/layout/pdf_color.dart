@@ -35,7 +35,3 @@ final class PdfBorder {
   final PdfLineStyle? right;
   final PdfLineStyle? bottom;
 }
-
-/// The old name of [PdfLineStyle].
-@Deprecated('Use PdfLineStyle. This goes away in 1.0.0.')
-typedef PdfLine = PdfLineStyle;

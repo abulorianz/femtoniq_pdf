@@ -185,10 +185,12 @@ ReportLab, and OpenCV read the EAN-13 from the page.
 ## 1.0.0
 
 - [x] 0.5.0 measured on a phone, in a small app of our own (2026-12-26).
-- [ ] 0.5.0 tried in a real app, on a phone (decision 51).
 - [x] Names gone through once (decision 55): three have new ones.
-- [ ] The old names taken out.
-- [ ] A stable API.
+- [x] The old names taken out.
+- [x] A stable API: every public name gone through, and what is only for the package
+      itself hidden (decision 59).
+
+After it: a real app, Mowalled, on a phone (decision 58).
 
 ## Later
 

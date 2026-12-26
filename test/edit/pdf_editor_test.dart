@@ -94,14 +94,6 @@ void main() {
       expect(page.resources['Font'], isA<PdfDictionary>());
     });
 
-    test('are turned by the old name too, until 1.0.0', () {
-      final editor = PdfEditor()
-        ..add(openFile(pageOf('')))
-        // ignore: deprecated_member_use_from_same_package
-        ..turn(0);
-      expect(Edited(editor).pages.single.turns, 1);
-    });
-
     test('are asked for by a wrong index', () {
       final file = fileWith(<String>['a']);
       expect(() => PdfEditor().add(file, pages: <int>[1]), throwsRangeError);

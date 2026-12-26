@@ -19,10 +19,15 @@ enum PdfQrCorrection {
   /// About 30%. For a code with a logo over its middle.
   high(2);
 
-  const PdfQrCorrection(this.mark);
+  const PdfQrCorrection(this._mark);
 
+  final int _mark;
+}
+
+/// For the package only.
+extension QrCorrectionMark on PdfQrCorrection {
   /// How a code says which one it has.
-  final int mark;
+  int get mark => _mark;
 }
 
 /// The bytes of a QR code, by ISO 18004: the text, and what mends it.
