@@ -7,6 +7,14 @@
 & {
 $ErrorActionPreference = 'Stop'
 function T($s) { [regex]::Unescape($s) }
+# Gives Excel all cells at once. `$range.Value2 = ...` does not work: PowerShell keeps
+# the type of the first value of a session, and then takes no other.
+function Fill($range, $cells) {
+  $values = [Array]::CreateInstance([object], 1)
+  $values[0] = $cells
+  $set = [Reflection.BindingFlags]::SetProperty
+  $null = [System.__ComObject].InvokeMember('Value2', $set, $null, $range, $values)
+}
 $dir = Join-Path ([Environment]::GetFolderPath('Desktop')) 'pdf-samples'
 $null = New-Item -ItemType Directory -Force $dir
 $head = @((T '\u062a'), (T '\u0627\u0644\u0645\u0627\u062f\u0629'), (T '\u0627\u0644\u0643\u0645\u064a\u0629'), (T '\u0627\u0644\u0645\u0628\u0644\u063a'))
@@ -60,9 +68,7 @@ try {
   $book = $excel.Workbooks.Add()
   $s = $book.Worksheets.Item(1)
   $s.DisplayRightToLeft = $true
-  # All cells at once: PowerShell remembers the type of the first value it gives to
-  # Excel, and then takes no other.
-  $cells = New-Object 'object[,]' 61, 4
+  $cells = [Array]::CreateInstance([object], 61, 4)
   for ($c = 0; $c -lt 4; $c++) { $cells[0, $c] = [string]$head[$c] }
   for ($r = 1; $r -le 60; $r++) {
     $cells[$r, 0] = $r
@@ -70,20 +76,20 @@ try {
     $cells[$r, 2] = $r * 2
     $cells[$r, 3] = $r * 12500
   }
-  $s.Range('A1:D61').Value2 = $cells
+  Fill ($s.Range('A1:D61')) $cells
   $s.Range('D2:D61').NumberFormat = '#,##0'
   $s.Range('A1:D61').Borders.LineStyle = 1
   $null = $s.Columns.AutoFit()
   try { $s.PageSetup.PrintTitleRows = '$1:$1' } catch { Write-Host 'Excel: no printer, headings are not repeated' }
   $n = $book.Worksheets.Add([Type]::Missing, $s)
   $n.DisplayRightToLeft = $true
-  $cells = New-Object 'object[,]' 12, 3
+  $cells = [Array]::CreateInstance([object], 12, 3)
   for ($r = 1; $r -le 12; $r++) {
     $cells[($r - 1), 0] = [string]$items[$r % 5]
     $cells[($r - 1), 1] = $r
     $cells[($r - 1), 2] = $r * 1250
   }
-  $n.Range('A1:C12').Value2 = $cells
+  Fill ($n.Range('A1:C12')) $cells
   $null = $n.Columns.AutoFit()
   $book.ExportAsFixedFormat(0, (Join-Path $dir 'excel_table.pdf'), 0, $false)
   $book.Close($false)
