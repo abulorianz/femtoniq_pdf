@@ -63,10 +63,10 @@ try {
   # All cells at once: PowerShell remembers the type of the first value it gives to
   # Excel, and then takes no other.
   $cells = New-Object 'object[,]' 61, 4
-  for ($c = 0; $c -lt 4; $c++) { $cells[0, $c] = $head[$c] }
+  for ($c = 0; $c -lt 4; $c++) { $cells[0, $c] = [string]$head[$c] }
   for ($r = 1; $r -le 60; $r++) {
     $cells[$r, 0] = $r
-    $cells[$r, 1] = $items[$r % 5]
+    $cells[$r, 1] = [string]$items[$r % 5]
     $cells[$r, 2] = $r * 2
     $cells[$r, 3] = $r * 12500
   }
@@ -79,7 +79,7 @@ try {
   $n.DisplayRightToLeft = $true
   $cells = New-Object 'object[,]' 12, 3
   for ($r = 1; $r -le 12; $r++) {
-    $cells[($r - 1), 0] = $items[$r % 5]
+    $cells[($r - 1), 0] = [string]$items[$r % 5]
     $cells[($r - 1), 1] = $r
     $cells[($r - 1), 2] = $r * 1250
   }
