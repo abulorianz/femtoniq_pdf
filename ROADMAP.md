@@ -115,6 +115,8 @@ a phone and a browser.
 
 ## 0.3.0 — reading
 
+- [x] The structure of files of other programs: packed tables and objects, later
+      changes, and every filter for data.
 - [ ] Files of other programs: page count and size, title and details, text
       in reading order with its places, pictures.
 - [ ] Typed errors for a password, a broken file and a scanned page.

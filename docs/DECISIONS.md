@@ -54,6 +54,7 @@ Stage 1:
 | 33 | Where is the example that writes the same data to Excel? | In a folder of its own, with `femtoniq_xlsx` in its own `pubspec.yaml` |
 | 34 | Does `publish_to: none` stay in the repository? | No. pub.dev cannot verify the repository with it. The owner still publishes |
 | 35 | Which colours has a report when the app names none? | Green: `PdfTableLook.greenLedger`, with room between groups and totals. Each colour and each room can be changed. A table on its own stays blue (decision 25) |
+| 36 | Is each version published as soon as it is done? | No. 0.2.0 is on `main` and waits, and is published together with what comes next |
 
 ## Inspiration, approved
 

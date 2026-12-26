@@ -1,11 +1,12 @@
 import 'dart:convert' show latin1;
 import 'dart:typed_data';
 
-import '../compression/zlib.dart';
 import '../objects/pdf_object.dart';
+import 'object_table.dart';
 import 'pdf_parser.dart';
 import 'pdf_read_limits.dart';
 import 'pdf_read_result.dart';
+import 'stream_filters.dart';
 
 /// Finds the objects of a file through its table of objects. Throws only
 /// [ReadStopped].
@@ -14,10 +15,17 @@ final class PdfFileReader {
     if (_bytes.length > _limits.maxFileBytes) {
       throw const ReadStopped(PdfReadError.tooLarge, 'file size');
     }
-    if (_indexOf('%PDF-', 0, 1024) < 0) {
-      throw const ReadStopped(PdfReadError.notPdf, 'no PDF header');
-    }
-    trailer = _readTable();
+    // Some programs put something of their own before the file.
+    final base = _firstIndexOf('%PDF-', 1024);
+    if (base < 0) throw const ReadStopped(PdfReadError.notPdf, 'no PDF header');
+    _table = ObjectTable(
+      _bytes,
+      start: _startOfTable(),
+      base: base,
+      maxObjects: _limits.maxObjects,
+      streamAt: _streamAt,
+      dataOf: streamData,
+    );
     if (trailer['Encrypt'] != null) {
       throw const ReadStopped(PdfReadError.passwordNeeded, 'encrypted');
     }
@@ -25,11 +33,15 @@ final class PdfFileReader {
 
   final Uint8List _bytes;
   final PdfReadLimits _limits;
-  final Map<int, int> _offsets = <int, int>{};
+
+  /// Not there yet while the table itself is read.
+  ObjectTable? _table;
   final Map<int, PdfObject> _objects = <int, PdfObject>{};
+  final Map<int, _PackedObjects> _packed = <int, _PackedObjects>{};
   final Set<int> _open = <int>{};
-  late final PdfDictionary trailer;
   var _unpacked = 0;
+
+  PdfDictionary get trailer => _table!.trailer;
 
   /// [object] itself, or what it points to.
   PdfObject resolve(PdfObject? object) {
@@ -66,114 +78,142 @@ final class PdfFileReader {
     if (stream is! PdfStream) {
       throw const ReadStopped.damaged('a stream is missing');
     }
-    var filter = resolve(stream.dictionary['Filter']);
-    if (filter is PdfArray && filter.items.length == 1) {
-      filter = resolve(filter.items.single);
+    final PdfStream(:dictionary, :data) = stream;
+    final filters = _oneOrMore(dictionary['Filter'] ?? dictionary['F']);
+    final settings = _oneOrMore(dictionary['DecodeParms'] ?? dictionary['DP']);
+    if (filters.length > _mostFilters) {
+      throw const ReadStopped(PdfReadError.tooLarge, 'filters of a stream');
     }
-    if (stream.dictionary['DecodeParms'] != null) {
-      throw const ReadStopped.unsupported('predictors');
+    var unpacked = data;
+    for (final (i, filter) in filters.indexed) {
+      if (filter is! PdfName) throw const ReadStopped.damaged('stream filter');
+      unpacked = undoFilter(
+        filter.value,
+        unpacked,
+        i < settings.length ? _settingsOf(settings[i]) : plainSettings,
+        limit: _limits.maxUnpackedBytes - _unpacked,
+      );
+      _countUnpacked(unpacked.length);
     }
-    final Uint8List data;
-    switch (filter) {
-      case PdfNull():
-        data = stream.data;
-      case PdfName(value: 'FlateDecode'):
-        try {
-          data = zlibExpand(
-            stream.data,
-            limit: _limits.maxUnpackedBytes - _unpacked,
-          );
-        } on ZlibTooLarge {
-          throw const ReadStopped(PdfReadError.tooLarge, 'unpacked size');
-        } on FormatException catch (error) {
-          throw ReadStopped.damaged(error.message);
-        }
-      default:
-        throw const ReadStopped.unsupported('stream filter');
-    }
-    _unpacked += data.length;
+    if (filters.isEmpty) _countUnpacked(unpacked.length);
+    return unpacked;
+  }
+
+  static const int _mostFilters = 8;
+
+  void _countUnpacked(int count) {
+    _unpacked += count;
     if (_unpacked > _limits.maxUnpackedBytes) {
       throw const ReadStopped(PdfReadError.tooLarge, 'unpacked size');
     }
-    return data;
   }
 
-  PdfDictionary _readTable() {
+  List<PdfObject> _oneOrMore(PdfObject? object) => switch (resolve(object)) {
+    PdfNull() => const <PdfObject>[],
+    PdfArray(:final items) => <PdfObject>[
+      for (final item in items) resolve(item),
+    ],
+    final one => <PdfObject>[one],
+  };
+
+  FilterSettings _settingsOf(PdfObject object) {
+    if (object is PdfNull) return plainSettings;
+    final given = dictionary(object);
+    int whole(String key, int otherwise) => switch (resolve(given[key])) {
+      PdfNull() => otherwise,
+      PdfNumber(:final int value) => value,
+      _ => throw const ReadStopped.damaged('settings of a filter'),
+    };
+    return (
+      predictor: whole('Predictor', 1),
+      columns: whole('Columns', 1),
+      colors: whole('Colors', 1),
+      bits: whole('BitsPerComponent', 8),
+      earlyChange: whole('EarlyChange', 1),
+    );
+  }
+
+  int _startOfTable() {
     final from = _bytes.length < 1024 ? 0 : _bytes.length - 1024;
-    final mark = _indexOf('startxref', from, _bytes.length);
+    final mark = _lastIndexOf('startxref', from);
     if (mark < 0) throw const ReadStopped.damaged('no startxref');
-    final start = PdfParser(_bytes, mark + 9).takeCount();
-    if (start >= _bytes.length) {
-      throw const ReadStopped.damaged('startxref past the end');
-    }
-    final parser = PdfParser(_bytes, start);
-    if (parser.takeWord() != 'xref') {
-      throw const ReadStopped.unsupported('a compressed table of objects');
-    }
-    while (true) {
-      parser.skipSpace();
-      final sectionAt = parser.position;
-      if (parser.takeWord() == 'trailer') break;
-      parser.position = sectionAt;
-      _readSection(parser);
-    }
-    final trailer = parser.object();
-    if (trailer is! PdfDictionary) {
-      throw const ReadStopped.damaged('no trailer');
-    }
-    if (trailer['Prev'] != null || trailer['XRefStm'] != null) {
-      throw const ReadStopped.unsupported('a file with later changes');
-    }
-    return trailer;
-  }
-
-  void _readSection(PdfParser parser) {
-    final first = parser.takeCount();
-    final count = parser.takeCount();
-    if (_offsets.length + count > _limits.maxObjects) {
-      throw const ReadStopped(PdfReadError.tooLarge, 'number of objects');
-    }
-    for (var i = 0; i < count; i++) {
-      final offset = parser.takeCount();
-      parser.takeCount();
-      switch (parser.takeWord()) {
-        case 'n':
-          _offsets[first + i] = offset;
-        case 'f':
-          break;
-        default:
-          throw const ReadStopped.damaged('table of objects');
-      }
-    }
+    return PdfParser(_bytes, mark + 9).takeCount();
   }
 
   PdfObject _load(int number) {
     final known = _objects[number];
     if (known != null) return known;
-    final offset = _offsets[number];
-    if (offset == null) return const PdfNull();
-    if (offset >= _bytes.length) {
-      throw ReadStopped.damaged('object $number is past the end');
-    }
+    final place = _table?[number];
+    if (place == null || place is NoPlace) return const PdfNull();
     if (!_open.add(number)) {
       throw const ReadStopped.damaged('an object inside itself');
     }
+    try {
+      return _objects[number] = switch (place) {
+        PlaceInFile(:final offset) => _objectAt(offset, number),
+        PlaceInStream(:final stream, :final index) => _packedIn(
+          stream,
+        ).object(number, index),
+        NoPlace() => const PdfNull(),
+      };
+    } finally {
+      _open.remove(number);
+    }
+  }
+
+  _PackedObjects _packedIn(int number) {
+    final known = _packed[number];
+    if (known != null) return known;
+    // Streams are never packed in another stream.
+    final place = _table?[number];
+    if (place is! PlaceInFile) {
+      throw const ReadStopped.damaged('a stream of objects is missing');
+    }
+    final stream = resolve(PdfReference(number));
+    if (stream is! PdfStream) {
+      throw const ReadStopped.damaged('a stream of objects is missing');
+    }
+    return _packed[number] = _PackedObjects(
+      streamData(stream),
+      count: _count(stream.dictionary['N']),
+      first: _count(stream.dictionary['First']),
+    );
+  }
+
+  int _count(PdfObject? object) {
+    final value = number(object);
+    if (value >= 0 && value <= _bytes.length * 1032.0) return value.toInt();
+    throw const ReadStopped.damaged('a count');
+  }
+
+  PdfStream _streamAt(int offset) {
+    final object = _objectAt(offset, null);
+    if (object is PdfStream) return object;
+    throw const ReadStopped.damaged('a stream is missing');
+  }
+
+  /// The object at [offset], which must be the one with this [number].
+  PdfObject _objectAt(int offset, int? number) {
+    if (offset >= _bytes.length) {
+      throw const ReadStopped.damaged('an object past the end');
+    }
     final parser = PdfParser(_bytes, offset);
-    if (parser.takeCount() != number) {
+    final found = parser.takeCount();
+    if (number != null && found != number) {
       throw ReadStopped.damaged('object $number is not in its place');
     }
     parser
       ..takeCount()
       ..expectWord('obj');
-    var object = parser.object();
+    final object = parser.object();
     final end = parser.takeWord();
     if (end == 'stream' && object is PdfDictionary) {
-      object = _takeStream(parser, object);
-    } else if (end != 'endobj') {
-      throw ReadStopped.damaged('object $number does not end');
+      return _takeStream(parser, object);
     }
-    _open.remove(number);
-    return _objects[number] = object;
+    if (end != 'endobj') {
+      throw ReadStopped.damaged('object $found does not end');
+    }
+    return object;
   }
 
   PdfStream _takeStream(PdfParser parser, PdfDictionary dictionary) {
@@ -189,16 +229,54 @@ final class PdfFileReader {
     return PdfStream(dictionary, Uint8List.sublistView(_bytes, start, end));
   }
 
-  int _indexOf(String text, int from, int to) {
+  int _firstIndexOf(String text, int to) {
     final wanted = latin1.encode(text);
-    final last = (to < _bytes.length ? to : _bytes.length) - wanted.length;
-    for (var i = last; i >= from; i--) {
-      var j = 0;
-      while (j < wanted.length && _bytes[i + j] == wanted[j]) {
-        j++;
-      }
-      if (j == wanted.length) return i;
+    for (var i = 0; i < to && i + wanted.length <= _bytes.length; i++) {
+      if (_isAt(wanted, i)) return i;
     }
     return -1;
+  }
+
+  int _lastIndexOf(String text, int from) {
+    final wanted = latin1.encode(text);
+    for (var i = _bytes.length - wanted.length; i >= from; i--) {
+      if (_isAt(wanted, i)) return i;
+    }
+    return -1;
+  }
+
+  bool _isAt(Uint8List wanted, int at) {
+    for (var i = 0; i < wanted.length; i++) {
+      if (_bytes[at + i] != wanted[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// Objects packed together in one stream: first the number and the place of
+/// each, then the objects.
+final class _PackedObjects {
+  _PackedObjects(this._data, {required int count, required int first})
+    : _first = first {
+    final parser = PdfParser(_data);
+    for (var i = 0; i < count; i++) {
+      _places.add((number: parser.takeCount(), offset: parser.takeCount()));
+    }
+  }
+
+  final Uint8List _data;
+  final int _first;
+  final List<({int number, int offset})> _places =
+      <({int number, int offset})>[];
+
+  PdfObject object(int number, int index) {
+    if (index >= _places.length || _places[index].number != number) {
+      throw ReadStopped.damaged('object $number is not in its stream');
+    }
+    final at = _first + _places[index].offset;
+    if (at >= _data.length) {
+      throw ReadStopped.damaged('object $number is past its stream');
+    }
+    return PdfParser(_data, at).object();
   }
 }
