@@ -153,7 +153,8 @@ final class ElementLayout {
   };
 
   /// How wide [element] is with no line broken but where the text says so.
-  double naturalWidth(PdfElement element, TextLook look) {
+  double naturalWidth(PdfElement element, [TextLook? given]) {
+    final look = given ?? _plain;
     switch (element) {
       case PdfText():
         return <double>[

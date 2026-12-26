@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import '../objects/pdf_object.dart';
 import 'page_content.dart';
 import 'page_tree.dart';
 import 'pdf_details.dart';
@@ -62,6 +61,9 @@ final class PdfFile {
 
   int get pageCount => _pages.length;
 
+  /// Whether the file is locked, with a password or with an empty one.
+  bool get isLocked => _reader.isLocked;
+
   /// What had to be mended so far, empty for a sound file. Look at it again after
   /// reading the pages: damage may show only there.
   ///
@@ -80,7 +82,7 @@ final class PdfFile {
       final (:width, :height) = node.size;
       final content = PageContent(
         _reader,
-        content: _contentOf(node),
+        content: node.readContent(),
         resources: node.resources,
         start: node.start,
         fonts: _fonts,
@@ -108,25 +110,6 @@ final class PdfFile {
             _covered(pictures, width, height) > width * height * 0.7,
       );
     });
-  }
-
-  /// The commands of a page. Several parts read as one, with room between.
-  Uint8List _contentOf(PageNode node) {
-    final content = _reader.resolve(node.dictionary['Contents']);
-    if (content is PdfNull) return Uint8List(0);
-    if (content is! PdfArray) return _reader.streamData(content);
-    final all = BytesBuilder();
-    for (final part in content.items) {
-      final stream = _reader.resolve(part);
-      if (stream is! PdfStream) {
-        _reader.repairs.add(PdfRepair.missing);
-        continue;
-      }
-      all
-        ..add(_reader.streamData(stream))
-        ..addByte(0x0A);
-    }
-    return all.takeBytes();
   }
 
   PdfPagePicture _pictureOf(PlacedPicture placed) {
@@ -164,6 +147,10 @@ final class PdfFile {
     return across > 0 && up > 0 ? sum + across * up : sum;
   });
 }
+
+/// The inside of a [file], for the parts of this package that build on it.
+({PdfFileReader reader, List<PageNode> pages}) partsOfFile(PdfFile file) =>
+    (reader: file._reader, pages: file._pages);
 
 /// A page of a file.
 final class PdfPage {

@@ -16,9 +16,13 @@ final class PdfBool extends PdfObject {
 }
 
 final class PdfNumber extends PdfObject {
-  const PdfNumber(this.value);
+  const PdfNumber(this.value) : isExact = false;
+
+  /// A number of another file, to be written with all of its digits.
+  const PdfNumber.exact(this.value) : isExact = true;
 
   final num value;
+  final bool isExact;
 }
 
 final class PdfName extends PdfObject {

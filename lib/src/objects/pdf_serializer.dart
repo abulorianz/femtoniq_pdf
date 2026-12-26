@@ -18,8 +18,8 @@ void _write(PdfObject object, BytesBuilder out) {
       text('null');
     case PdfBool(:final value):
       text('$value');
-    case PdfNumber(:final value):
-      text(pdfNumberText(value));
+    case PdfNumber(:final value, :final isExact):
+      text(isExact ? exactNumberText(value) : pdfNumberText(value));
     case PdfName(:final value):
       text(_nameText(value));
     case PdfString(:final bytes):

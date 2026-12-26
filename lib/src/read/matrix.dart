@@ -29,6 +29,19 @@ final class Matrix {
   Point<double> place(double x, double y) =>
       Point<double>(a * x + c * y + e, b * x + d * y + f);
 
+  /// Brings back what this one moved.
+  Matrix get inverse {
+    final scale = a * d - b * c;
+    return Matrix(
+      d / scale,
+      -b / scale,
+      -c / scale,
+      a / scale,
+      (c * f - d * e) / scale,
+      (b * e - a * f) / scale,
+    );
+  }
+
   bool get isFinite =>
       a.isFinite &&
       b.isFinite &&

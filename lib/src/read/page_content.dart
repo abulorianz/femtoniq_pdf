@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../bidi/drawn_line.dart';
 import '../objects/pdf_object.dart';
+import 'inline_picture.dart';
 import 'matrix.dart';
 import 'pdf_file_reader.dart';
 import 'pdf_parser.dart';
@@ -84,7 +85,7 @@ final class PageContent {
       final command = parser.takeWord();
       if (command.isEmpty) throw const ReadStopped.damaged('page content');
       if (command == 'BI') {
-        _takeInlinePicture(parser, resources);
+        _addPicture(takeInlinePicture(parser), resources);
       } else {
         _run(command, operands, resources, depth);
       }
@@ -308,65 +309,6 @@ final class PageContent {
     _text = text;
     _line = line;
   }
-
-  /// A small picture between the commands: `BI /W 8 ... ID data EI`.
-  void _takeInlinePicture(PdfParser parser, PdfDictionary resources) {
-    final entries = <String, PdfObject>{};
-    while (true) {
-      final key = parser.tryObject(references: false);
-      if (key == null) break;
-      if (key is! PdfName) throw const ReadStopped.damaged('inline picture');
-      entries[_longKeys[key.value] ?? key.value] = parser.object(
-        references: false,
-      );
-    }
-    parser.expectWord('ID');
-    final bytes = parser.bytes;
-    final start = min(parser.position + 1, bytes.length);
-    var end = start;
-    bool isEnd(int at) =>
-        bytes[at] == 0x45 &&
-        bytes[at + 1] == 0x49 &&
-        (at == start || bytes[at - 1] <= 0x20) &&
-        (at + 2 == bytes.length || bytes[at + 2] <= 0x20) &&
-        // The data may have these letters by chance. Commands are text.
-        bytes
-            .skip(at + 2)
-            .take(12)
-            .every(
-              (byte) =>
-                  byte >= 0x20 && byte < 0x7F ||
-                  byte == 0x0A ||
-                  byte == 0x0D ||
-                  byte == 0x09,
-            );
-    while (end + 2 <= bytes.length && !isEnd(end)) {
-      end++;
-    }
-    if (end + 2 > bytes.length) {
-      throw const ReadStopped.damaged('inline picture');
-    }
-    parser.position = end + 2;
-    _addPicture(
-      PdfStream(
-        PdfDictionary(entries),
-        Uint8List.sublistView(bytes, start, end),
-      ),
-      resources,
-    );
-  }
-
-  static const Map<String, String> _longKeys = <String, String>{
-    'W': 'Width',
-    'H': 'Height',
-    'BPC': 'BitsPerComponent',
-    'CS': 'ColorSpace',
-    'F': 'Filter',
-    'DP': 'DecodeParms',
-    'D': 'Decode',
-    'IM': 'ImageMask',
-    'I': 'Interpolate',
-  };
 
   void _openMarked(PdfObject given, PdfDictionary resources) {
     final properties = given is PdfName

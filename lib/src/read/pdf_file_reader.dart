@@ -66,6 +66,8 @@ final class PdfFileReader {
   final Set<int> _open = <int>{};
   var _unpacked = 0;
 
+  bool get isLocked => _unlocking != null;
+
   PdfDictionary get trailer => _table!.trailer;
 
   void _checkPages() {
@@ -203,6 +205,18 @@ final class PdfFileReader {
 
   /// Before the next read, whose limits count anew.
   void startRead() => _unpacked = 0;
+
+  /// What [read] gives, or [otherwise] where the file is damaged. The rest of
+  /// the file is still there.
+  T attempt<T>(T Function() read, T otherwise) {
+    try {
+      return read();
+    } on ReadStopped catch (stop) {
+      if (stop.error == PdfReadError.tooLarge) rethrow;
+      repairs.add(PdfRepair.missing);
+      return otherwise;
+    }
+  }
 
   /// The unpacked data of a stream.
   Uint8List streamData(PdfObject? object) {

@@ -1,22 +1,19 @@
-import 'dart:convert' show latin1;
 import 'dart:typed_data';
 
 import '../errors/pdf_text_exception.dart';
-import '../image/pdf_image.dart';
 import '../layout/element_layout.dart';
 import '../layout/laid_box.dart';
-import '../layout/pdf_color.dart';
 import '../layout/pdf_element.dart';
 import '../layout/pdf_page_format.dart';
 import '../layout/pdf_text_style.dart';
 import '../objects/pdf_object.dart';
 import '../shaping/line_shaper.dart';
-import '../shaping/shaped_line.dart';
 import '../write/font_set.dart';
 import '../write/image_set.dart';
 import '../write/language_tag.dart';
 import '../write/page_content.dart';
 import '../write/pdf_file_writer.dart';
+import 'drawn_page.dart';
 import 'page_ends.dart';
 import 'table_pages.dart';
 
@@ -85,7 +82,7 @@ final class PdfDocumentWriter {
   final List<PdfReference> _endContents = <PdfReference>[];
 
   /// The page that is being filled, once something stands on it.
-  _Page? _page;
+  DrawnPage? _page;
   var _used = 0.0;
   var _isClosed = false;
 
@@ -194,7 +191,8 @@ final class PdfDocumentWriter {
     throw const PdfTextException(PdfTextError.lineTooHigh);
   }
 
-  _Page _newPage() => _Page(_format, PageContent(_fonts, _images));
+  DrawnPage _newPage() =>
+      DrawnPage(_format.height, PageContent(_fonts, _images));
 
   /// Writes the header and footer of each page, now that their number is
   /// known.
@@ -305,61 +303,4 @@ final class PdfBytes implements Sink<List<int>> {
 
   /// Gives the bytes, and keeps none.
   Uint8List takeBytes() => _bytes.takeBytes();
-}
-
-/// A page that is being filled.
-final class _Page implements PageCanvas {
-  _Page(this._format, this._content);
-
-  final PdfPageFormat _format;
-  final PageContent _content;
-
-  Uint8List get bytes => latin1.encode(_content.toString());
-
-  @override
-  void drawLine(
-    ShapedLine line, {
-    required double x,
-    required double baseline,
-  }) => _content.addLine(line, x: x, y: _format.height - baseline);
-
-  @override
-  void fillGround(
-    double x,
-    double top,
-    double width,
-    double height,
-    PdfColor color,
-  ) => _content.fillGround(
-    x,
-    _format.height - top - height,
-    width,
-    height,
-    color.rgb,
-  );
-
-  @override
-  void fill(
-    double x,
-    double top,
-    double width,
-    double height,
-    PdfColor color,
-  ) =>
-      _content.fill(x, _format.height - top - height, width, height, color.rgb);
-
-  @override
-  void drawImage(
-    PdfImage image,
-    double x,
-    double top,
-    double width,
-    double height,
-  ) => _content.addImage(
-    image,
-    x: x,
-    y: _format.height - top - height,
-    width: width,
-    height: height,
-  );
 }
