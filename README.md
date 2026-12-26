@@ -125,6 +125,8 @@ U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u206
 
 ## Reports
 
+![A sales report in Arabic and an invoice in English](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/reports.png)
+
 A `PdfReport` puts together a header, a table, totals, notes and page numbers:
 
 ```dart
