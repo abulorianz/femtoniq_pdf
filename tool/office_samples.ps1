@@ -76,7 +76,8 @@ try {
     $cells[$r, 2] = $r * 2
     $cells[$r, 3] = $r * 12500
   }
-  Fill ($s.Range('A1:D61')) $cells
+  $range = $s.Range('A1:D61')
+  Fill $range $cells
   $s.Range('D2:D61').NumberFormat = '#,##0'
   $s.Range('A1:D61').Borders.LineStyle = 1
   $null = $s.Columns.AutoFit()
@@ -89,7 +90,8 @@ try {
     $cells[($r - 1), 1] = $r
     $cells[($r - 1), 2] = $r * 1250
   }
-  Fill ($n.Range('A1:C12')) $cells
+  $range = $n.Range('A1:C12')
+  Fill $range $cells
   $null = $n.Columns.AutoFit()
   $book.ExportAsFixedFormat(0, (Join-Path $dir 'excel_table.pdf'), 0, $false)
   $book.Close($false)
