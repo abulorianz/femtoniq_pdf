@@ -17,7 +17,7 @@ Future<void> main() async {
     _addInvoice,
     direction: PdfTextDirection.rightToLeft,
     footer: (page) => PdfColumn(<PdfElement>[
-      const PdfDivider(line: PdfLine(color: _green)),
+      const PdfDivider(line: PdfLineStyle(color: _green)),
       PdfRow(<PdfElement>[
         PdfText('ABC للتجارة'),
         PdfText(

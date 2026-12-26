@@ -1,13 +1,14 @@
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 import 'package:femtoniq_pdf/src/write/font_set.dart';
 import 'package:femtoniq_pdf/src/write/image_set.dart';
+import 'package:femtoniq_pdf/src/write/opacity_set.dart';
 import 'package:femtoniq_pdf/src/write/page_content.dart';
 import 'package:femtoniq_pdf/src/write/pdf_file_writer.dart';
 import 'package:test/test.dart';
 
 void main() {
   PageContent newContent() =>
-      PageContent(FontSet(), ImageSet(PdfFileWriter(PdfBytes())));
+      PageContent(FontSet(), ImageSet(PdfFileWriter(PdfBytes())), OpacitySet());
 
   test('the grounds of a page are below its lines, whenever they come', () {
     final content = newContent()

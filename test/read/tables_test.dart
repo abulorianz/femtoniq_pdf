@@ -39,6 +39,15 @@ void main() {
     (10, 10, 10, 50), (100, 10, 100, 50), (190, 10, 190, 50),
   ];
 
+  /// What `tool/office_samples.ps1` writes into the rows.
+  const officeItems = <String>[
+    'شاشة 27 بوصة',
+    'لوحة مفاتيح عربية',
+    'کۆمپیوتەری دەستی',
+    'كيبل طويل يستخدم للأجهزة الجديدة مع ضمان سنة كاملة من الوكيل',
+    'HP LaserJet 1020',
+  ];
+
   group('a table with lines', () {
     test('of Chrome is one over three pages, with one row of headings', () {
       final [table, merged] = tablesIn(pdfSample('chrome_table'));
@@ -74,6 +83,51 @@ void main() {
       final [branch, sales] = merged.rows.first.cells;
       expect((branch.rowSpan, branch.columnSpan), (2, 1));
       expect((sales.rowSpan, sales.columnSpan), (1, 2));
+    });
+
+    test('of Word is one over two pages, with a merged cell at its end', () {
+      final [table, plain] = tablesIn(pdfSample('word_table'));
+      expect(
+        <List<String>>[
+          for (final row in table.texts)
+            <String>[for (final text in row) text.replaceAll('\n', ' ')],
+        ],
+        <List<String>>[
+          <String>['ت', 'المادة', 'الكمية', 'المبلغ'],
+          for (var i = 1; i <= 40; i++)
+            <String>['$i', officeItems[i % 5], '${i * 2}', '$i,500'],
+          <String>['المجموع', '', '', '840,000'],
+        ],
+      );
+      expect(table.rows.last.cells.first.columnSpan, 3);
+      expect(table.rows.map((row) => row.page).toSet(), <int>{0, 1});
+      expect(
+        cellsOf(table).map((cell) => cell.confidence).toSet(),
+        <PdfCellConfidence>{PdfCellConfidence.certain},
+      );
+      // The second one has no lines. Its first row stands alone at the end of
+      // the page before, and is only in the text there.
+      expect(plain.columnCount, 3);
+      expect(plain.rows, hasLength(4));
+    });
+
+    test('of Excel is read, with lines and without', () {
+      final [table, plain] = tablesIn(pdfSample('excel_table'));
+      String amount(int value) => value >= 1000
+          ? '${value ~/ 1000},${'${value % 1000}'.padLeft(3, '0')}'
+          : '$value';
+      expect(table.texts, <List<String>>[
+        <String>['ت', 'المادة', 'الكمية', 'المبلغ'],
+        for (var i = 1; i <= 60; i++)
+          <String>['$i', officeItems[i % 5], '${i * 2}', amount(i * 12500)],
+      ]);
+      expect(table.rows.map((row) => row.page).toSet(), <int>{0, 1});
+      // Without lines some names touch the numbers beside them, with no more
+      // than the room of a space between them.
+      expect(plain.texts, <List<String>>[
+        for (var i = 1; i <= 12; i++)
+          <String>[officeItems[i % 5], '$i', '${i * 1250}'],
+      ]);
     });
 
     test('of this package is read back', () {

@@ -79,7 +79,7 @@ void main() {
         PdfEditor()
           ..add(openFile(pageOf('', page: '/Rotate 90')))
           ..stamp(stamp)
-          ..turn(0, quarters),
+          ..rotate(0, quarters),
       );
       final page = edited.pageAt(0);
       final line = page.text.lines.single;

@@ -38,8 +38,8 @@ from `d7fe27fea6af4b339f98cc9d10911a7c84fed115`. The published files are those o
 `main` but for their line ends, which Windows changed; `.gitattributes` stops that
 from now on. All tests pass on the published files. **Only the owner publishes.**
 
-A PDF from Word and one from Excel, with a table, would be good samples. There is none
-yet.
+The samples of Word and Excel are made by `tool/office_samples.ps1`, which runs on the
+owner's computer.
 
 ## 0.4.0, changing files and reading tables
 
@@ -68,11 +68,26 @@ Tables: in `lib/src/read/`.
   row from a text that goes on.
 - `table_joiner.dart` joins tables over pages.
 
+0.4.1 is on pub.dev since 2026-12-26, from
+`4c586b6fbd3db29aa27845a9f6ece7a61f33e326`, and all tests pass on it.
+
+## 0.5.0, charts, codes and links
+
+Decisions 51 to 56. **It is not published**, and stays on the branch
+`feat/charts-codes-links` until its pull request is merged.
+
+- `lib/src/layout/pdf_drawing.dart` is what charts and codes are made of: an element
+  that draws itself with shapes. It is not a part of the API.
+- `lib/src/layout/laid_mark.dart` and `lib/src/document/page_marks.dart` are for links
+  and bookmarks.
+- `lib/src/code/` has the codes, and `lib/src/chart/` the charts: `chart_sheet.dart` has
+  what all share, and `chart_plot.dart` the axes.
+- The colours were chosen with a program that checks how far neighbours are apart for
+  people who do not see all colours, and against white. Check a change to them again.
+
 ## What to do next
 
-1. Merge and publish 0.4.1, if that is not done.
-2. The [`ROADMAP.md`](../ROADMAP.md) for 1.0.0. Its questions have not been put to the
-   owner yet. Put them to him first, all in one message.
+1. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**
@@ -137,7 +152,7 @@ kept. After a change to shaping or to breaking lines, do the like again.
 
 ## Not verified
 
-- PDF files from Word and Excel, for text and for tables.
+- A QR code scanned with the camera of a phone.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
 - A phone, for speed and memory.

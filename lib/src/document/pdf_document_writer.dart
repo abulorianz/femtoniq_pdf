@@ -11,10 +11,12 @@ import '../shaping/line_shaper.dart';
 import '../write/font_set.dart';
 import '../write/image_set.dart';
 import '../write/language_tag.dart';
+import '../write/opacity_set.dart';
 import '../write/page_content.dart';
 import '../write/pdf_file_writer.dart';
 import 'drawn_page.dart';
 import 'page_ends.dart';
+import 'page_marks.dart';
 import 'table_pages.dart';
 
 /// Writes a PDF file element by element, each below the one before it, on as
@@ -74,12 +76,20 @@ final class PdfDocumentWriter {
   late final ImageSet _images = ImageSet(_file);
   late final PageEnds _ends;
 
-  late final PdfReference _tree = _file.reserve();
-  late final PdfReference _resources = _file.reserve();
+  late final (PdfReference, PdfReference) _shared = (
+    _file.reserve(),
+    _file.reserve(),
+  );
+  PdfReference get _tree => _shared.$1;
+  PdfReference get _resources => _shared.$2;
   final List<PdfReference> _pages = <PdfReference>[];
 
-  /// Where the header and footer of each page go, once their number is known.
-  final List<PdfReference> _endContents = <PdfReference>[];
+  /// Pages that wait for their header and footer, whose number of pages is not
+  /// known yet.
+  final List<({PdfReference content, List<PdfReference> links})> _waiting =
+      <({PdfReference content, List<PdfReference> links})>[];
+  late final PageMarks _marks = PageMarks(_file);
+  final OpacitySet _opacities = OpacitySet();
 
   /// The page that is being filled, once something stands on it.
   DrawnPage? _page;
@@ -116,17 +126,22 @@ final class PdfDocumentWriter {
 
   /// Writes the rest of the file and closes the sink. A document with nothing
   /// in it gets one empty page.
+  ///
+  /// Throws a [StateError] for a link to a place that is not in the file, or
+  /// that is there twice.
   void close() {
     _checkOpen();
     _isClosed = true;
     if (_page != null || _pages.isEmpty) _endPage();
     _writeEnds();
+    final bookmarks = _marks.close();
     _file
       ..write(
         _resources,
         PdfDictionary(<String, PdfObject>{
           'Font': _fonts.write(_file),
           'XObject': _images.names,
+          'ExtGState': ?_opacities.states,
         }),
       )
       ..write(
@@ -143,6 +158,10 @@ final class PdfDocumentWriter {
         PdfDictionary(<String, PdfObject>{
           'Type': const PdfName('Catalog'),
           'Pages': _tree,
+          if (bookmarks != null) ...<String, PdfObject>{
+            'Outlines': bookmarks,
+            'PageMode': const PdfName('UseOutlines'),
+          },
         }),
       ),
       information: title == null
@@ -191,16 +210,18 @@ final class PdfDocumentWriter {
     throw const PdfTextException(PdfTextError.lineTooHigh);
   }
 
-  DrawnPage _newPage() =>
-      DrawnPage(_format.height, PageContent(_fonts, _images));
+  DrawnPage _newPage({bool isEnds = false}) => DrawnPage(
+    _format.height,
+    PageContent(_fonts, _images, _opacities, isAfterOthers: isEnds),
+  );
 
   /// Writes the header and footer of each page, now that their number is
   /// known.
   void _writeEnds() {
-    for (final (i, reference) in _endContents.indexed) {
+    for (final (i, (:content, :links)) in _waiting.indexed) {
       final number = PdfPageNumber(i + 1, _pages.length);
       final PdfPageFormat(:margins, :height) = _format;
-      final page = _newPage();
+      final page = _newPage(isEnds: true);
       _ends.headerOf(number)?.paint(page, margins.left, margins.top);
       final footer = _ends.footerOf(number);
       footer?.paint(
@@ -208,35 +229,52 @@ final class PdfDocumentWriter {
         margins.left,
         height - margins.bottom - footer.height,
       );
-      _file.writeStream(reference, page.bytes);
+      final ends = _file.addStream(page.bytes);
+      _writePage(
+        _pages[i],
+        PdfArray(<PdfObject>[content, ends]),
+        <PdfReference>[...links, ..._marks.take(page, _pages[i])],
+      );
     }
   }
 
   void _endPage() {
     final page = _page ?? _newPage();
     final content = _file.addStream(page.bytes);
-    if (!_ends.areNone) _endContents.add(_file.reserve());
-    _pages.add(
-      _file.add(
-        PdfDictionary(<String, PdfObject>{
-          'Type': const PdfName('Page'),
-          'Parent': _tree,
-          'MediaBox': PdfArray(<PdfObject>[
-            const PdfNumber(0),
-            const PdfNumber(0),
-            PdfNumber(_format.width),
-            PdfNumber(_format.height),
-          ]),
-          'Resources': _resources,
-          'Contents': _ends.areNone
-              ? content
-              : PdfArray(<PdfObject>[content, _endContents.last]),
-        }),
-      ),
-    );
+    // The shared objects have their numbers before the first page.
+    _shared;
+    final place = _file.reserve();
+    _pages.add(place);
+    final links = _marks.take(page, place);
+    if (_ends.areNone) {
+      _writePage(place, content, links);
+    } else {
+      _waiting.add((content: content, links: links));
+    }
     _page = null;
     _used = 0;
   }
+
+  void _writePage(
+    PdfReference place,
+    PdfObject content,
+    List<PdfReference> links,
+  ) => _file.write(
+    place,
+    PdfDictionary(<String, PdfObject>{
+      'Type': const PdfName('Page'),
+      'Parent': _tree,
+      'MediaBox': PdfArray(<PdfObject>[
+        const PdfNumber(0),
+        const PdfNumber(0),
+        PdfNumber(_format.width),
+        PdfNumber(_format.height),
+      ]),
+      'Resources': _resources,
+      'Contents': content,
+      if (links.isNotEmpty) 'Annots': PdfArray(links),
+    }),
+  );
 
   void _checkOpen() {
     if (_isClosed) throw StateError('the document is closed');

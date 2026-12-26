@@ -22,7 +22,7 @@ import 'pdf_stamp.dart';
 /// final result = (PdfEditor()
 ///       ..add(invoice)
 ///       ..add(terms, pages: [0])
-///       ..turn(1))
+///       ..rotate(1))
 ///     .write(bytes);
 /// if (result.losses.contains(PdfEditLoss.signature)) {
 ///   // Say so: the new file is not signed.
@@ -88,8 +88,12 @@ final class PdfEditor {
 
   /// Turns a page to the right by this many [quarters] of a turn, or to the
   /// left when they are less than zero.
-  void turn(int index, [int quarters = 1]) =>
+  void rotate(int index, [int quarters = 1]) =>
       _pages[_checked(index)].quarters += quarters;
+
+  /// The old name of [rotate].
+  @Deprecated('Use rotate. This goes away in 1.0.0.')
+  void turn(int index, [int quarters = 1]) => rotate(index, quarters);
 
   /// Draws [stamp] on the pages with these indexes, or on all that are there
   /// now. It stays with its page when that is moved or turned, and stands

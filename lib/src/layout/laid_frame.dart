@@ -19,8 +19,8 @@ final class LaidFrame extends LaidBox {
   /// Where the frame starts. Its box does not move with it.
   final double left;
   final PdfColor? fill;
-  final PdfLine? top;
-  final PdfLine? bottom;
+  final PdfLineStyle? top;
+  final PdfLineStyle? bottom;
   final List<Upright> uprights;
 
   @override
@@ -66,13 +66,13 @@ final class LaidFrame extends LaidBox {
 
 /// A line from the top to the bottom of a frame, with its left side [x] from that of
 /// the frame.
-typedef Upright = ({double x, PdfLine line});
+typedef Upright = ({double x, PdfLineStyle line});
 
 final class LaidRule extends LaidBox {
   const LaidRule(this._width, this._line);
 
   final double _width;
-  final PdfLine _line;
+  final PdfLineStyle _line;
 
   @override
   double get height => _line.width;

@@ -15,18 +15,18 @@ final class PdfTableLook {
   static const PdfTableLook ledger = PdfTableLook(
     headerFill: PdfColor(0xBDD7F0),
     stripeFill: PdfColor(0xEAF3FB),
-    headerLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    rowLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    headerLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    rowLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    columnLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
   );
 
   /// The [ledger] in green, as a report has it when the app names none.
   static const PdfTableLook greenLedger = PdfTableLook(
     headerFill: PdfColor(0xBFE0BF),
     stripeFill: PdfColor(0xF1F8F1),
-    headerLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    rowLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    headerLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    rowLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    columnLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
   );
 
   /// Text alone.
@@ -34,16 +34,16 @@ final class PdfTableLook {
 
   /// A thin line below each row, and a dark one below the header.
   static const PdfTableLook lined = PdfTableLook(
-    headerLine: PdfLine(color: PdfColor(0x404040), width: 1),
-    rowLine: PdfLine(color: PdfColor(0xD0D0D0)),
+    headerLine: PdfLineStyle(color: PdfColor(0x404040), width: 1),
+    rowLine: PdfLineStyle(color: PdfColor(0xD0D0D0)),
   );
 
   /// A line around each cell, and a grey header.
   static const PdfTableLook grid = PdfTableLook(
     headerFill: PdfColor(0xEDEDED),
-    headerLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    rowLine: PdfLine(color: PdfColor(0x9A9A9A)),
-    columnLine: PdfLine(color: PdfColor(0x9A9A9A)),
+    headerLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    rowLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
+    columnLine: PdfLineStyle(color: PdfColor(0x9A9A9A)),
   );
 
   /// Every second row on a light ground, below a darker header.
@@ -58,23 +58,23 @@ final class PdfTableLook {
   final PdfColor? stripeFill;
 
   /// Below the header.
-  final PdfLine? headerLine;
+  final PdfLineStyle? headerLine;
 
   /// Below each row. With a [columnLine], also at the top of the table on each
   /// page.
-  final PdfLine? rowLine;
+  final PdfLineStyle? rowLine;
 
   /// Between the columns, and at both sides of the table.
-  final PdfLine? columnLine;
+  final PdfLineStyle? columnLine;
 
   /// This look with some of it changed. To leave a line or a colour out, make a
   /// [PdfTableLook] without it.
   PdfTableLook copyWith({
     PdfColor? headerFill,
     PdfColor? stripeFill,
-    PdfLine? headerLine,
-    PdfLine? rowLine,
-    PdfLine? columnLine,
+    PdfLineStyle? headerLine,
+    PdfLineStyle? rowLine,
+    PdfLineStyle? columnLine,
   }) => PdfTableLook(
     headerFill: headerFill ?? this.headerFill,
     stripeFill: stripeFill ?? this.stripeFill,

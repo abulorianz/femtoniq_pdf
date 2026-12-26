@@ -3,8 +3,8 @@ import 'pdf_file_reader.dart';
 import 'pdf_text_string.dart';
 
 /// What a file says of itself. Whatever it leaves out is `null`.
-final class PdfDetails {
-  const PdfDetails({
+final class PdfFileDetails {
+  const PdfFileDetails({
     this.title,
     this.author,
     this.subject,
@@ -15,14 +15,14 @@ final class PdfDetails {
     this.changed,
   });
 
-  factory PdfDetails.of(PdfFileReader file) {
+  factory PdfFileDetails.of(PdfFileReader file) {
     final information = file.resolve(file.trailer['Info']);
-    if (information is! PdfDictionary) return const PdfDetails();
+    if (information is! PdfDictionary) return const PdfFileDetails();
     String? text(String key) => switch (file.resolve(information[key])) {
       PdfString(:final bytes) => decodePdfText(bytes),
       _ => null,
     };
-    return PdfDetails(
+    return PdfFileDetails(
       title: text('Title'),
       author: text('Author'),
       subject: text('Subject'),
@@ -74,3 +74,7 @@ final class PdfDetails {
     return match[7] == '-' ? local.add(away) : local.subtract(away);
   }
 }
+
+/// The old name of [PdfFileDetails].
+@Deprecated('Use PdfFileDetails. This goes away in 1.0.0.')
+typedef PdfDetails = PdfFileDetails;

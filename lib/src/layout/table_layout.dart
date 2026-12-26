@@ -22,7 +22,7 @@ final class TableLayout {
     if (_table.columns.isEmpty) {
       throw ArgumentError.value(0, 'columns', 'must be one or more');
     }
-    <PdfLine?>[
+    <PdfLineStyle?>[
       _table.look.headerLine,
       _table.look.rowLine,
       _table.look.columnLine,
@@ -373,7 +373,7 @@ final class TableLayout {
     List<LaidBox> cells,
     List<double> widths, {
     required PdfColor? fill,
-    required PdfLine? line,
+    required PdfLineStyle? line,
   }) {
     final row = _layout.placeSideBySide(cells, widths, _width, spacing: 0);
     final upright = _table.look.columnLine;
@@ -392,7 +392,7 @@ final class TableLayout {
 
   /// [line] at both sides of the table, and in the middle between two cells of
   /// these [widths].
-  List<Upright> _uprights(PdfLine line, List<double> widths) {
+  List<Upright> _uprights(PdfLineStyle line, List<double> widths) {
     final uprights = <Upright>[(x: 0, line: line)];
     final fromLeft = _layout.isRightToLeft ? widths.reversed : widths;
     var x = 0.0;

@@ -2,6 +2,7 @@
 
     dart run example/example.dart
     dart run example/reports.dart
+    dart run example/charts.dart
     dart run example/edit.dart
     dart run tool/gallery/tables.dart
     pip install pillow
@@ -43,20 +44,22 @@ def label(canvas, text, x, y, size=34):
 
 
 def save(canvas, name):
-    canvas.quantize(256).save(f'screenshots/{name}.png', optimize=True)
+    canvas.save(f'screenshots/{name}.png', optimize=True)
 
 
 def overview():
-    """What the package does, in four parts."""
+    """What the package does, in six parts."""
     parts = (
         ('Write', 'build/sample.pdf', 1),
         ('Report', 'build/invoice_ar.pdf', 1),
+        ('Charts', 'build/charts_en.pdf', 1),
+        ('Codes and links', 'build/charts_en.pdf', 3),
         ('Join and stamp', 'build/edited.pdf', 1),
         ('Read tables', 'build/gallery/tables.pdf', 1),
     )
     width, height, gap, head = 760, 660, 48, 62
     canvas = Image.new(
-        'RGB', (2 * width + 3 * gap, 2 * (height + head) + 3 * gap), GROUND)
+        'RGB', (2 * width + 3 * gap, 3 * (height + head) + 4 * gap), GROUND)
     for i, (text, path, number) in enumerate(parts):
         x = gap + i % 2 * (width + gap)
         y = gap + i // 2 * (height + head + gap)
@@ -64,6 +67,16 @@ def overview():
         put(canvas, page(path, number, width).crop((0, 0, width, height)),
             x, y + head)
     save(canvas, 'overview')
+
+
+def charts():
+    """All kinds of charts, on two pages."""
+    width, height, gap = 760, 1000, 48
+    canvas = Image.new('RGB', (2 * width + 3 * gap, height + 2 * gap), GROUND)
+    for i in range(2):
+        put(canvas, page('build/charts_ar.pdf', i + 1, width)
+            .crop((0, 0, width, height)), gap + i * (width + gap), gap)
+    save(canvas, 'charts')
 
 
 def tables():
@@ -81,4 +94,5 @@ def tables():
 
 if __name__ == '__main__':
     overview()
+    charts()
     tables()

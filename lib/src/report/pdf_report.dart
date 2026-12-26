@@ -131,7 +131,7 @@ final class PdfReport {
     );
     return PdfColumn(<PdfElement>[
       const PdfSpace(6),
-      PdfDivider(line: PdfLine(color: style.accent)),
+      PdfDivider(line: PdfLineStyle(color: style.accent)),
       PdfRow(<PdfElement>[
         PdfText(keptOrder(header.company ?? header.title), style: small),
         PdfText(
