@@ -3,18 +3,19 @@ import '../layout/pdf_page_format.dart';
 import '../layout/pdf_table_look.dart';
 import '../layout/pdf_text_style.dart';
 
-/// The fonts and colours of a report. Each of them can be changed.
+/// The fonts and colours of a report, green when the app names none. Each of
+/// them can be changed.
 final class PdfReportStyle {
   /// [strong] is for titles and totals, most often in the bold font. Without
   /// it, they are in [text].
   const PdfReportStyle({
     required this.text,
     PdfTextStyle? strong,
-    this.accent = const PdfColor(0x1F4E79),
+    this.accent = const PdfColor(0x2E6B34),
     this.quiet = const PdfColor(0x595959),
-    this.look = PdfTableLook.ledger,
-    this.totalFill = const PdfColor(0xBDD7F0),
-    this.groupFill = const PdfColor(0xD9E8F6),
+    this.look = PdfTableLook.greenLedger,
+    this.totalFill = const PdfColor(0xBFE0BF),
+    this.groupFill = const PdfColor(0xE3F1E3),
     this.pageTotalFill = const PdfColor(0xF2F2F2),
     this.cellPadding = const PdfInsets.symmetric(horizontal: 6, vertical: 3),
     this.groupSpace = 10,

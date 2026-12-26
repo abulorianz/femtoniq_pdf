@@ -11,7 +11,8 @@
   with both numbers. `checksTotals: false` turns the check off.
 - `PdfPageTotals`: the sum of each page, or a sum carried forward to the next.
 - `PdfReportStyle`: fonts, colours, the padding of cells, and the room above
-  groups and totals. Each can be changed.
+  groups and totals. Each can be changed. A report is green by default, with the
+  new `PdfTableLook.greenLedger`.
 - `PdfReportWords` for Arabic and English, and for other languages of the app.
   They also turn the page to the right or left.
 - `PdfTable.styled`: rows with a ground and a style of their own, cells over

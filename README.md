@@ -183,7 +183,7 @@ its rows, and `PdfPageTotals.carriedForward` with the sum so far, which starts t
 next page too.
 
 The room between groups and above totals, the padding of the cells and the
-colours are in the `PdfReportStyle`:
+colours are in the `PdfReportStyle`. A report is green when you name no colours:
 
 ```dart
 style.copyWith(
