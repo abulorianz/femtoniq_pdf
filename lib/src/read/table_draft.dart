@@ -1,4 +1,5 @@
 import 'found_table.dart';
+import 'matrix.dart';
 import 'reading_order.dart';
 import 'text_lines.dart';
 import 'text_pieces.dart';
@@ -56,7 +57,8 @@ final class TableDraft {
         filled.map((cell) => cell.row).toSet().length > 1;
   }
 
-  PdfFoundTable read(int page, {required bool isRecognized}) {
+  /// Reads the cells, and brings their places [back] onto the page.
+  PdfFoundTable read(int page, Matrix back, {required bool isRecognized}) {
     final isRightToLeft = _isRightToLeft();
     final rows = List<List<PdfFoundCell>>.generate(
       rowCount,
@@ -66,6 +68,7 @@ final class TableDraft {
       final text = linesOf(
         cell.pieces,
       ).map((line) => line.text.trim()).join('\n');
+      final box = back.boxOf(cell.left, cell.right, cell.top, cell.bottom);
       rows[cell.row].add(
         PdfFoundCell(
           text: text,
@@ -74,10 +77,10 @@ final class TableDraft {
               : cell.column,
           columnSpan: cell.columnSpan,
           rowSpan: cell.rowSpan,
-          left: cell.left,
-          right: cell.right,
-          top: cell.top,
-          bottom: cell.bottom,
+          left: box.left,
+          right: box.right,
+          top: box.top,
+          bottom: box.bottom,
           doubts: Set<PdfCellDoubt>.unmodifiable(<PdfCellDoubt>{
             ...cell.doubts,
             if (text.contains('\uFFFD')) PdfCellDoubt.unreadable,

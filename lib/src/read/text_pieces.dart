@@ -16,6 +16,20 @@ final class TextPiece {
     this.line,
   });
 
+  /// The same, on a page that is turned.
+  TextPiece turnedTo(int angle) => TextPiece(
+    text,
+    left,
+    right,
+    baseline,
+    size,
+    angle: angle,
+    top: top,
+    bottom: bottom,
+    spaceAfter: spaceAfter,
+    line: line,
+  );
+
   /// U+FFFD when it cannot be read.
   final String text;
   final double left;

@@ -1,3 +1,22 @@
+## 0.4.0
+
+Changing files, and reading tables. What worked in 0.3.0 works as before, but
+`PdfPage` no longer has a `const` constructor.
+
+- `PdfEditor`, in `package:femtoniq_pdf/editor.dart`, makes a new file from pages
+  of others: join, split, reorder, remove and turn.
+- `PdfStamp` draws any element on pages that are there, above or behind what they
+  show, at any angle and as pale as asked. `PdfStamp.each` makes another one for
+  each page, such as its number.
+- Links and bookmarks lead to the same pages in their new places. Notes and hidden
+  layers stay. What is filled in a form becomes a part of the page.
+- `PdfEditResult.losses` says what is not kept, such as a digital signature.
+- A locked file is only written without its lock with `allowsUnlocking: true`.
+- `PdfPage.tables` finds tables by their lines, or by how the text is aligned.
+  Each `PdfFoundCell` says how sure it is, and why.
+- `PdfFile.readTables` joins tables that go on over pages.
+- `PdfFile.isLocked`.
+
 ## 0.3.0
 
 Reading. 0.2.0 was not published on its own, and is in this version.

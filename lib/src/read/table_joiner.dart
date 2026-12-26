@@ -46,14 +46,7 @@ final class TableJoiner {
   }
 
   void _continue(PdfFoundTable more) {
-    // Headings are the same rows again, and there is more than them.
-    var repeated = 0;
-    while (repeated < more.rows.length - 1 &&
-        repeated < _head.length &&
-        repeated < 5 &&
-        _isSameRow(more.rows[repeated], _head[repeated])) {
-      repeated++;
-    }
+    final repeated = _repeatedIn(more);
     final table = tables.removeLast();
     tables.add(
       PdfFoundTable(
@@ -62,6 +55,19 @@ final class TableJoiner {
         isRightToLeft: table.isRightToLeft,
       ),
     );
+  }
+
+  /// How many rows at the top of [more] are the headings again. There is more
+  /// than them.
+  int _repeatedIn(PdfFoundTable more) {
+    var repeated = 0;
+    while (repeated < more.rows.length - 1 &&
+        repeated < _head.length &&
+        repeated < 5 &&
+        _isSameRow(more.rows[repeated], _head[repeated])) {
+      repeated++;
+    }
+    return repeated;
   }
 
   static bool _isSameRow(PdfFoundRow a, PdfFoundRow b) =>
@@ -73,8 +79,10 @@ final class TableJoiner {
             entry.$2.columnSpan == b.cells[entry.$1].columnSpan,
       );
 
-  static bool _isSameTable(PdfFoundTable a, PdfFoundTable b) {
+  bool _isSameTable(PdfFoundTable a, PdfFoundTable b) {
     if (a.columnCount != b.columnCount) return false;
+    // Some programs widen a column on the way, under the same headings.
+    if (_repeatedIn(b) > 0) return true;
     final (first, second) = (_sidesOf(a), _sidesOf(b));
     final isLined = !_isAligned(a) && !_isAligned(b);
     if (_isAligned(a) != _isAligned(b)) return false;

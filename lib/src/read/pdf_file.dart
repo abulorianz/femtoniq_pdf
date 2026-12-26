@@ -124,17 +124,12 @@ final class PdfFile {
 
   PdfPagePicture _pictureOf(PlacedPicture placed) {
     final (:stream, :resources, :at) = placed;
-    final corners = <(double, double)>[
-      (0, 0),
-      (1, 0),
-      (0, 1),
-      (1, 1),
-    ].map((corner) => at.place(corner.$1, corner.$2));
+    final box = at.boxOf(0, 1, 1, 0);
     return PdfPagePicture(
-      left: corners.map((corner) => corner.x).reduce(_least),
-      right: corners.map((corner) => corner.x).reduce(_most),
-      bottom: corners.map((corner) => corner.y).reduce(_least),
-      top: corners.map((corner) => corner.y).reduce(_most),
+      left: box.left,
+      right: box.right,
+      bottom: box.bottom,
+      top: box.top,
       read: () => _guarded(() {
         _reader.startRead();
         return readPicture(_reader, stream, resources);

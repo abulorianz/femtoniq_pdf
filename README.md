@@ -7,8 +7,9 @@ It writes documents of text and tables on as many pages as they take, in any mix
 of the two scripts, with headers, footers, colours, lines and pictures. There is
 no native code, so it runs in Flutter apps, on servers and on the web.
 
-It also has ready-made reports, such as invoices, with exact amounts, and reads
-the text and pictures of files of other programs. What comes next is on the
+It also has ready-made reports, such as invoices, with exact amounts. It reads the
+text, tables and pictures of files of other programs, joins and splits files, and
+draws stamps on their pages. What comes next is on the
 [roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
 The API may change before 1.0.0.
 
@@ -258,9 +259,87 @@ recognize letters in pictures yet. If the scanner added its own text, that is re
 **Pictures** are in `page.pictures` with their places. `picture.read()` gives a JPEG
 as it is in the file, and any other as a PNG.
 
+**Tables** are in `page.tables`. `file.readTables()` gives those of the whole file,
+and joins a table that goes on over several pages:
+
+```dart
+for (final table in file.readTables().tables) {
+  for (final row in table.rows) {
+    row.page; // The index of its page.
+    for (final cell in row.cells) {
+      print('${cell.column}: ${cell.text}');
+      if (cell.confidence == PdfCellConfidence.weak) {
+        print(cell.doubts); // Compare this one with the page.
+      }
+    }
+  }
+}
+```
+
+A cell is `certain` when lines are drawn around it, and `likely` when it was found by
+how the text is aligned. It is `weak` when something does not fit, such as a text that
+runs into the next cell. The first column is the one that reading starts from, so it is
+at the right in an Arabic table. `table.texts` has only the texts, row by row.
+
 `PdfReadLimits` stops files that were made to fill the memory. A read is
 synchronous; run a long one with `Isolate.run`.
 [`example/read.dart`](https://github.com/abulorianz/femtoniq_pdf/blob/main/example/read.dart)
+shows all of it.
+
+## Change
+
+![Two files joined into one, with stamps on their pages](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/edited.png)
+
+A `PdfEditor` makes a new file from pages of others. The files themselves stay as
+they are.
+
+```dart
+import 'package:femtoniq_pdf/editor.dart';
+
+final editor = PdfEditor()
+  ..add(invoice) // A PdfFile, from openPdf.
+  ..add(terms, pages: [0, 2])
+  ..move(2, 0)
+  ..turn(1) // To the right. A second number says how many quarters.
+  ..stamp(
+    PdfStamp(
+      PdfText('مدفوع', style: red),
+      style: normal,
+      angle: 20,
+      opacity: 0.8,
+    ),
+    pages: [0],
+  )
+  ..stamp(
+    PdfStamp.each(
+      (page) => PdfText('${page.number} / ${page.count}'),
+      style: normal,
+      place: PdfStampPlace.bottom,
+    ),
+  );
+final result = editor.write(bytes);
+```
+
+To split a file, write a new one for each part, with the `pages` it takes.
+
+A stamp can be any element: a text, a picture, a box or a table. With
+`isBehind: true` it is below what the page draws, for a pale word such as "draft".
+One that is too large for the page is drawn smaller, as a whole.
+
+**What is not kept** is in `result.losses`. Look at it, and tell the person:
+
+- `signature`: any change ends a digital signature. The new file proves nothing.
+- `formFields`: what is filled in stays on the page, but cannot be changed there.
+- `fieldValues`: a field was filled in, but the file does not say how to draw it. It is
+  not on the new page.
+- `links`: a link or a bookmark led to a page that is not taken.
+- `attachments`, `scripts`, `structure`, `archiving`, `pageLabels` and `details`.
+
+`result.repairs` says what was mended in damaged files, as when reading them.
+
+**Locked files** throw a `PdfEditException`, as the new file has no lock. Agree to
+that with `PdfEditor(allowsUnlocking: true)`.
+[`example/edit.dart`](https://github.com/abulorianz/femtoniq_pdf/blob/main/example/edit.dart)
 shows all of it.
 
 ## What it does not do yet
@@ -276,6 +355,10 @@ shows all of it.
 - Reading: no fax (CCITT, JBIG2) or JPEG 2000 pictures, and no old codes for
   Chinese, Japanese and Korean without a table in the file. A turned or curved
   text is read line by line, each with its angle.
+- Tables: text over several lines in a table without lines is told apart from a new
+  row by its distance, and a row with little in it is marked `mayBelongAbove`. A table
+  that is only a picture is not read.
+- Changing: forms cannot be filled in or kept as forms, and a new file has no lock.
 - `125 IQD` and `IQD 125` look the same inside an Arabic line. They are told apart
   by what was drawn first. Some programs, such as Chrome, draw from left to right,
   and then the currency comes first. The words themselves are always right.

@@ -68,6 +68,18 @@ Stage 1:
 | 42 | How are pictures given? | JPEG as it is, and all others as PNG |
 | 43 | Which files of other programs are the tests? | Files with made-up texts, written here and kept in the repository |
 
+0.4.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 44 | Which files can be joined? | Locked ones with their password, and damaged ones, which are mended. The app is told |
+| 45 | Is a new file made of a locked one locked? | No, and it is only made when the app agrees with `allowsUnlocking: true` |
+| 46 | What stays of the original? | Pages, links and bookmarks. What cannot stay is reported, such as a signature. Later all of it, forms too |
+| 47 | What can be drawn on a page? | Any element of the package, above or behind what is there, at any angle |
+| 48 | How are tables found? | By the lines that are drawn, and by how the text is aligned where there are none |
+| 49 | What about a cell that is not sure? | It is given, with how sure it is (certain, likely or weak) and why |
+| 50 | And a table over several pages? | It is one when its columns are the same. Repeated headings are left out, and each row says its page |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.

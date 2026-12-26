@@ -13,7 +13,16 @@ final class DrawnLine {
   final double from;
   final double to;
 
-  double get length => to - from;
+  /// The line on a page that is turned to the right by a quarter, a half or
+  /// three quarters of a turn, with this [cosine] and [sine].
+  DrawnLine turned(double cosine, double sine) {
+    final (x1, y1, x2, y2) = isUp ? (at, from, at, to) : (from, at, to, at);
+    final (a, b) = (x1 * cosine + y1 * sine, x2 * cosine + y2 * sine);
+    final (c, d) = (y1 * cosine - x1 * sine, y2 * cosine - x2 * sine);
+    return isUp == (sine == 0)
+        ? DrawnLine(a, min(c, d), max(c, d), isUp: true)
+        : DrawnLine(c, min(a, b), max(a, b), isUp: false);
+  }
 }
 
 /// Follows the paths of a page, and collects the straight lines that borders are

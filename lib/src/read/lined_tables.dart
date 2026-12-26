@@ -15,7 +15,7 @@ import 'text_pieces.dart';
 /// Each of the [pieces] goes into one cell of one table at most. The others
 /// are left in [rest].
 final class LinedTables {
-  LinedTables(List<DrawnLine> lines, List<TextPiece> pieces) {
+  LinedTables(this.lines, List<TextPiece> pieces) {
     // The smallest first: what stands in a table inside a cell belongs there.
     final grids = gridsOf(lines)..sort((a, b) => a.area.compareTo(b.area));
     rest = pieces;
@@ -39,6 +39,7 @@ final class LinedTables {
     }
   }
 
+  final List<DrawnLine> lines;
   final List<TableDraft> found = <TableDraft>[];
   late List<TextPiece> rest;
 }
@@ -58,7 +59,7 @@ final class _FilledGrid {
     for (final piece in pieces) {
       final middle = middleOf(piece);
       final cell = _grid.at(middle.x, middle.y);
-      if (cell == null) {
+      if (cell == null || !_fits(piece, cell)) {
         outside.add(piece);
       } else if (piece.angle == 0) {
         upright.add(piece);
@@ -100,6 +101,15 @@ final class _FilledGrid {
         ),
     },
   );
+
+  /// Whether [piece] can be the text of [cell]. A pale word over the whole page
+  /// is askew, or higher than a cell.
+  bool _fits(TextPiece piece, GridCell cell) {
+    if (piece.angle % 90 != 0) return false;
+    final draft = _draftOf(cell);
+    return piece.size * 0.7 < draft.top - draft.bottom ||
+        piece.angle % 180 != 0;
+  }
 
   DraftCell _draftOf(GridCell cell) => _drafts[cell]!;
 

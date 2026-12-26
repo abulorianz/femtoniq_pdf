@@ -184,6 +184,60 @@ void main() {
       );
     });
 
+    test('is read on a page that is turned, with its places there', () {
+      // The box and its texts, a quarter of a turn to the left.
+      final table = tablesIn(
+        pageOf(
+          <String>[
+            '0 1 -1 0 60 0 cm',
+            for (final (a, b, c, d) in box) '${a / 2} $b m ${c / 2} $d l S',
+            for (final (x, y, text) in const <(double, double, String)>[
+              (10, 35, 'a'), (55, 35, 'b'), (10, 15, 'c'), (55, 15, 'd'), //
+            ])
+              'BT /F 10 Tf $x $y Td ($text) Tj ET',
+          ].join('\n'),
+          resources:
+              '/Font <</F <</Type /Font /Subtype /Type1 '
+              '/BaseFont /Helvetica>>>>',
+        ),
+      ).single;
+      expect(table.texts, <List<String>>[
+        <String>['a', 'b'],
+        <String>['c', 'd'],
+      ]);
+      final cell = table.rows.first.cells.first;
+      expect(
+        <double>[cell.left, cell.right, cell.bottom, cell.top],
+        <Matcher>[
+          closeTo(10, 0.01),
+          closeTo(30, 0.01),
+          closeTo(5, 0.01),
+          closeTo(50, 0.01),
+        ],
+      );
+    });
+
+    test('has nothing of a pale word over the page', () {
+      final table = tablesIn(
+        pageOf(
+          <String>[
+            'BT /F 60 Tf 0.7 0.7 -0.7 0.7 30 -10 Tm (DRAFT) Tj ET',
+            'BT /F 90 Tf 5 0 Td (X) Tj ET',
+            for (final (a, b, c, d) in box) '$a $b m $c $d l S',
+            'BT /F 10 Tf 15 35 Td (a) Tj 90 0 Td (b) Tj ET',
+            'BT /F 10 Tf 15 15 Td (c) Tj 90 0 Td (d) Tj ET',
+          ].join('\n'),
+          resources:
+              '/Font <</F <</Type /Font /Subtype /Type1 '
+              '/BaseFont /Helvetica>>>>',
+        ),
+      ).single;
+      expect(table.texts, <List<String>>[
+        <String>['a', 'b'],
+        <String>['c', 'd'],
+      ]);
+    });
+
     test('says when letters could not be read', () {
       final table = tablesIn(
         pageOf(
@@ -320,6 +374,28 @@ void main() {
         <String>['b', '2'],
       ]);
       expect(table.rows.map((row) => row.page), <int>[0, 0, 1]);
+    });
+
+    test('are one when a column is wider on the second', () {
+      final bytes = PdfBytes();
+      PdfDocumentWriter(bytes, style: PdfTextStyle(font: font))
+        ..add(
+          PdfTable.text(
+            columns: const <PdfTableColumn>[
+              PdfTableColumn(width: PdfWidth.fit()),
+              PdfTableColumn(),
+            ],
+            header: const <String>['No', 'Item'],
+            rows: <List<String>>[
+              for (var i = 1; i <= 120; i++)
+                <String>['${i * i * i}', 'item $i'],
+            ],
+          ),
+        )
+        ..close();
+      final table = tablesIn(bytes.takeBytes()).single;
+      expect(table.rows, hasLength(121));
+      expect(table.texts.last, <String>['1728000', 'item 120']);
     });
 
     test('are two invoices when their names change', () {

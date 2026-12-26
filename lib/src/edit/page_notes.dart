@@ -202,19 +202,13 @@ final class PageNotes {
     Matrix matrix,
     ({double left, double bottom, double right, double top}) place,
   ) {
-    final corners = <({double x, double y})>[
-      for (final x in <double>[box.left, box.right])
-        for (final y in <double>[box.bottom, box.top])
-          (x: matrix.place(x, y).x, y: matrix.place(x, y).y),
-    ];
-    double least(Iterable<double> values) =>
-        values.reduce((a, b) => a < b ? a : b);
-    double most(Iterable<double> values) =>
-        values.reduce((a, b) => a > b ? a : b);
-    final left = least(corners.map((corner) => corner.x));
-    final bottom = least(corners.map((corner) => corner.y));
-    final width = most(corners.map((corner) => corner.x)) - left;
-    final height = most(corners.map((corner) => corner.y)) - bottom;
+    final (:left, :right, :top, :bottom) = matrix.boxOf(
+      box.left,
+      box.right,
+      box.top,
+      box.bottom,
+    );
+    final (width, height) = (right - left, top - bottom);
     if (!(width > 0 && height > 0)) return null;
     final across = (place.right - place.left) / width;
     final up = (place.top - place.bottom) / height;

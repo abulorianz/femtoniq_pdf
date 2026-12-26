@@ -29,6 +29,27 @@ final class Matrix {
   Point<double> place(double x, double y) =>
       Point<double>(a * x + c * y + e, b * x + d * y + f);
 
+  /// The box around another one, once that is moved.
+  ({double left, double right, double top, double bottom}) boxOf(
+    double left,
+    double right,
+    double top,
+    double bottom,
+  ) {
+    final corners = <Point<double>>[
+      place(left, bottom),
+      place(right, bottom),
+      place(left, top),
+      place(right, top),
+    ];
+    return (
+      left: corners.map((corner) => corner.x).reduce(min),
+      right: corners.map((corner) => corner.x).reduce(max),
+      top: corners.map((corner) => corner.y).reduce(max),
+      bottom: corners.map((corner) => corner.y).reduce(min),
+    );
+  }
+
   /// Brings back what this one moved.
   Matrix get inverse {
     final scale = a * d - b * c;
