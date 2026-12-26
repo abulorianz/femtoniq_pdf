@@ -33,6 +33,10 @@ package that swaps letters for those forms cannot draw them right. This one
 follows the layout tables inside the font instead, and what it writes stays
 text that can be searched and copied.
 
+How well a search works is also up to the program that shows the file. Samsung Notes
+misses words and numbers in Arabic lines, in files from Microsoft Word too. Microsoft
+Edge finds them.
+
 ## Start
 
 ```sh
@@ -48,7 +52,7 @@ import 'package:flutter/services.dart';
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 
 Future<PdfFont> loadFont(String path) async =>
-    PdfFont.parse((await rootBundle.load(path)).buffer.asUint8List());
+    PdfFont.parse(Uint8List.sublistView(await rootBundle.load(path)));
 ```
 
 Elsewhere it is `PdfFont.parse(File('Vazirmatn-Regular.ttf').readAsBytesSync())`. Load

@@ -73,8 +73,10 @@ Tables: in `lib/src/read/`.
 
 ## 0.5.0, charts, codes and links
 
-Decisions 51 to 56. **It is not published**, and stays on the branch
-`feat/charts-codes-links` until its pull request is merged.
+Decisions 51 to 56. **0.5.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)**
+since 2026-12-26, from `021bad5f0bd261434574c044d6406eac1315ea08`, with a tag and a
+release. The published files are those of `main` but for line ends, and all 1,249 tests
+pass on them.
 
 - `lib/src/layout/pdf_drawing.dart` is what charts and codes are made of: an element
   that draws itself with shapes. It is not a part of the API.
@@ -87,14 +89,17 @@ Decisions 51 to 56. **It is not published**, and stays on the branch
 
 ## What to do next
 
-1. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
+1. The trial on a phone. A small app was measured on 2026-12-26 (the numbers are in the
+   ROADMAP). It is not in this repository. Next is one of the owner's own apps, Mowalled:
+   the receipt of a subscription with a QR code, in its repository and by its rules.
+2. Then 1.0.0: the three old names out, and a stable API.
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**
 
 ### Speed, if it is asked for again
 
-10,000 rows take 1.1 s. The numbers are in the ROADMAP, and `tool/measure.dart`
+10,000 rows take 1.1 s, and a report of 10,000 rows 2 s on a phone. The numbers are in the ROADMAP, and `tool/measure.dart`
 takes them again. What is left is spread out: about a sixth of the time is the
 compression in `archive`, and no single function of ours stands out.
 
@@ -150,12 +155,13 @@ them, 34 no longer give an error, for a rule that they do not use, and 33 give
 the same error with another detail. The programs were scratch files and are not
 kept. After a change to shaping or to breaking lines, do the like again.
 
+The owner scanned a QR code with the camera of his phone (2026-12-26).
+
 ## Not verified
 
-- A QR code scanned with the camera of a phone.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
-- A phone, for speed and memory.
+- The memory that is used on a phone. Its speed is in the ROADMAP.
 - `sample.pdf` and `invoice.pdf` in Firefox itself; only its engine, pdf.js, was
   used, and it was not run on pictures or colours.
 

@@ -91,6 +91,12 @@ Stage 1:
 | 55 | What about names that could be better? | They are gone through once before 1.0.0 and shown to the owner. An old name works for one more version, with a warning. Three were changed: `turn` to `rotate`, `PdfDetails` to `PdfFileDetails`, and `PdfLine` to `PdfLineStyle` |
 | 56 | And the files from Word and Excel for the tests? | The owner makes them with commands that are written for him, with made-up names |
 
+After 0.5.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 57 | Samsung Notes misses words in Arabic lines. Is text written in another way for it? | No. It does so with files of Word too, and no way of writing helped with words and numbers both. The README says it |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.
