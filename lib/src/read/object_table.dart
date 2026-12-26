@@ -59,6 +59,19 @@ final class ObjectTable {
     trailer = newest!;
   }
 
+  /// A table made anew from what was found in the file.
+  ObjectTable.of(this.trailer, Map<int, ObjectPlace> places)
+    : _bytes = Uint8List(0),
+      _base = 0,
+      _maxObjects = places.length,
+      _streamAt = _noStream,
+      _dataOf = _noData {
+    _places.addAll(places);
+  }
+
+  static PdfStream _noStream(int _) => throw StateError('all is read');
+  static Uint8List _noData(PdfStream _) => throw StateError('all is read');
+
   final Uint8List _bytes;
 
   /// Where the file starts, when something stands before it.
@@ -72,6 +85,8 @@ final class ObjectTable {
 
   /// What the file says of itself, after its latest change.
   late final PdfDictionary trailer;
+
+  Iterable<int> get numbers => _places.keys;
 
   ObjectPlace? operator [](int number) => _places[number];
 

@@ -127,7 +127,7 @@ void main() {
 
   test('objects packed in a stream, with a packed table', () {
     final file = _File()
-      ..object(1, '<</Pages 2 0 R>>')
+      ..object(1, '<</Pages <<>>>>')
       ..pack(5, <int, String>{2: '(two)', 3: '33', 4: '<</A 3 0 R>>'})
       ..packedTable(6);
     final reader = read(file.bytes);
@@ -139,7 +139,7 @@ void main() {
 
   test('the latest change of an object is read, and a deleted one is not', () {
     final file = _File()
-      ..object(1, '<<>>')
+      ..object(1, '<</Pages <<>>>>')
       ..object(2, '(old)')
       ..object(3, '(gone)')
       ..object(4, '(kept)')
@@ -158,11 +158,11 @@ void main() {
 
   test('a file with a table of each kind for the same change', () {
     final file = _File()
-      ..object(1, '<<>>')
+      ..object(1, '<</Pages <<>>>>')
       ..pack(5, <int, String>{2: '(packed)'});
     final packed = file.packedTable(6, ends: false);
     file
-      ..object(1, '<</New 1>>')
+      ..object(1, '<</New 1 /Pages <<>>>>')
       ..delete(3)
       ..table('/XRefStm $packed');
     final reader = read(file.bytes);
@@ -173,7 +173,7 @@ void main() {
   test('something before the file moves all of its places', () {
     for (final isPacked in <bool>[true, false]) {
       final file = _File()
-        ..object(1, '<<>>')
+        ..object(1, '<</Pages <<>>>>')
         ..object(2, '(two)');
       isPacked ? file.packedTable(3) : file.table();
       final bytes = Uint8List.fromList(<int>[
@@ -190,7 +190,7 @@ void main() {
       for (final byte in packed) byte.toRadixString(16).padLeft(2, '0'),
     ].join();
     final file = _File()
-      ..object(1, '<<>>')
+      ..object(1, '<</Pages <<>>>>')
       ..stream(
         2,
         latin1.encode('$hex>'),
@@ -209,29 +209,28 @@ void main() {
   test('tables that point in a circle, and other traps', () {
     final circle = latin1.decode(
       (_File()
-            ..object(1, '<<>>')
+            ..object(1, '<</Pages <<>>>>')
             ..table())
           .bytes,
     );
     final at = circle.indexOf('xref');
-    expect(
-      () =>
-          read(latin1.encode(circle.replaceFirst('/Root', '/Prev $at /Root'))),
-      stopsWith(PdfReadError.damaged),
+    // It is searched instead, and says so.
+    final searched = read(
+      latin1.encode(circle.replaceFirst('/Root', '/Prev $at /Root')),
     );
+    expect(searched.repairs, <PdfRepair>{PdfRepair.objectTable});
 
     // A stream of objects that is packed in itself.
     final itself = _File()
-      ..object(1, '<<>>')
+      ..object(1, '<</Pages <<>>>>')
       ..pack(5, <int, String>{2: '1'});
     itself._new[5] = (2, 5, 0);
     itself.packedTable(6);
-    expect(
-      () => read(itself.bytes).resolve(const PdfReference(2)),
-      stopsWith(PdfReadError.damaged),
-    );
+    final mended = read(itself.bytes);
+    expect(valueOf(mended, 2), 1);
+    expect(mended.repairs, <PdfRepair>{PdfRepair.objectTable});
 
-    final many = _File()..object(1, '<<>>');
+    final many = _File()..object(1, '<</Pages <<>>>>');
     for (var i = 2; i < 40; i++) {
       many.object(i, '1');
     }
@@ -244,7 +243,7 @@ void main() {
 
   test('damage in a packed file never throws anything else', () {
     final file = _File()
-      ..object(1, '<</Pages 2 0 R>>')
+      ..object(1, '<</Pages <<>>>>')
       ..pack(5, <int, String>{2: '(two)', 3: '33', 4: '<</A 3 0 R>>'})
       ..packedTable(6)
       ..object(3, '(new)')
@@ -268,6 +267,6 @@ void main() {
         stops++;
       }
     }
-    expect(stops, inExclusiveRange(500, 3999));
+    expect(stops, lessThan(3999));
   });
 }

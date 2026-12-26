@@ -1,0 +1,49 @@
+import 'dart:math';
+
+/// How a part of a page is moved, turned and stretched: a point goes to
+/// `(a x + c y + e, b x + d y + f)`.
+final class Matrix {
+  const Matrix(this.a, this.b, this.c, this.d, this.e, this.f);
+
+  const Matrix.move(double x, double y) : this(1, 0, 0, 1, x, y);
+
+  static const Matrix none = Matrix(1, 0, 0, 1, 0, 0);
+
+  final double a;
+  final double b;
+  final double c;
+  final double d;
+  final double e;
+  final double f;
+
+  /// First this one, then [next].
+  Matrix then(Matrix next) => Matrix(
+    a * next.a + b * next.c,
+    a * next.b + b * next.d,
+    c * next.a + d * next.c,
+    c * next.b + d * next.d,
+    e * next.a + f * next.c + next.e,
+    e * next.b + f * next.d + next.f,
+  );
+
+  Point<double> place(double x, double y) =>
+      Point<double>(a * x + c * y + e, b * x + d * y + f);
+
+  bool get isFinite =>
+      a.isFinite &&
+      b.isFinite &&
+      c.isFinite &&
+      d.isFinite &&
+      e.isFinite &&
+      f.isFinite;
+}
+
+/// The cosine and sine of [angle] in degrees. They are exact for the four ways a
+/// page can lie.
+(double, double) turnOf(int angle) => switch (angle) {
+  0 => (1, 0),
+  90 => (0, 1),
+  180 => (-1, 0),
+  270 => (0, -1),
+  _ => (cos(angle * pi / 180), sin(angle * pi / 180)),
+};

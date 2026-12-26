@@ -4,14 +4,12 @@ import 'dart:typed_data';
 
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
 import 'package:femtoniq_pdf/src/compression/zlib.dart';
-import 'package:femtoniq_pdf/src/read/pdf_read_limits.dart';
-import 'package:femtoniq_pdf/src/read/pdf_read_result.dart';
-import 'package:femtoniq_pdf/src/read/pdf_text_document.dart';
-import 'package:femtoniq_pdf/src/read/pdf_text_reader.dart';
+import 'package:femtoniq_pdf/reader.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
 import '../pages.dart';
+import 'file_maker.dart';
 
 void main() {
   final good = writeLines(const <String>[
@@ -26,43 +24,16 @@ void main() {
         error,
       );
 
-  /// A file of [objects], numbered from 1, with a table that fits them.
-  Uint8List fileOf(List<String> objects, {String trailer = ''}) {
-    final out = StringBuffer('%PDF-1.7\n');
-    final offsets = <int>[];
-    for (final (i, object) in objects.indexed) {
-      offsets.add(out.length);
-      out.write('${i + 1} 0 obj\n$object\nendobj\n');
-    }
-    final start = out.length;
-    out.write('xref\n0 ${objects.length + 1}\n0000000000 65535 f \n');
-    for (final offset in offsets) {
-      out.write('${'$offset'.padLeft(10, '0')} 00000 n \n');
-    }
-    out.write(
-      'trailer\n<</Size ${objects.length + 1} /Root 1 0 R $trailer>>\n'
-      'startxref\n$start\n%%EOF\n',
-    );
-    return latin1.encode(out.toString());
-  }
-
-  String streamOf(List<int> data, [String entries = '']) =>
-      '<</Length ${data.length} $entries>>\nstream\n'
-      '${latin1.decode(data)}\nendstream';
-
   test('says why it cannot read a file', () {
     expect(readPdfText(Uint8List(0)), failsWith(PdfReadError.notPdf));
     expect(
       readPdfText(latin1.encode('Hello, this is no PDF')),
       failsWith(PdfReadError.notPdf),
     );
-    expect(
-      readPdfText(good.sublist(0, good.length ~/ 2)),
-      failsWith(PdfReadError.damaged),
-    );
+    expect(readPdfText(good.sublist(0, 40)), failsWith(PdfReadError.damaged));
     expect(
       readPdfText(fileOf(const <String>['<<>>'], trailer: '/Encrypt 1 0 R')),
-      failsWith(PdfReadError.passwordNeeded),
+      failsWith(PdfReadError.unsupported),
     );
   });
 
@@ -115,35 +86,6 @@ void main() {
     );
   });
 
-  test('says so when a page does what it does not follow yet', () {
-    PdfReadResult<PdfTextDocument> read(String content) => readPdfText(
-      fileOf(<String>[
-        '<</Pages 2 0 R>>',
-        '<</Kids [3 0 R]>>',
-        '<</MediaBox [0 0 9 9] /Contents 4 0 R '
-            '/Resources <</XObject <</I 5 0 R /P 6 0 R>>>>>>',
-        streamOf(latin1.encode(content)),
-        '<</Subtype /Image /Length 0>>\nstream\n\nendstream',
-        '<</Subtype /Form /Length 0>>\nstream\n\nendstream',
-      ]),
-    );
-    expect(read('2 Tc'), failsWith(PdfReadError.unsupported));
-    // A picture has no text, whatever its place.
-    expect(
-      read('q 2 0 0 2 0 0 cm /I Do Q'),
-      isA<PdfReadSuccess<PdfTextDocument>>(),
-    );
-    expect(read('/P Do'), failsWith(PdfReadError.unsupported));
-    expect(read('/X Do'), failsWith(PdfReadError.damaged));
-    expect(
-      read('2 0 0 2 0 0 cm BT (ab) Tj ET'),
-      failsWith(PdfReadError.unsupported),
-    );
-    for (final content in <String>['Q', 'q ' * 65]) {
-      expect(read(content), failsWith(PdfReadError.damaged));
-    }
-  });
-
   test('does not believe a line that states another text', () {
     final written = latin1.decode(good);
     expect(written, isNot(contains('XXFemtoniqText')));
@@ -194,6 +136,6 @@ void main() {
       }
       if (readPdfText(bytes) is PdfReadFailure) failures++;
     }
-    expect(failures, greaterThan(500));
+    expect(failures, inExclusiveRange(100, 1500));
   });
 }

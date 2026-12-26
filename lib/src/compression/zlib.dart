@@ -30,28 +30,38 @@ final class ZlibTooLarge implements Exception {
 
 /// Unpacks zlib data into at most [limit] bytes. Throws [ZlibTooLarge] as soon
 /// as it goes past the limit, and a [FormatException] for broken data.
-Uint8List zlibExpand(Uint8List data, {required int limit}) {
-  if (data.length < 6 ||
+///
+/// With [onDamage], data that breaks off gives what came before, after a call of
+/// it.
+Uint8List zlibExpand(
+  Uint8List data, {
+  required int limit,
+  void Function()? onDamage,
+}) {
+  if (data.length < 2 ||
+      (data.length < 6 && onDamage == null) ||
       data[0] & 0x0F != 8 ||
       data[1] & 0x20 != 0 ||
       (data[0] << 8 | data[1]) % 31 != 0) {
     throw const FormatException('not zlib data');
   }
-  final Uint8List unpacked;
+  final output = _LimitedOutput(limit);
+  Uint8List soFar(String message) {
+    if (onDamage == null || output.length == 0) throw FormatException(message);
+    onDamage();
+    return output.getBytes();
+  }
+
   try {
-    unpacked = Inflate(
-      Uint8List.sublistView(data, 2),
-      output: _LimitedOutput(limit),
-    ).getBytes();
+    return Inflate(Uint8List.sublistView(data, 2), output: output).getBytes();
   } on ZlibTooLarge {
     rethrow;
   } on Exception catch (error) {
     // Whatever the version of `archive` calls it.
-    throw FormatException('broken deflate data: $error');
+    return soFar('broken deflate data: $error');
   } on RangeError {
-    throw const FormatException('broken deflate data');
+    return soFar('broken deflate data');
   }
-  return unpacked;
 }
 
 final class _LimitedOutput extends OutputMemoryStream {

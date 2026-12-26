@@ -21,17 +21,19 @@ const FilterSettings plainSettings = (
 );
 
 /// Undoes one filter of a stream (ISO 32000-1, section 7.4), into at most
-/// [limit] bytes. Throws only [ReadStopped].
+/// [limit] bytes. Throws only [ReadStopped]. With [onDamage], packed data that
+/// breaks off gives what came before.
 Uint8List undoFilter(
   String name,
   Uint8List data,
   FilterSettings settings, {
   required int limit,
+  void Function()? onDamage,
 }) {
   final output = _Output(limit);
   switch (name) {
     case 'FlateDecode' || 'Fl':
-      return _undoPredictor(_inflate(data, limit), settings);
+      return _undoPredictor(_inflate(data, limit, onDamage), settings);
     case 'LZWDecode' || 'LZW':
       _undoLzw(data, settings.earlyChange, output);
       return _undoPredictor(output.take(), settings);
@@ -73,9 +75,9 @@ final class _Output {
   Uint8List take() => _bytes.takeBytes();
 }
 
-Uint8List _inflate(Uint8List data, int limit) {
+Uint8List _inflate(Uint8List data, int limit, void Function()? onDamage) {
   try {
-    return zlibExpand(data, limit: limit);
+    return zlibExpand(data, limit: limit, onDamage: onDamage);
   } on ZlibTooLarge {
     throw const ReadStopped(PdfReadError.tooLarge, 'unpacked size');
   } on FormatException catch (error) {
