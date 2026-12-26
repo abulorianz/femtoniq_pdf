@@ -79,6 +79,10 @@ jobs:
         run: dart run example/edit.dart
       - name: Check the changed file with other programs
         run: python tool/check_edited.py build
+      - name: Draw every kind of chart, codes and links
+        run: dart run example/charts.dart
+      - name: Check the charts with other programs
+        run: python tool/check_charts.py build
       - name: Write the same data to PDF and Excel
         run: |
           dart pub get --directory example/excel

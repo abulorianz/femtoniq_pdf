@@ -80,6 +80,17 @@ Stage 1:
 | 49 | What about a cell that is not sure? | It is given, with how sure it is (certain, likely or weak) and why |
 | 50 | And a table over several pages? | It is one when its columns are the same. Repeated headings are left out, and each row says its page |
 
+0.5.0:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 51 | When does 1.0.0 come? | After 0.5.0 has been tried in a real app on a phone |
+| 52 | Which charts are there? | Bars, lines and circles, and the others: stacked, shares, areas, rings, points |
+| 53 | Are the values written on a chart? | Where there is room, and the app can change it. The first colour is green |
+| 54 | What else comes with them? | QR codes and barcodes, and links and bookmarks in the files we write. The password comes in a version of its own |
+| 55 | What about names that could be better? | They are gone through once before 1.0.0 and shown to the owner. An old name works for one more version, with a warning |
+| 56 | And the files from Word and Excel for the tests? | The owner makes them with commands that are written for him, with made-up names |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.

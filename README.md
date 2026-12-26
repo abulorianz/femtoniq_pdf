@@ -4,12 +4,15 @@ Write, read and change PDF files in pure Dart, with correct, searchable text in 
 languages: **Arabic, Kurdish Sorani, Kurdish Kurmanji, Turkish and English**. One line
 can mix them.
 
-![Four pages: text in five languages, an invoice, the same invoice with a stamp, and a page whose tables are found](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/overview.png)
+![Six pages: text in five languages, an invoice, charts, codes, an invoice with a stamp, and a page whose tables are found](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/overview.png)
 
 | You want to | Use | From |
 | --- | --- | --- |
 | Write pages of text, tables and pictures | `PdfDocumentWriter` | `femtoniq_pdf.dart` |
 | Write an invoice, a statement or a report with checked totals | `PdfReport` | `reports.dart` |
+| Draw bars, lines, areas and circles | `PdfBarChart` and others | `charts.dart` |
+| Add a QR code or a barcode | `PdfQrCode`, `PdfBarcode` | `codes.dart` |
+| Add links and bookmarks | `PdfLink`, `PdfBookmark` | `femtoniq_pdf.dart` |
 | Read the text and pictures of any PDF file | `openPdf`, `readPage` | `reader.dart` |
 | Read its tables as rows and cells | `readTables` | `reader.dart` |
 | Join, split, reorder and turn pages | `PdfEditor` | `editor.dart` |
@@ -180,6 +183,19 @@ By the Unicode rules, a number with spaces in it, such as a phone number, is
 read group by group from the right inside an Arabic line. Put it between
 U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u2069'`.
 
+**Links and bookmarks.** Any element can be a link, and any can be a bookmark, which
+readers show beside the pages:
+
+```dart
+pdf
+  ..add(PdfLink('https://example.com', PdfText('الموقع', style: blue)))
+  ..add(PdfLink.toPlace('terms', PdfText('الشروط'))) // It may come later.
+  ..add(PdfBookmark('الشروط', PdfText('الشروط', style: bold), name: 'terms'));
+```
+
+A `level` puts a bookmark below the one before it. A link to a name that is not in the
+file is an error when it is closed.
+
 ## Reports
 
 ![A sales report in Arabic and an invoice in English](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/reports.png)
@@ -262,6 +278,8 @@ with `copyWith`, or make a `PdfReportWords` for another language.
 `PdfReportHeader.toElement` gives the header alone. For a line of totals in a
 table of your own, `PdfTable.styled` takes rows with a ground and wide cells.
 
+A chart or a code goes above or below the table, in `beforeTable` and `afterTable`.
+
 Four reports in Arabic and English are in
 [`example/reports`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/reports):
 an invoice, an account statement with sums carried forward, a sales report with
@@ -269,6 +287,57 @@ groups in two currencies, and a stock report on a wide page.
 [`example/excel`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/excel)
 writes the same data to a PDF report and, with
 [`femtoniq_xlsx`](https://pub.dev/packages/femtoniq_xlsx), to an Excel file.
+
+## Charts
+
+![Bars, lines, areas, circles and points in Arabic](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/charts.png)
+
+```dart
+import 'package:femtoniq_pdf/charts.dart';
+
+pdf.add(
+  PdfBarChart(
+    title: 'مبيعات الفروع',
+    labels: ['كانون الثاني', 'شباط', 'آذار'],
+    series: [
+      PdfChartSeries('بغداد', ['1250000', '980000', '1410000']),
+      PdfChartSeries('البصرة', ['640000', null, '720000']), // None in February.
+    ],
+  ),
+);
+```
+
+| Chart | For | Options |
+| --- | --- | --- |
+| `PdfBarChart` | Comparing | `grouping`: beside each other, stacked or shares. `isHorizontal` for long names. `lines` for a target |
+| `PdfLineChart` | Change over time | `area`: filled or stacked. `startsAtZero` |
+| `PdfPieChart` | Parts of a whole | `hole: 0.6` for a ring |
+| `PdfScatterChart` | How two numbers go together | `acrossTitle`, `upTitle` |
+
+Values are exact texts, as in reports. They are written on the chart where all have
+room: `PdfChartValues.always` and `never` change that. Shares are rounded so that they
+are 100% together. In a document from right to left, the first label is at the right.
+
+`PdfChartLook` has the colours, green first, the lines and the texts. There are eight
+colours, chosen so that people who do not see all of them can tell neighbours apart. They
+are not used twice: name more for more series.
+
+## Codes
+
+```dart
+import 'package:femtoniq_pdf/codes.dart';
+
+pdf
+  ..add(PdfQrCode('https://example.com/pay/INV-1024', size: 90))
+  ..add(PdfBarcode.code128('INV-1024'))
+  ..add(PdfBarcode.ean13('629104150021')); // The last digit is worked out.
+```
+
+Each has the empty room around it that scanners need. One that is too long, or too wide
+for its place to be scanned, throws a `PdfCodeException`. For a QR code with a logo over
+its middle take `PdfQrCorrection.high`, and try it with a phone.
+[`example/charts.dart`](https://github.com/abulorianz/femtoniq_pdf/blob/main/example/charts.dart)
+has every chart, and codes and links.
 
 ## Read
 

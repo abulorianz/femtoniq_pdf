@@ -68,11 +68,29 @@ Tables: in `lib/src/read/`.
   row from a text that goes on.
 - `table_joiner.dart` joins tables over pages.
 
+0.4.1 is on pub.dev since 2026-12-26, from
+`4c586b6fbd3db29aa27845a9f6ece7a61f33e326`, and all tests pass on it.
+
+## 0.5.0, charts, codes and links
+
+Decisions 51 to 56. **It is not published**, and stays on the branch
+`feat/charts-codes-links` until its pull request is merged.
+
+- `lib/src/layout/pdf_drawing.dart` is what charts and codes are made of: an element
+  that draws itself with shapes. It is not a part of the API.
+- `lib/src/layout/laid_mark.dart` and `lib/src/document/page_marks.dart` are for links
+  and bookmarks.
+- `lib/src/code/` has the codes, and `lib/src/chart/` the charts: `chart_sheet.dart` has
+  what all share, and `chart_plot.dart` the axes.
+- The colours were chosen with a program that checks how far neighbours are apart for
+  people who do not see all colours, and against white. Check a change to them again.
+
 ## What to do next
 
-1. Merge and publish 0.4.1, if that is not done.
-2. The [`ROADMAP.md`](../ROADMAP.md) for 1.0.0. Its questions have not been put to the
-   owner yet. Put them to him first, all in one message.
+1. The files from Word and Excel: the owner has the commands that make them. Look for
+   private words in them before they go into the tests.
+2. Show him the names that could be better, and wait for his yes (decision 55).
+3. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**

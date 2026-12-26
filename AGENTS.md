@@ -39,7 +39,8 @@ half-way is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
 Each folder of `lib/src` has one job, and may use only those before it:
 
 `errors` · `compression` · `crypto` · `objects` · `unicode` → `font` · `bidi` · `image` →
-`shaping` → `write` · `read` · `layout` → `document` → `report` · `edit`
+`shaping` → `write` · `read` · `layout` → `code` · `document` → `report` · `edit` →
+`chart`
 
 Files are small, one job each.
 
@@ -64,6 +65,8 @@ dart run example/reports.dart
 python3 tool/check_report.py build
 dart run example/edit.dart
 python3 tool/check_edited.py build
+dart run example/charts.dart
+python3 tool/check_charts.py build
 dart pub get --directory example/excel
 dart analyze --fatal-infos example/excel
 dart run example/excel/bin/main.dart

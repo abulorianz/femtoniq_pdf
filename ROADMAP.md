@@ -146,9 +146,24 @@ compared cell by cell with what went in: all were the same.
 The 335 pages of a table of 10,000 rows, on a server with two cores, take 5.8 s to be
 found as one table, and 0.5 s to be written anew with a number drawn on each.
 
+## 0.5.0 — charts, codes and links
+
+- [x] Charts: bars (beside each other, stacked, as shares, across), lines, areas,
+      circles, rings and points. Values are exact, and shares are 100% together.
+- [x] QR codes, Code 128 and EAN-13.
+- [x] Links to the web and to places of the file, and bookmarks.
+- [ ] Files saved by Word and Excel among the tests.
+
+Measured on 2026-12-26: 243 QR codes of all kinds and lengths. 242 are the same dot by
+dot as those of ReportLab, which cannot make the last one, and OpenCV read 236 back, the
+last one among them. All 12 barcodes of Code 128 were read back with the table of
+ReportLab, and OpenCV read the EAN-13 from the page.
+
 ## 1.0.0
 
-- [ ] A stable API. Charts, once tables are solid.
+- [ ] 0.5.0 tried in a real app, on a phone (decision 51).
+- [ ] Names gone through once (decision 55).
+- [ ] A stable API.
 
 ## Later
 
@@ -157,5 +172,4 @@ Keeping everything of a file that is changed, forms too (decision 46).
 Reading the text of scanned pages (recognizing letters in pictures). Reading fax
 and JPEG 2000 pictures.
 
-Writing files with a password (AES-256), PDF/A, accessibility tags, QR and barcodes, links and
-bookmarks, forms, digital signatures, SVG, more languages.
+Writing files with a password (AES-256), PDF/A, accessibility tags, forms, digital signatures, SVG, more languages.

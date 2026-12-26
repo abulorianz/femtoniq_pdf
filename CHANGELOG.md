@@ -1,3 +1,18 @@
+## 0.5.0
+
+Charts, codes and links. What worked in 0.4.1 works as before.
+
+- Charts, in `package:femtoniq_pdf/charts.dart`: `PdfBarChart`, `PdfLineChart`,
+  `PdfPieChart` and `PdfScatterChart`. Bars stand beside each other, on each other or
+  as shares, upright or across, with lines over them. Areas can be stacked, and a circle
+  can be a ring. Values are exact texts, and are written where there is room.
+- `PdfQrCode` and `PdfBarcode`, in `package:femtoniq_pdf/codes.dart`. What a scanner
+  could not read is a `PdfCodeException`.
+- `PdfLink` to the web, a telephone number or a `PdfPlace` of the file, and
+  `PdfBookmark` for the list of contents beside the pages.
+- A header or footer without a colour of its own is black. Until now it could take the
+  colour of the last text on the page.
+
 ## 0.4.1
 
 - A stamp whose margins leave less than half of the page stands where they put it.
