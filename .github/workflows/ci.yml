@@ -75,6 +75,10 @@ jobs:
         run: dart run example/reports.dart
       - name: Check the reports with other programs
         run: python tool/check_report.py build
+      - name: Join files and draw on their pages
+        run: dart run example/edit.dart
+      - name: Check the changed file with other programs
+        run: python tool/check_edited.py build
       - name: Write the same data to PDF and Excel
         run: |
           dart pub get --directory example/excel

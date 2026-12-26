@@ -55,7 +55,16 @@ List<TextPiece> _once(List<TextPiece> pieces) {
   ];
 }
 
-List<TextBlock> _blocksIn(List<TextPiece> pieces) {
+List<TextBlock> _blocksIn(List<TextPiece> pieces) => <TextBlock>[
+  for (final line in blockLinesOf(pieces)) ...line.map(TextBlock.new),
+];
+
+/// The [pieces] line by line from the top down, each line cut where a gap is
+/// wider than [gap] times the size of its text.
+List<List<List<TextPiece>>> blockLinesOf(
+  List<TextPiece> pieces, {
+  double gap = 1,
+}) {
   final ordered = pieces.indexed.toList()
     ..sort((a, b) {
       final byBaseline = b.$2.baseline.compareTo(a.$2.baseline);
@@ -70,12 +79,15 @@ List<TextBlock> _blocksIn(List<TextPiece> pieces) {
     }
     lines.last.add(entry);
   }
-  return <TextBlock>[for (final line in lines) ..._blocksOf(line)];
+  return <List<List<TextPiece>>>[
+    for (final line in lines)
+      if (_blocksOf(line, gap) case final blocks when blocks.isNotEmpty) blocks,
+  ];
 }
 
 /// Cuts a line where a wide gap is, such as that between two columns. Blocks
 /// come in the order they were drawn.
-List<TextBlock> _blocksOf(List<(int, TextPiece)> line) {
+List<List<TextPiece>> _blocksOf(List<(int, TextPiece)> line, double gap) {
   final byPlace = line.toList()
     ..sort((a, b) {
       final order = a.$2.left.compareTo(b.$2.left);
@@ -84,7 +96,7 @@ List<TextBlock> _blocksOf(List<(int, TextPiece)> line) {
   final blocks = <List<(int, TextPiece)>>[];
   var right = double.negativeInfinity;
   for (final (index, piece) in byPlace) {
-    if (blocks.isEmpty || piece.left - right > piece.size) {
+    if (blocks.isEmpty || piece.left - right > piece.size * gap) {
       blocks.add(<(int, TextPiece)>[]);
     }
     blocks.last.add((index, piece));
@@ -94,10 +106,10 @@ List<TextBlock> _blocksOf(List<(int, TextPiece)> line) {
     block.sort((a, b) => a.$1.compareTo(b.$1));
   }
   blocks.sort((a, b) => a.first.$1.compareTo(b.first.$1));
-  return <TextBlock>[
+  return <List<TextPiece>>[
     for (final block in blocks)
       if (block.any((entry) => entry.$2.text.trim().isNotEmpty))
-        TextBlock(<TextPiece>[for (final (_, piece) in block) piece]),
+        <TextPiece>[for (final (_, piece) in block) piece],
   ];
 }
 

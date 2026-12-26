@@ -4,8 +4,9 @@
 /// Start with `openPdf`. A damaged file never throws; see `PdfReadResult`.
 library;
 
+export 'src/read/found_table.dart';
 export 'src/read/pdf_details.dart' show PdfDetails;
-export 'src/read/pdf_file.dart' show PdfFile, PdfPage, openPdf;
+export 'src/read/pdf_file.dart' show PdfFile, PdfPage, PdfTablesResult, openPdf;
 export 'src/read/pdf_page_text.dart';
 export 'src/read/pdf_picture.dart';
 export 'src/read/pdf_read_limits.dart';

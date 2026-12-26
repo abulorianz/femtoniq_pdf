@@ -13,6 +13,19 @@ String pdfNumberText(num value) {
   return short == '-0' ? '0' : short;
 }
 
+/// [value] as a PDF number with all of its digits, for one that comes from
+/// another file.
+String exactNumberText(num value) {
+  if (_thousandthsOf(value) case final whole? when whole / 1000 == value) {
+    return _textOf(whole);
+  }
+  final text = '$value';
+  // PDF has no powers of ten.
+  if (!text.contains('e')) return text;
+  final digits = value.toStringAsFixed(20);
+  return digits.contains('e') ? pdfNumberText(0) : digits;
+}
+
 /// The number that [pdfNumberText] states for [value].
 double pdfNumberValue(num value) {
   final whole = _thousandthsOf(value);

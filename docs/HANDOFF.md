@@ -20,8 +20,7 @@ and `lib/src/report/`, the rows at the end of a page are placed by
 `lib/src/document/table_pages.dart`, and the examples are in `example/reports`
 and `example/excel`. The version, the CHANGELOG and the README are set.
 
-**It is not published.** The owner wants fewer releases (decision 36), so it goes
-out with 0.3.0.
+It was not published on its own, and is part of 0.3.0 (decision 36).
 
 ## 0.3.0, reading
 
@@ -34,16 +33,41 @@ Decisions 37 to 43. The entry point is `lib/reader.dart`, and the code is in
   each code is, and `text_lines.dart` puts the letters into lines.
 - `pdf_file.dart` is what an app uses.
 
-The version, the CHANGELOG and the README are set. **Only the owner publishes.**
-Look at pub.dev first: if 0.3.0 is there, compare the published files with `main`,
-and see that the tag `v0.3.0` and the release on GitHub are made.
+**0.3.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)** since 2026-12-26,
+from `d7fe27fea6af4b339f98cc9d10911a7c84fed115`. The published files are those of
+`main` but for their line ends, which Windows changed; `.gitattributes` stops that
+from now on. All tests pass on the published files. **Only the owner publishes.**
 
-A PDF from Word and one from Excel would be good samples. There is none yet.
+A PDF from Word and one from Excel, with a table, would be good samples. There is none
+yet.
 
-## What to do next: 0.4.0, changing files
+## 0.4.0, changing files and reading tables
 
-See the [`ROADMAP.md`](../ROADMAP.md). Its questions have not been put to the owner
-yet. Put them to him first, all in one message.
+Decisions 44 to 50. All of it is on the branch `feat/change-files` until its pull
+request is merged. **It is not published.** Only the owner publishes.
+
+Changing: `lib/editor.dart` and `lib/src/edit/`.
+
+- `pdf_editor.dart` is what an app uses, and `edit_source.dart` is a file that pages
+  are taken from.
+- `object_copier.dart` copies objects as they are, with numbers in all their digits,
+  and `page_writer.dart` writes a page with what is drawn on it.
+- `page_notes.dart` keeps links and notes and draws fields into the page;
+  `bookmarks.dart`, `destinations.dart` and `layers.dart` do what they are named after.
+
+Tables: in `lib/src/read/`.
+
+- `drawn_lines.dart` collects the lines of a page and `line_grid.dart` makes boxes of
+  them; `lined_tables.dart` puts the text into the boxes.
+- `aligned_tables.dart` finds tables without lines, and `table_rows.dart` tells a new
+  row from a text that goes on.
+- `table_joiner.dart` joins tables over pages.
+
+## What to do next
+
+1. Merge and publish 0.4.0, if that is not done.
+2. The [`ROADMAP.md`](../ROADMAP.md) for 1.0.0. Its questions have not been put to the
+   owner yet. Put them to him first, all in one message.
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**
@@ -108,6 +132,7 @@ kept. After a change to shaping or to breaking lines, do the like again.
 
 ## Not verified
 
+- PDF files from Word and Excel, for text and for tables.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
 - A phone, for speed and memory.

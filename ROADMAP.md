@@ -131,15 +131,28 @@ Poppler finds were found too; the rest is in tables of fonts and in formulas. Th
 
 ## 0.4.0 — changing files
 
-- [ ] Merge, split, reorder and turn pages; add text or a stamp.
-- [ ] Tables as rows and cells, each with how sure it is. Never an invented
-      cell.
+- [x] Merge, split, reorder and turn pages; add text, a picture or a stamp. Links
+      and bookmarks lead to the same pages, and what is not kept is reported.
+- [x] Tables as rows and cells, each with how sure it is, by lines and by
+      alignment, and joined over pages. Never an invented cell.
+
+Measured on 2026-12-26: 747 files that other programs had left on a server were
+written anew. Up to six pages of each were drawn by PDFium before and after: no dot
+had changed. qpdf found a fault in one, which has the same fault in the original.
+
+Tables of 6 and 70 rows, printed by Chrome in six looks and by LibreOffice, were
+compared cell by cell with what went in: all were the same.
+
+The 335 pages of a table of 10,000 rows, on a server with two cores, take 5.8 s to be
+found as one table, and 0.5 s to be written anew with a number drawn on each.
 
 ## 1.0.0
 
 - [ ] A stable API. Charts, once tables are solid.
 
 ## Later
+
+Keeping everything of a file that is changed, forms too (decision 46).
 
 Reading the text of scanned pages (recognizing letters in pictures). Reading fax
 and JPEG 2000 pictures.
