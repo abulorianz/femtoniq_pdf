@@ -54,12 +54,13 @@ final class ChartSheet {
     ShapeLook(fill: PdfColor.white.rgb, opacity: 0.8),
   );
 
-  void line(double x1, double y1, double x2, double y2, PdfLine line) => draw(
-    DrawnShape()
-      ..moveTo(x1, y1)
-      ..lineTo(x2, y2),
-    ShapeLook(line: line.color.rgb, lineWidth: line.width),
-  );
+  void line(double x1, double y1, double x2, double y2, PdfLineStyle line) =>
+      draw(
+        DrawnShape()
+          ..moveTo(x1, y1)
+          ..lineTo(x2, y2),
+        ShapeLook(line: line.color.rgb, lineWidth: line.width),
+      );
 
   /// A text on one line, no wider than it needs.
   ChartLabel label(String text, {PdfColor? color, PdfTextStyle? style}) {

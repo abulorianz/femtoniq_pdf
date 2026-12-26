@@ -20,8 +20,8 @@ final class PdfChartLook {
     this.titleStyle,
     this.values = PdfChartValues.automatic,
     this.showsLegend,
-    this.gridLine = const PdfLine(color: PdfColor(0xE3E6E4)),
-    this.axisLine = const PdfLine(color: PdfColor(0x8C948F), width: 0.75),
+    this.gridLine = const PdfLineStyle(color: PdfColor(0xE3E6E4)),
+    this.axisLine = const PdfLineStyle(color: PdfColor(0x8C948F), width: 0.75),
     this.direction = PdfTextDirection.automatic,
   });
 
@@ -53,10 +53,10 @@ final class PdfChartLook {
   final bool? showsLegend;
 
   /// Behind the chart, one at each number of the axis. `null` for none.
-  final PdfLine? gridLine;
+  final PdfLineStyle? gridLine;
 
   /// Where the values are zero.
-  final PdfLine axisLine;
+  final PdfLineStyle axisLine;
 
   /// The side the first label stands at. Without one, that of the document.
   final PdfTextDirection direction;
@@ -67,8 +67,8 @@ final class PdfChartLook {
     PdfTextStyle? titleStyle,
     PdfChartValues? values,
     bool? showsLegend,
-    PdfLine? gridLine,
-    PdfLine? axisLine,
+    PdfLineStyle? gridLine,
+    PdfLineStyle? axisLine,
     PdfTextDirection? direction,
   }) => PdfChartLook(
     colors: colors ?? this.colors,

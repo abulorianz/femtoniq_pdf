@@ -88,7 +88,7 @@ Stage 1:
 | 52 | Which charts are there? | Bars, lines and circles, and the others: stacked, shares, areas, rings, points |
 | 53 | Are the values written on a chart? | Where there is room, and the app can change it. The first colour is green |
 | 54 | What else comes with them? | QR codes and barcodes, and links and bookmarks in the files we write. The password comes in a version of its own |
-| 55 | What about names that could be better? | They are gone through once before 1.0.0 and shown to the owner. An old name works for one more version, with a warning |
+| 55 | What about names that could be better? | They are gone through once before 1.0.0 and shown to the owner. An old name works for one more version, with a warning. Three were changed: `turn` to `rotate`, `PdfDetails` to `PdfFileDetails`, and `PdfLine` to `PdfLineStyle` |
 | 56 | And the files from Word and Excel for the tests? | The owner makes them with commands that are written for him, with made-up names |
 
 ## Inspiration, approved

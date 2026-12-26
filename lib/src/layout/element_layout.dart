@@ -91,7 +91,7 @@ final class ElementLayout {
         return LaidSpace(height);
       case PdfBox(:final child, :final padding, :final fill, :final border):
         final PdfBorder(:left, :top, :right, :bottom) = border;
-        <PdfLine?>[left, top, right, bottom].forEach(checkLine);
+        <PdfLineStyle?>[left, top, right, bottom].forEach(checkLine);
         return LaidFrame(
           lay(PdfPadding(padding, child), width, given),
           width,
@@ -392,7 +392,7 @@ final class ElementLayout {
     _check(insets.bottom, 'insets.bottom');
   }
 
-  static void checkLine(PdfLine? line) {
+  static void checkLine(PdfLineStyle? line) {
     if (line == null || line.width > 0 && line.width <= 100) return;
     throw ArgumentError.value(line.width, 'line.width', 'must be up to 100');
   }

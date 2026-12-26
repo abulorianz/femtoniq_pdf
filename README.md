@@ -427,7 +427,7 @@ final editor = PdfEditor()
   ..add(invoice) // A PdfFile, from openPdf.
   ..add(terms, pages: [0, 2])
   ..move(2, 0)
-  ..turn(1) // To the right. A second number says how many quarters.
+  ..rotate(1) // To the right. A second number says how many quarters.
   ..stamp(
     PdfStamp(
       PdfText('مدفوع', style: red),

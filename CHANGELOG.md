@@ -1,6 +1,13 @@
 ## 0.5.0
 
-Charts, codes and links. What worked in 0.4.1 works as before.
+Charts, codes and links. What worked in 0.4.1 works as before, but three names are now
+other ones. The old ones still work in this version, with a warning:
+
+| Old | New |
+| --- | --- |
+| `PdfEditor.turn` | `PdfEditor.rotate` |
+| `PdfDetails` | `PdfFileDetails` |
+| `PdfLine` | `PdfLineStyle` |
 
 - Charts, in `package:femtoniq_pdf/charts.dart`: `PdfBarChart`, `PdfLineChart`,
   `PdfPieChart` and `PdfScatterChart`. Bars stand beside each other, on each other or

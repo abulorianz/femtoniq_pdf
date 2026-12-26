@@ -40,7 +40,11 @@ PdfReadResult<PdfFile> openPdf(
   final allowed = limits ?? PdfReadLimits();
   return _guarded(() {
     final reader = PdfFileReader(bytes, allowed, password: password);
-    return PdfFile._(reader, pagesOf(reader, allowed), PdfDetails.of(reader));
+    return PdfFile._(
+      reader,
+      pagesOf(reader, allowed),
+      PdfFileDetails.of(reader),
+    );
   });
 }
 
@@ -60,7 +64,7 @@ final class PdfFile {
   final List<PageNode> _pages;
   final Map<int, TextFont> _fonts = <int, TextFont>{};
 
-  final PdfDetails details;
+  final PdfFileDetails details;
 
   int get pageCount => _pages.length;
 

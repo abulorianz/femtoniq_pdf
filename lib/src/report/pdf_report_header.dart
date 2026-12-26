@@ -39,7 +39,7 @@ final class PdfReportHeader {
   PdfElement toElement(PdfReportStyle style, PdfReportWords words) =>
       PdfColumn(<PdfElement>[
         _top(style, words),
-        PdfDivider(line: PdfLine(color: style.accent, width: 1.5)),
+        PdfDivider(line: PdfLineStyle(color: style.accent, width: 1.5)),
         if (details.isNotEmpty) _details(style),
       ], spacing: 8);
 

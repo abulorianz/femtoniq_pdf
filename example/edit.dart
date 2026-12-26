@@ -23,7 +23,7 @@ void main() {
     ..stamp(_logo, pages: <int>[1])
     ..stamp(_number)
     // The page on its side, with what is drawn on it still upright.
-    ..turn(2);
+    ..rotate(2);
 
   final bytes = PdfBytes();
   final result = editor.write(bytes);
@@ -42,7 +42,9 @@ final PdfStamp _paid = PdfStamp(
   PdfBox(
     PdfText('مدفوع', style: _red),
     padding: const PdfInsets.symmetric(horizontal: 18, vertical: 2),
-    border: const PdfBorder.all(PdfLine(width: 3, color: PdfColor(0xC62828))),
+    border: const PdfBorder.all(
+      PdfLineStyle(width: 3, color: PdfColor(0xC62828)),
+    ),
   ),
   style: style.text,
   angle: 20,

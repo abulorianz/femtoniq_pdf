@@ -87,10 +87,10 @@ Decisions 51 to 56. **It is not published**, and stays on the branch
 
 ## What to do next
 
-1. The files from Word and Excel: the owner has the commands that make them. Look for
+1. The files from Word and Excel: `tool/office_samples.ps1` makes them on the owner's
+   computer. Look for
    private words in them before they go into the tests.
-2. Show him the names that could be better, and wait for his yes (decision 55).
-3. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
+2. Merge and publish 0.5.0. He then tries it in an app on a phone (decision 51).
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**

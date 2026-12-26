@@ -162,7 +162,8 @@ ReportLab, and OpenCV read the EAN-13 from the page.
 ## 1.0.0
 
 - [ ] 0.5.0 tried in a real app, on a phone (decision 51).
-- [ ] Names gone through once (decision 55).
+- [x] Names gone through once (decision 55): three have new ones.
+- [ ] The old names taken out.
 - [ ] A stable API.
 
 ## Later

@@ -16,8 +16,8 @@ final class PdfColor {
 }
 
 /// How a line is drawn. [width] is in points.
-final class PdfLine {
-  const PdfLine({this.color = PdfColor.black, this.width = 0.5});
+final class PdfLineStyle {
+  const PdfLineStyle({this.color = PdfColor.black, this.width = 0.5});
 
   final PdfColor color;
   final double width;
@@ -27,11 +27,15 @@ final class PdfLine {
 final class PdfBorder {
   const PdfBorder({this.left, this.top, this.right, this.bottom});
 
-  const PdfBorder.all(PdfLine line)
+  const PdfBorder.all(PdfLineStyle line)
     : this(left: line, top: line, right: line, bottom: line);
 
-  final PdfLine? left;
-  final PdfLine? top;
-  final PdfLine? right;
-  final PdfLine? bottom;
+  final PdfLineStyle? left;
+  final PdfLineStyle? top;
+  final PdfLineStyle? right;
+  final PdfLineStyle? bottom;
 }
+
+/// The old name of [PdfLineStyle].
+@Deprecated('Use PdfLineStyle. This goes away in 1.0.0.')
+typedef PdfLine = PdfLineStyle;

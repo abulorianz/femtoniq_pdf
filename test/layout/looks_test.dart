@@ -101,8 +101,8 @@ void main() {
     PdfTextDirection direction = PdfTextDirection.leftToRight,
   }) => drawn(layoutOf(direction).lay(element, width));
 
-  const red = PdfLine(color: PdfColor(0xFF0000), width: 2);
-  const blue = PdfLine(color: PdfColor(0x0000FF), width: 1);
+  const red = PdfLineStyle(color: PdfColor(0xFF0000), width: 2);
+  const blue = PdfLineStyle(color: PdfColor(0x0000FF), width: 1);
   const ground = PdfColor(0xEEEEEE);
 
   group('a box', () {
@@ -155,7 +155,7 @@ void main() {
 
   test('refuses a line without a width', () {
     for (final width in const <double>[0, -1, double.nan, 101]) {
-      final line = PdfLine(width: width);
+      final line = PdfLineStyle(width: width);
       for (final element in <PdfElement>[
         PdfDivider(line: line),
         PdfBox(const PdfSpace(1), border: PdfBorder(top: line)),

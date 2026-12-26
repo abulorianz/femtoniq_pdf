@@ -197,7 +197,7 @@ final class LaidTable extends LaidBox {
 final class TableEdge {
   const TableEdge(this._line, {required this.left, required this.width});
 
-  final PdfLine _line;
+  final PdfLineStyle _line;
   final double left;
   final double width;
 

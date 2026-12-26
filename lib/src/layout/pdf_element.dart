@@ -103,9 +103,9 @@ final class PdfBox extends PdfElement {
 
 /// A line across the place it stands in.
 final class PdfDivider extends PdfElement {
-  const PdfDivider({this.line = const PdfLine()});
+  const PdfDivider({this.line = const PdfLineStyle()});
 
-  final PdfLine line;
+  final PdfLineStyle line;
 }
 
 /// A picture.

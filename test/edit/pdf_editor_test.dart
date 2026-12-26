@@ -66,7 +66,7 @@ void main() {
       PdfPage turned(int quarters) => Edited(
         PdfEditor()
           ..add(file)
-          ..turn(0, quarters),
+          ..rotate(0, quarters),
       ).pageAt(0);
       expect((turned(0).width, turned(0).height), (100, 200));
       expect((turned(1).width, turned(1).height), (200, 100));
@@ -94,13 +94,21 @@ void main() {
       expect(page.resources['Font'], isA<PdfDictionary>());
     });
 
+    test('are turned by the old name too, until 1.0.0', () {
+      final editor = PdfEditor()
+        ..add(openFile(pageOf('')))
+        // ignore: deprecated_member_use_from_same_package
+        ..turn(0);
+      expect(Edited(editor).pages.single.turns, 1);
+    });
+
     test('are asked for by a wrong index', () {
       final file = fileWith(<String>['a']);
       expect(() => PdfEditor().add(file, pages: <int>[1]), throwsRangeError);
       final editor = PdfEditor()..add(file);
       expect(() => editor.removeAt(1), throwsRangeError);
       expect(() => editor.move(0, 1), throwsRangeError);
-      expect(() => editor.turn(-1), throwsRangeError);
+      expect(() => editor.rotate(-1), throwsRangeError);
       expect(editor.pageCount, 1);
     });
 
