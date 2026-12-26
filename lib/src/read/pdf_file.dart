@@ -1,7 +1,10 @@
 import 'dart:typed_data';
 
 import 'page_content.dart';
+import 'found_table.dart';
+import 'page_tables.dart';
 import 'page_tree.dart';
+import 'table_joiner.dart';
 import 'pdf_details.dart';
 import 'pdf_file_reader.dart';
 import 'pdf_page_text.dart';
@@ -90,7 +93,14 @@ final class PdfFile {
       final pictures = <PdfPagePicture>[
         for (final placed in content.pictures) _pictureOf(placed),
       ];
+      final hasVisibleText = content.hasVisibleText;
       return PdfPage(
+        findTables: () => tablesOf(
+          content.pieces,
+          content.lines,
+          page: index,
+          isRecognized: !hasVisibleText,
+        ),
         text: PdfPageText(
           width: width,
           height: height,
@@ -106,7 +116,7 @@ final class PdfFile {
         ),
         pictures: pictures,
         isScanned:
-            !content.hasVisibleText &&
+            !hasVisibleText &&
             _covered(pictures, width, height) > width * height * 0.7,
       );
     });
@@ -132,6 +142,24 @@ final class PdfFile {
     );
   }
 
+  /// Reads the tables of these [pages], or of all. A table that goes on over
+  /// several pages is one: its columns are the same on each, and headings that
+  /// are repeated are left out. Each row says the page it stands on.
+  PdfTablesResult readTables({Iterable<int>? pages}) {
+    final failures = <int, PdfReadFailure<PdfPage>>{};
+    final joiner = TableJoiner(pageCount);
+    for (final index
+        in pages ?? Iterable<int>.generate(pageCount, (index) => index)) {
+      switch (readPage(index)) {
+        case PdfReadSuccess(:final value):
+          joiner.add(index, value.text, value._placed);
+        case final PdfReadFailure<PdfPage> failure:
+          failures[index] = failure;
+      }
+    }
+    return PdfTablesResult(joiner.tables, failures);
+  }
+
   static double _least(double a, double b) => a < b ? a : b;
   static double _most(double a, double b) => a > b ? a : b;
 
@@ -148,19 +176,44 @@ final class PdfFile {
   });
 }
 
+/// The tables of a file.
+final class PdfTablesResult {
+  const PdfTablesResult(this.tables, this.failures);
+
+  final List<PdfFoundTable> tables;
+
+  /// The pages that could not be read, by their index. **Their tables are
+  /// missing.**
+  final Map<int, PdfReadFailure<PdfPage>> failures;
+}
+
 /// The inside of a [file], for the parts of this package that build on it.
 ({PdfFileReader reader, List<PageNode> pages}) partsOfFile(PdfFile file) =>
     (reader: file._reader, pages: file._pages);
 
 /// A page of a file.
 final class PdfPage {
-  const PdfPage({
+  PdfPage({
     required this.text,
     required this.pictures,
     required this.isScanned,
-  });
+    List<PlacedTable> Function()? findTables,
+  }) : _findTables = findTables;
 
   final PdfPageText text;
+
+  final List<PlacedTable> Function()? _findTables;
+  late final List<PlacedTable> _placed =
+      _findTables?.call() ?? const <PlacedTable>[];
+
+  /// The tables of the page, from the top down. They are looked for when they
+  /// are first asked for. For tables that go on over pages, see
+  /// [PdfFile.readTables].
+  ///
+  /// **A cell that is not certain says so**: see [PdfFoundCell.confidence].
+  late final List<PdfFoundTable> tables = <PdfFoundTable>[
+    for (final placed in _placed) placed.table,
+  ];
 
   /// In the order they are drawn, the lowest first.
   final List<PdfPagePicture> pictures;

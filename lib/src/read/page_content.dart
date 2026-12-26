@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../bidi/drawn_line.dart';
 import '../objects/pdf_object.dart';
+import 'drawn_lines.dart';
 import 'inline_picture.dart';
 import 'matrix.dart';
 import 'pdf_file_reader.dart';
@@ -48,6 +49,11 @@ final class PageContent {
   final List<TextPiece> pieces = <TextPiece>[];
   final List<PlacedPicture> pictures = <PlacedPicture>[];
   final Map<TextFont, UnreadLetters> unread = <TextFont, UnreadLetters>{};
+
+  final DrawnLines _lines = DrawnLines();
+
+  /// The straight lines of the page.
+  List<DrawnLine> get lines => _lines.found;
 
   /// Whether some text is drawn, and not only there to be searched.
   var hasVisibleText = false;
@@ -121,6 +127,20 @@ final class PageContent {
         if (_saved.isNotEmpty) _state = _saved.removeLast();
       case 'cm':
         _state.page = matrix().then(_state.page);
+      case 'm' || 'l' || 'c' || 'v' || 'y' || 're':
+        _follow(command, operands);
+      case 'h':
+        _lines.close();
+      case 'S' || 'B' || 'B*':
+        _lines.paint(isStroked: true);
+      case 's' || 'b' || 'b*':
+        _lines
+          ..close()
+          ..paint(isStroked: true);
+      case 'f' || 'F' || 'f*':
+        _lines.paint(isStroked: false);
+      case 'n':
+        _lines.forget();
       case 'Do':
         _draw(at(0), resources, depth);
       case 'BT':
@@ -175,6 +195,26 @@ final class PageContent {
         _openMarked(at(1), resources);
       case 'EMC':
         _closeMarked();
+    }
+  }
+
+  /// The path is only needed for tables: a page with a damaged one can still be
+  /// read.
+  void _follow(String command, List<PdfObject> operands) {
+    final numbers = <double>[
+      for (final operand in operands)
+        if (operand case PdfNumber(:final value)) value.toDouble(),
+    ];
+    final page = _state.page;
+    switch ((command, numbers)) {
+      case ('m', [final x, final y]):
+        _lines.moveTo(x, y, page);
+      case ('l', [final x, final y]):
+        _lines.lineTo(x, y, page);
+      case ('c' || 'v' || 'y', [..., final x, final y]):
+        _lines.curveTo(x, y, page);
+      case ('re', [final x, final y, final width, final height]):
+        _lines.addBox(x, y, width, height, page);
     }
   }
 
