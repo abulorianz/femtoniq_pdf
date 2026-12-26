@@ -59,6 +59,8 @@ jobs:
         run: python tool/harfbuzz_expected.py --check
       - name: The fonts in the tests are the font files
         run: python tool/font_to_dart.py --check
+      - name: The files of other programs in the tests are what they are
+        run: python tool/pdf_samples.py --check
       - name: Get the official Unicode files, checked by SHA-256
         run: python tool/unicode_tables.py --download build/ucd
       - name: The Unicode tables come from those files

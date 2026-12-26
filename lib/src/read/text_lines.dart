@@ -1,35 +1,82 @@
+import 'dart:math';
+
 import '../bidi/bidi_class.dart';
-import '../bidi/drawn_line.dart';
-import '../shaping/arabic_joining.dart';
-import 'pdf_text_document.dart';
+import 'line_units.dart';
+import 'matrix.dart';
+import 'pdf_page_text.dart';
+import 'reading_order.dart';
 import 'text_pieces.dart';
 
-/// Puts the pieces of a page into lines, top down, each in the order it was
-/// typed.
+/// Puts the pieces of a page into lines, in reading order, each in the order it
+/// was typed.
 List<PdfTextLine> linesOf(List<TextPiece> pieces) {
+  // Turned text, such as a stamp, has lines of its own.
+  final byAngle = <int, List<TextPiece>>{};
+  for (final piece in pieces) {
+    (byAngle[piece.angle] ??= <TextPiece>[]).add(piece);
+  }
+  final angles = byAngle.keys.toList()..sort();
+  return <PdfTextLine>[
+    for (final angle in angles)
+      for (final block in inReadingOrder(_blocksIn(_once(byAngle[angle]!))))
+        _read(block.pieces),
+  ];
+}
+
+/// Leaves out letters that are drawn twice at one place to look bold.
+List<TextPiece> _once(List<TextPiece> pieces) {
+  final seen = <(String, int, int), TextPiece>{};
+  bool isAgain(TextPiece piece) {
+    if (piece.line != null || piece.right <= piece.left) return false;
+    final step = max(piece.size * 0.1, 0.01);
+    // Narrow letters may stand close to each other.
+    final near = min(step, (piece.right - piece.left) * 0.4);
+    final (x, y) = (
+      (piece.left / step).round(),
+      (piece.baseline / step).round(),
+    );
+    for (var i = -1; i <= 1; i++) {
+      for (var j = -1; j <= 1; j++) {
+        final other = seen[(piece.text, x + i, y + j)];
+        if (other != null &&
+            (other.left - piece.left).abs() < near &&
+            (other.baseline - piece.baseline).abs() < near) {
+          return true;
+        }
+      }
+    }
+    seen[(piece.text, x, y)] = piece;
+    return false;
+  }
+
+  return <TextPiece>[
+    for (final piece in pieces)
+      if (!isAgain(piece)) piece,
+  ];
+}
+
+List<TextBlock> _blocksIn(List<TextPiece> pieces) {
   final ordered = pieces.indexed.toList()
     ..sort((a, b) {
       final byBaseline = b.$2.baseline.compareTo(a.$2.baseline);
       return byBaseline != 0 ? byBaseline : a.$1.compareTo(b.$1);
     });
-  final lines = <List<TextPiece>>[];
-  for (final (_, piece) in ordered) {
+  final lines = <List<(int, TextPiece)>>[];
+  for (final entry in ordered) {
+    final piece = entry.$2;
     if (lines.isEmpty ||
-        lines.last.first.baseline - piece.baseline > piece.size.abs() * 0.3) {
-      lines.add(<TextPiece>[]);
+        lines.last.first.$2.baseline - piece.baseline > piece.size * 0.3) {
+      lines.add(<(int, TextPiece)>[]);
     }
-    lines.last.add(piece);
+    lines.last.add(entry);
   }
-  return <PdfTextLine>[
-    for (final line in lines)
-      for (final block in _blocksOf(line)) _read(block),
-  ];
+  return <TextBlock>[for (final line in lines) ..._blocksOf(line)];
 }
 
 /// Cuts a line where a wide gap is, such as that between two columns. Blocks
 /// come in the order they were drawn.
-List<List<TextPiece>> _blocksOf(List<TextPiece> line) {
-  final byPlace = line.indexed.toList()
+List<TextBlock> _blocksOf(List<(int, TextPiece)> line) {
+  final byPlace = line.toList()
     ..sort((a, b) {
       final order = a.$2.left.compareTo(b.$2.left);
       return order != 0 ? order : a.$1.compareTo(b.$1);
@@ -37,7 +84,7 @@ List<List<TextPiece>> _blocksOf(List<TextPiece> line) {
   final blocks = <List<(int, TextPiece)>>[];
   var right = double.negativeInfinity;
   for (final (index, piece) in byPlace) {
-    if (blocks.isEmpty || piece.left - right > piece.size.abs()) {
+    if (blocks.isEmpty || piece.left - right > piece.size) {
       blocks.add(<(int, TextPiece)>[]);
     }
     blocks.last.add((index, piece));
@@ -47,90 +94,113 @@ List<List<TextPiece>> _blocksOf(List<TextPiece> line) {
     block.sort((a, b) => a.$1.compareTo(b.$1));
   }
   blocks.sort((a, b) => a.first.$1.compareTo(b.first.$1));
-  return <List<TextPiece>>[
+  return <TextBlock>[
     for (final block in blocks)
-      <TextPiece>[for (final (_, piece) in block) piece],
+      if (block.any((entry) => entry.$2.text.trim().isNotEmpty))
+        TextBlock(<TextPiece>[for (final (_, piece) in block) piece]),
   ];
 }
 
 PdfTextLine _read(List<TextPiece> pieces) {
-  final drawn = _drawnTexts(pieces);
+  final units = unitsOf(pieces);
   final stated = pieces.first.line;
   final isStated =
       stated != null &&
       pieces.every((piece) => identical(piece.line, stated)) &&
-      _isSameText(stated.text, drawn.join());
-  var left = pieces.first.left;
-  var right = pieces.first.right;
-  for (final piece in pieces) {
-    if (piece.left < left) left = piece.left;
-    if (piece.right > right) right = piece.right;
-  }
+      _isSameText(stated.text, units.map((unit) => unit.text).join());
+  final spaced = isStated ? units : withSpaces(units);
+  final text = isStated
+      ? stated.text
+      : typedOrder(spaced).map((piece) => piece.text).join();
+  final first = pieces.first;
+  final box = _boxOf(pieces.map(placeOfPiece), first.angle);
+  final start = pieces.map((piece) => piece.left).reduce(min);
   return PdfTextLine(
-    text: isStated ? stated.text : typedTextOf(drawn),
-    left: left,
-    right: right,
-    baseline: pieces.first.baseline,
+    text: text,
+    left: box.left,
+    right: box.right,
+    top: box.top,
+    bottom: box.bottom,
+    baseline: _back(start, first.baseline, first.angle).y,
+    size: first.size,
+    angle: first.angle,
+    findWords: () => _wordsOf(spaced, text, first.angle),
   );
 }
 
-/// The texts of [pieces] from left to right, each letter with its marks.
-List<String> _drawnTexts(List<TextPiece> pieces) {
-  final units = <({String text, double left, int index})>[];
-  // Marks that wait for the letter they are drawn in front of.
-  final waiting = <TextPiece>[];
-  for (final piece in pieces) {
-    if (piece.text.isEmpty) continue;
-    if (piece.text.runes.every(isArabicMark)) {
-      waiting.add(piece);
-      continue;
-    }
-    // Places in a file are rounded. Two pieces at one place, such as a letter
-    // and an invisible joiner, keep the order they were drawn in.
-    final before = units.isEmpty ? double.nan : units.last.left;
-    final isSamePlace = _isSamePlace(piece, before);
-    if (waiting.isNotEmpty && !_isSamePlace(piece, waiting.last.left)) {
-      _addToLast(units, waiting);
-    }
-    units.add((
-      // From left to right, the last mark comes first.
-      text: piece.text + _join(waiting.reversed),
-      left: isSamePlace ? before : piece.left,
-      index: units.length,
-    ));
-    waiting.clear();
-  }
-  if (waiting.isNotEmpty) _addToLast(units, waiting);
-  units.sort((a, b) {
-    final byPlace = a.left.compareTo(b.left);
-    return byPlace != 0 ? byPlace : a.index.compareTo(b.index);
-  });
-  return <String>[for (final unit in units) unit.text];
+Point<double> _back(double along, double up, int angle) {
+  if (angle == 0) return Point<double>(along, up);
+  final (cosine, sine) = turnOf(angle);
+  return Point<double>(along * cosine - up * sine, along * sine + up * cosine);
 }
 
-bool _isSamePlace(TextPiece piece, double left) =>
-    (piece.left - left).abs() < piece.size.abs() * 0.001;
+/// The box around [places] on the page itself.
+LinePlace _boxOf(Iterable<LinePlace> places, int angle) {
+  final all = around(places);
+  if (angle == 0) return all;
+  final corners = <Point<double>>[
+    _back(all.left, all.top, angle),
+    _back(all.right, all.top, angle),
+    _back(all.left, all.bottom, angle),
+    _back(all.right, all.bottom, angle),
+  ];
+  return (
+    left: corners.map((corner) => corner.x).reduce(min),
+    right: corners.map((corner) => corner.x).reduce(max),
+    top: corners.map((corner) => corner.y).reduce(max),
+    bottom: corners.map((corner) => corner.y).reduce(min),
+  );
+}
 
-String _join(Iterable<TextPiece> pieces) =>
-    <String>[for (final piece in pieces) piece.text].join();
-
-/// Marks with no letter at their place go with the one drawn before them, or
-/// stand alone at the start.
-void _addToLast(
-  List<({String text, double left, int index})> units,
-  List<TextPiece> marks,
-) {
-  if (units.isEmpty) {
-    units.add((text: _join(marks.reversed), left: marks.first.left, index: 0));
-  } else {
-    final last = units.removeLast();
-    units.add((
-      text: last.text + _join(marks),
-      left: last.left,
-      index: last.index,
-    ));
+/// The words of a line, in the order of its [text].
+List<PdfTextWord> _wordsOf(List<LineUnit> units, String text, int angle) {
+  final words = <PdfTextWord>[];
+  final letters = StringBuffer();
+  var places = <LinePlace>[];
+  void end() {
+    if (places.isEmpty) return;
+    final box = _boxOf(places, angle);
+    words.add(
+      PdfTextWord(
+        text: '$letters',
+        left: box.left,
+        right: box.right,
+        top: box.top,
+        bottom: box.bottom,
+      ),
+    );
+    letters.clear();
+    places = <LinePlace>[];
   }
-  marks.clear();
+
+  for (final (:place, text: typed) in typedOrder(units)) {
+    final parts = typed.split(RegExp(r'\s+'));
+    final unit = units[place].place;
+    for (final (i, part) in parts.indexed) {
+      if (i > 0) end();
+      if (part.isEmpty) continue;
+      letters.write(part);
+      places.add(unit);
+    }
+  }
+  end();
+  // A line that states its text knows better how its words are typed.
+  final stated = text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
+  if (stated.length != words.length) return words;
+  final typed = stated.toList();
+  return <PdfTextWord>[
+    for (final (i, word) in words.indexed)
+      if (_isSameText(typed[i], word.text))
+        PdfTextWord(
+          text: typed[i],
+          left: word.left,
+          right: word.right,
+          top: word.top,
+          bottom: word.bottom,
+        )
+      else
+        word,
+  ];
 }
 
 /// Whether [stated] has the characters of [drawn], in any order. A file cannot

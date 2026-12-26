@@ -1,3 +1,18 @@
+## 0.3.0
+
+Reading. 0.2.0 was not published on its own, and is in this version.
+
+- `openPdf`, in `package:femtoniq_pdf/reader.dart`, opens files of any program,
+  with packed tables and later changes, and `PdfFile.readPage` reads a page.
+- Text line by line in reading order, with places, and the words of each line when
+  they are asked for. Letters that cannot be read are counted, with the reason.
+- Files locked with RC4, AES-128 and AES-256, with the password of the user or the
+  owner, or with none when none is needed.
+- Damaged files are mended where they can be, and `PdfFile.repairs` says so.
+- Pictures as PNG or JPEG files, and pages that are only scanned.
+- The title, the author, the dates and other details.
+- Files never throw. Each failure has a fixed code, and there are limits.
+
 ## 0.2.0
 
 Reports with exact amounts. What worked in 0.1.0 works as before.

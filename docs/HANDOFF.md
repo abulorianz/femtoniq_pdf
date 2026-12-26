@@ -20,14 +20,30 @@ and `lib/src/report/`, the rows at the end of a page are placed by
 `lib/src/document/table_pages.dart`, and the examples are in `example/reports`
 and `example/excel`. The version, the CHANGELOG and the README are set.
 
-**The owner publishes it.** Look at pub.dev first: if 0.2.0 is there, compare the
-published files with `main`, and see that the tag `v0.2.0` and the release on
-GitHub are made. If it is not, that is the next step.
+**It is not published.** The owner wants fewer releases (decision 36), so it goes
+out with 0.3.0.
 
-## What to do next: 0.3.0, reading
+## 0.3.0, reading
 
-See the [`ROADMAP.md`](../ROADMAP.md). Its open questions have not been put to the
-owner yet. Put them to him first, all in one message.
+Decisions 37 to 43. The entry point is `lib/reader.dart`, and the code is in
+`lib/src/read/` and `lib/src/crypto/`:
+
+- `pdf_file_reader.dart` finds the objects, mends a damaged file with
+  `object_search.dart`, and unlocks it with `unlocking.dart`.
+- `page_content.dart` follows the commands of a page, `text_font.dart` says what
+  each code is, and `text_lines.dart` puts the letters into lines.
+- `pdf_file.dart` is what an app uses.
+
+The version, the CHANGELOG and the README are set. **Only the owner publishes.**
+Look at pub.dev first: if 0.3.0 is there, compare the published files with `main`,
+and see that the tag `v0.3.0` and the release on GitHub are made.
+
+A PDF from Word and one from Excel would be good samples. There is none yet.
+
+## What to do next: 0.4.0, changing files
+
+See the [`ROADMAP.md`](../ROADMAP.md). Its questions have not been put to the owner
+yet. Put them to him first, all in one message.
 
 **Show him pictures of whatever has a look, and wait for his yes, before
 merging.**

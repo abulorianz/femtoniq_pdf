@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
-import 'package:femtoniq_pdf/src/read/pdf_text_document.dart';
+import 'package:femtoniq_pdf/reader.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_bold.dart';
