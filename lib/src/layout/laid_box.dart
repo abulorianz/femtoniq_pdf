@@ -1,11 +1,13 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import '../image/pdf_image.dart';
 import '../shaping/shaped_line.dart';
+import '../write/drawn_shape.dart';
 import 'pdf_color.dart';
 import 'pdf_text_style.dart';
 
 part 'laid_frame.dart';
+part 'laid_mark.dart';
 
 /// Where laid out boxes are drawn. Places are counted in points from the left
 /// and top edges of the page.
@@ -32,6 +34,21 @@ abstract interface class PageCanvas {
     double width,
     double height,
   );
+
+  /// Draws [shape] from [x] and [top] on.
+  void drawShape(DrawnShape shape, double x, double top, ShapeLook look);
+
+  /// Makes a place of the page lead somewhere.
+  void addLink(
+    double x,
+    double top,
+    double width,
+    double height,
+    LinkTarget target,
+  );
+
+  /// Says that something others lead to starts at [top].
+  void addPlace(double top, PlaceMark mark);
 }
 
 /// An element whose lines and places are known, for a width.

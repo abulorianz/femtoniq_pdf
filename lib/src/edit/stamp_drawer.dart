@@ -10,6 +10,7 @@ import '../shaping/line_shaper.dart';
 import '../write/font_set.dart';
 import '../write/image_set.dart';
 import '../write/language_tag.dart';
+import '../write/opacity_set.dart';
 import '../write/page_content.dart';
 import '../write/pdf_file_writer.dart';
 import 'pdf_stamp.dart';
@@ -21,6 +22,7 @@ final class StampDrawer {
   final PdfFileWriter _file;
   final FontSet _fonts = FontSet();
   late final ImageSet _images = ImageSet(_file);
+  final OpacitySet _opacities = OpacitySet();
   PdfReference? _resources;
   final Map<PdfStamp, ElementLayout> _layouts =
       Map<PdfStamp, ElementLayout>.identity();
@@ -41,8 +43,14 @@ final class StampDrawer {
     // A little more, so that no line breaks for a rounded number.
     final width = stamp.width ?? layout.naturalWidth(element) + 0.01;
     final box = layout.lay(element, max(width, 0.01));
-    final page = DrawnPage(box.height, PageContent(_fonts, _images));
+    final page = DrawnPage(
+      box.height,
+      PageContent(_fonts, _images, _opacities),
+    );
     box.paint(page, 0, 0);
+    if (page.links.isNotEmpty || page.places.isNotEmpty) {
+      throw ArgumentError('a stamp cannot hold links or bookmarks');
+    }
 
     // Some letters reach out of their line.
     final over = max(box.height, stamp.style.size);
@@ -126,6 +134,7 @@ final class StampDrawer {
       PdfDictionary(<String, PdfObject>{
         'Font': _fonts.write(_file),
         'XObject': _images.names,
+        'ExtGState': ?_opacities.states,
       }),
     );
   }

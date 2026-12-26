@@ -13,7 +13,7 @@ export 'src/errors/pdf_text_exception.dart';
 export 'src/font/pdf_font.dart' show PdfFont;
 export 'src/image/pdf_image.dart';
 export 'src/layout/pdf_color.dart';
-export 'src/layout/pdf_element.dart';
+export 'src/layout/pdf_element.dart' hide DrawingTools, PdfDrawing;
 export 'src/layout/pdf_page_format.dart';
 export 'src/layout/pdf_table_look.dart';
 export 'src/layout/pdf_text_style.dart';

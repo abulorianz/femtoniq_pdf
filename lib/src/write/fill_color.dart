@@ -10,10 +10,12 @@ final class FillColor {
   String changeTo(int rgb) {
     if (rgb == _rgb) return '';
     _rgb = rgb;
-    final parts = <String>[
-      for (final shift in const <int>[16, 8, 0])
-        pdfNumberText((rgb >> shift & 0xFF) / 255),
-    ];
-    return '${parts.join(' ')} rg\n';
+    return '${colorNumbers(rgb)} rg\n';
   }
 }
+
+/// Red, green and blue from 0 to 1, as a command takes them.
+String colorNumbers(int rgb) => <String>[
+  for (final shift in const <int>[16, 8, 0])
+    pdfNumberText((rgb >> shift & 0xFF) / 255),
+].join(' ');

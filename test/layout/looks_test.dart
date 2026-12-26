@@ -5,6 +5,7 @@ import 'package:femtoniq_pdf/src/layout/element_layout.dart';
 import 'package:femtoniq_pdf/src/layout/laid_box.dart';
 import 'package:femtoniq_pdf/src/shaping/line_shaper.dart';
 import 'package:femtoniq_pdf/src/shaping/shaped_line.dart';
+import 'package:femtoniq_pdf/src/write/drawn_shape.dart';
 import 'package:test/test.dart';
 
 import '../fonts/vazirmatn_regular.dart';
@@ -13,6 +14,21 @@ import '../image/image_samples.dart';
 /// Notes what is drawn, each number rounded, with the grounds first as on a
 /// page.
 final class _Notes implements PageCanvas {
+  @override
+  void drawShape(DrawnShape shape, double x, double top, ShapeLook look) {}
+
+  @override
+  void addLink(
+    double x,
+    double top,
+    double width,
+    double height,
+    LinkTarget target,
+  ) {}
+
+  @override
+  void addPlace(double top, PlaceMark mark) {}
+
   final List<String> _grounds = <String>[];
   final List<String> _others = <String>[];
 

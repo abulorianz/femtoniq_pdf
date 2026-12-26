@@ -110,6 +110,17 @@ final class ElementLayout {
         return _layPicture(element, width, given);
       case PdfTable():
         return TableLayout(this, element, width, _shrinking(given)).layWhole();
+      case PdfLink(:final child, :final target):
+        return LaidLink(lay(child, width, given), target);
+      case PdfPlace(:final name, :final child):
+        return LaidPlace(lay(child, width, given), PlaceMark(name: name));
+      case PdfBookmark(:final title, :final child, :final level, :final name):
+        return LaidPlace(
+          lay(child, width, given),
+          PlaceMark(name: name, title: title, level: level),
+        );
+      case PdfDrawing():
+        return element.layIn(width, _Tools(this, given));
     }
   }
 
@@ -188,6 +199,12 @@ final class ElementLayout {
         return _sizeOf(element, double.infinity).width;
       case PdfTable():
         return TableLayout(this, element, 0, look).naturalWidth();
+      case PdfLink(:final child) ||
+          PdfPlace(:final child) ||
+          PdfBookmark(:final child):
+        return naturalWidth(child, look);
+      case PdfDrawing():
+        return element.naturalWidth(_Tools(this, look));
     }
   }
 
@@ -385,4 +402,27 @@ final class ElementLayout {
       throw ArgumentError.value(value, name, 'must be zero or more');
     }
   }
+}
+
+final class _Tools implements DrawingTools {
+  const _Tools(this._layout, this._look);
+
+  final ElementLayout _layout;
+  final TextLook _look;
+
+  @override
+  PdfTextStyle get style => _look.style;
+
+  @override
+  PdfTextAlign get align => _look.align;
+
+  @override
+  bool get isRightToLeft => _layout.isRightToLeft;
+
+  @override
+  LaidBox lay(PdfElement element, double width) =>
+      _layout.lay(element, width, ElementLayout._shrinking(_look));
+
+  @override
+  double widthOf(PdfElement element) => _layout.naturalWidth(element, _look);
 }

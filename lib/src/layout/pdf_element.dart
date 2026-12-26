@@ -1,9 +1,11 @@
 import '../image/pdf_image.dart';
+import 'laid_box.dart';
 import 'pdf_color.dart';
 import 'pdf_page_format.dart';
 import 'pdf_table_look.dart';
 import 'pdf_text_style.dart';
 
+part 'pdf_drawing.dart';
 part 'pdf_table.dart';
 
 /// Something to put on a page. Elements hold no more than what they are made
@@ -123,6 +125,54 @@ final class PdfPicture extends PdfElement {
   /// When it is `null`, that of the table column it is in, or
   /// [PdfTextAlign.start]: the side where the first child of a row stands.
   final PdfTextAlign? align;
+}
+
+/// An element that leads somewhere when it is clicked.
+///
+/// It looks as it did: give a text a colour of its own, to show that it is a
+/// link. Links inside a link are not allowed.
+final class PdfLink extends PdfElement {
+  /// To an [address] with its scheme, such as `https://femtoniq.com`,
+  /// `mailto:me@example.com` or `tel:+9647701234567`.
+  PdfLink(String address, this.child) : target = WebTarget(_checked(address));
+
+  /// To the [PdfPlace] or [PdfBookmark] with this [name], on any page of the
+  /// file. It may come later.
+  PdfLink.toPlace(String name, this.child) : target = PlaceTarget(name);
+
+  final PdfElement child;
+  final LinkTarget target;
+
+  static String _checked(String address) {
+    final uri = Uri.tryParse(address.trim());
+    if (uri != null && uri.hasScheme && uri.toString().length > 4) {
+      // Letters that are not of the web are written with their codes.
+      return uri.toString();
+    }
+    throw ArgumentError.value(address, 'address', 'must start with a scheme');
+  }
+}
+
+/// An element that a [PdfLink.toPlace] leads to.
+final class PdfPlace extends PdfElement {
+  const PdfPlace(this.name, this.child);
+
+  final String name;
+  final PdfElement child;
+}
+
+/// An element with a line in the list of contents that readers show beside the
+/// pages.
+final class PdfBookmark extends PdfElement {
+  /// One with a higher [level] is below the last one with a lower level. With a
+  /// [name], links lead here too.
+  const PdfBookmark(this.title, this.child, {this.level = 0, this.name})
+    : assert(level >= 0, 'must not be negative');
+
+  final String title;
+  final PdfElement child;
+  final int level;
+  final String? name;
 }
 
 /// Empty room of a height, in points. What does not fit on a page is left out.
