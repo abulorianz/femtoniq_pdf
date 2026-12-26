@@ -203,6 +203,11 @@ with `copyWith`, or make a `PdfReportWords` for another language.
 `PdfReportHeader.toElement` gives the header alone. For a line of totals in a
 table of your own, `PdfTable.styled` takes rows with a ground and wide cells.
 
+Four reports in Arabic and English are in
+[`example/reports`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/reports):
+an invoice, an account statement with sums carried forward, a sales report with
+groups in two currencies, and a stock report on a wide page.
+
 ## What it does not do yet
 
 - Scripts other than Arabic and Latin give a `PdfTextException`, and so do

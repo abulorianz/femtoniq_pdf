@@ -20,7 +20,8 @@ The owner answered the questions: decisions 26 to 33. Three pull requests:
 1. Done: the report and its amounts, `lib/reports.dart` and `lib/src/report/`.
 2. Groups with subtotals, the check of the totals, and totals of each page. The
    rows at the end of a page are placed by `lib/src/document/table_pages.dart`.
-3. The four examples, and the one for Excel (decision 33).
+3. The four examples are in `example/reports`. The one for Excel is left
+   (decision 33).
 
 **Show the owner pictures of how a report looks, and wait for his yes, before
 merging.** With the release, set the version, the CHANGELOG title and the

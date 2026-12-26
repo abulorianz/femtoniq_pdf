@@ -60,8 +60,8 @@ dart test
 dart test -p node
 dart run example/example.dart
 python3 tool/check_sample.py build/sample.pdf build/invoice.pdf
-dart run example/report.dart
-python3 tool/check_report.py build/report_ar.pdf build/report_en.pdf
+dart run example/reports.dart
+python3 tool/check_report.py build
 dart run tool/pictures.dart
 python3 tool/image_samples.py --check build/pictures.pdf
 python3 tool/harfbuzz_expected.py --check

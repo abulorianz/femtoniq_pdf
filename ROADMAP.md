@@ -106,11 +106,11 @@ a phone and a browser.
 
 ## 0.2.0 — reports
 
-- [ ] Title, logo, company details, date range, table, groups, subtotals,
+- [x] Title, logo, company details, date range, table, groups, subtotals,
       grand total, page totals, notes, page numbers.
-- [ ] Exact decimal amounts, and a total for each currency.
-- [ ] Examples: invoice, account statement, sales report, stock report.
-- [ ] Right-to-left and left-to-right pages from the same report code.
+- [x] Exact decimal amounts, and a total for each currency.
+- [x] Examples: invoice, account statement, sales report, stock report.
+- [x] Right-to-left and left-to-right pages from the same report code.
 - [ ] An example that writes the same data to Excel, with no dependency.
 
 ## 0.3.0 — reading

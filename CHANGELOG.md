@@ -15,6 +15,7 @@
   new `PdfTableLook.greenLedger`.
 - `PdfReportWords` for Arabic and English, and for other languages of the app.
   They also turn the page to the right or left.
+- Examples: an invoice, an account statement, a sales report and a stock report.
 - `PdfTable.styled`: rows with a ground and a style of their own, cells over
   several columns, and rows at the foot of the table. `staysWithNext` keeps two
   rows on one page, `spaceAbove` keeps them apart, and `PdfTablePageRows` adds rows where a page ends.
