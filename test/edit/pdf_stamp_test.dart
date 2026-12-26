@@ -51,6 +51,22 @@ void main() {
     }
   });
 
+  test('stands where its margins put it, far from the edge too', () {
+    // The page is 200 by 100.
+    final line = lineOf(
+      stamped(
+        PdfStamp(
+          PdfText('Paid'),
+          style: style,
+          place: PdfStampPlace.bottomLeft,
+          margins: const PdfInsets(left: 150, bottom: 70),
+        ),
+      ),
+    );
+    expect(line.left, closeTo(150, 1));
+    expect(line.baseline, inInclusiveRange(70, 80));
+  });
+
   test('stands upright on a page that is turned, before or after', () {
     final stamp = PdfStamp(
       PdfText('Paid'),

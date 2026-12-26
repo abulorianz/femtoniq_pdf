@@ -3,17 +3,21 @@
 Write and read PDF files in pure Dart, with correct, searchable Arabic, Kurdish
 and Latin text.
 
-It writes documents of text and tables on as many pages as they take, in any mix
-of the two scripts, with headers, footers, colours, lines and pictures. There is
-no native code, so it runs in Flutter apps, on servers and on the web.
+![Four pages: text in five languages, an invoice, the same invoice with a stamp, and a page whose tables are found](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/overview.png)
 
-It also has ready-made reports, such as invoices, with exact amounts. It reads the
-text, tables and pictures of files of other programs, joins and splits files, and
-draws stamps on their pages. What comes next is on the
-[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md).
-The API may change before 1.0.0.
+| You want to | Use | From |
+| --- | --- | --- |
+| Write pages of text, tables and pictures | `PdfDocumentWriter` | `femtoniq_pdf.dart` |
+| Write an invoice, a statement or a report with checked totals | `PdfReport` | `reports.dart` |
+| Read the text and pictures of any PDF file | `openPdf`, `readPage` | `reader.dart` |
+| Read its tables as rows and cells | `readTables` | `reader.dart` |
+| Join, split, reorder and turn pages | `PdfEditor` | `editor.dart` |
+| Draw "paid", a logo or page numbers on a file | `PdfStamp` | `editor.dart` |
 
-![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
+There is no native code, so it runs in Flutter apps, on servers and on the web. What
+comes next is on the
+[roadmap](https://github.com/abulorianz/femtoniq_pdf/blob/main/ROADMAP.md). The API may
+change before 1.0.0.
 
 Created by [abu_lorianz](https://github.com/abulorianz) at
 [FEMTONIQ](https://femtoniq.com).
@@ -25,14 +29,65 @@ package that swaps letters for those forms cannot draw them right. This one
 follows the layout tables inside the font instead, and what it writes stays
 text that can be searched and copied.
 
-## Use
+## Start
 
 ```sh
 dart pub add femtoniq_pdf
 ```
 
 The package has no font in it. Give it the bytes of a `.ttf` file that has the
-letters you need, such as [Vazirmatn](https://github.com/rastikerdar/vazirmatn).
+letters you need, such as [Vazirmatn](https://github.com/rastikerdar/vazirmatn). In
+Flutter, list the file under `assets` in your `pubspec.yaml`, and:
+
+```dart
+import 'package:flutter/services.dart';
+import 'package:femtoniq_pdf/femtoniq_pdf.dart';
+
+Future<PdfFont> loadFont(String path) async =>
+    PdfFont.parse((await rootBundle.load(path)).buffer.asUint8List());
+```
+
+Elsewhere it is `PdfFont.parse(File('Vazirmatn-Regular.ttf').readAsBytesSync())`. Load
+a font once and keep it. Then each task is a few lines:
+
+**Write a file**
+
+```dart
+final normal = PdfTextStyle(font: font);
+final bytes = PdfBytes();
+PdfDocumentWriter(bytes, style: normal)
+  ..add(PdfText('السلام عليكم'))
+  ..close();
+await File('hello.pdf').writeAsBytes(bytes.takeBytes());
+```
+
+**Read a file, and its tables**
+
+```dart
+if (openPdf(fileBytes) case PdfReadSuccess(value: final file)) {
+  for (final table in file.readTables().tables) {
+    print(table.texts); // [[المادة, المبلغ], [شاشة, 325,000]]
+  }
+}
+```
+
+**Join two files and stamp the first page**
+
+```dart
+final joined = PdfBytes();
+final result = (PdfEditor()
+      ..add(invoice)
+      ..add(terms)
+      ..stamp(PdfStamp(PdfText('مدفوع'), style: normal, angle: 20), pages: [0]))
+    .write(joined);
+print(result.losses); // What could not be kept, such as a signature.
+```
+
+The sections below go through each of them.
+
+## Write
+
+![A page in five languages and an invoice, written by this package](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/proof.png)
 
 ```dart
 import 'package:femtoniq_pdf/femtoniq_pdf.dart';
@@ -275,6 +330,8 @@ for (final table in file.readTables().tables) {
   }
 }
 ```
+
+![A page of another program with its cells coloured by how sure they are, and the texts that are read](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/tables.png)
 
 A cell is `certain` when lines are drawn around it, and `likely` when it was found by
 how the text is aligned. It is `weak` when something does not fit, such as a text that
