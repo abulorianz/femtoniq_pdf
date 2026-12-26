@@ -69,10 +69,15 @@ jobs:
         run: dart run example/example.dart
       - name: Check the examples with other programs
         run: python tool/check_sample.py build/sample.pdf build/invoice.pdf
-      - name: Write a report in both directions
-        run: dart run example/report.dart
+      - name: Write the example reports in both directions
+        run: dart run example/reports.dart
       - name: Check the reports with other programs
-        run: python tool/check_report.py build/report_ar.pdf build/report_en.pdf
+        run: python tool/check_report.py build
+      - name: Write the same data to PDF and Excel
+        run: |
+          dart pub get --directory example/excel
+          dart analyze --fatal-infos example/excel
+          dart run example/excel/bin/main.dart
       - name: Show each kind of picture
         run: dart run tool/pictures.dart
       - name: Check the pictures with other programs

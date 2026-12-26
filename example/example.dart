@@ -17,7 +17,7 @@ Future<void> main() async {
     _addInvoice,
     direction: PdfTextDirection.rightToLeft,
     footer: (page) => PdfColumn(<PdfElement>[
-      const PdfDivider(line: PdfLine(color: _blue)),
+      const PdfDivider(line: PdfLine(color: _green)),
       PdfRow(<PdfElement>[
         PdfText('ABC للتجارة'),
         PdfText(
@@ -49,7 +49,7 @@ Future<void> _write(
   stdout.writeln('$path: ${File(path).lengthSync()} bytes');
 }
 
-const PdfColor _blue = PdfColor(0x1F4E79);
+const PdfColor _green = PdfColor(0x2E6B34);
 
 PdfFont _read(String name) =>
     PdfFont.parse(File('test/fonts/$name.ttf').readAsBytesSync());
@@ -105,7 +105,7 @@ void _addInvoice(PdfDocumentWriter pdf) {
           PdfText('المجموع', style: _bold),
           PdfText('4,120,000 IQD', style: _bold, align: PdfTextAlign.end),
         ]),
-        fill: const PdfColor(0xE8EEF4),
+        fill: const PdfColor(0xBFE0BF),
       ),
     );
 }
@@ -117,7 +117,7 @@ PdfElement _invoiceHead() => PdfColumn(<PdfElement>[
         PdfImage.parse(File('example/logo.png').readAsBytesSync()),
         width: 42,
       ),
-      PdfText('فاتورة', style: _bold.copyWith(size: 24, color: _blue)),
+      PdfText('فاتورة', style: _bold.copyWith(size: 24, color: _green)),
     ],
     widths: const <PdfWidth>[PdfWidth.fit(), PdfWidth.share(1)],
     spacing: 12,
@@ -140,6 +140,7 @@ PdfElement _invoiceTable(int count) => PdfTable.text(
   ],
   header: const <String>['ت', 'المادة', 'المبلغ'],
   headerStyle: _bold,
+  look: PdfTableLook.greenLedger,
   rows: <List<String>>[
     for (var i = 1; i <= count; i++)
       <String>[

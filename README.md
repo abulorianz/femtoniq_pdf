@@ -125,6 +125,8 @@ U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u206
 
 ## Reports
 
+![A sales report in Arabic and an invoice in English](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/reports.png)
+
 A `PdfReport` puts together a header, a table, totals, notes and page numbers:
 
 ```dart
@@ -202,6 +204,14 @@ with `copyWith`, or make a `PdfReportWords` for another language.
 `addTo` puts a report into a `PdfDocumentWriter` of your own, and
 `PdfReportHeader.toElement` gives the header alone. For a line of totals in a
 table of your own, `PdfTable.styled` takes rows with a ground and wide cells.
+
+Four reports in Arabic and English are in
+[`example/reports`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/reports):
+an invoice, an account statement with sums carried forward, a sales report with
+groups in two currencies, and a stock report on a wide page.
+[`example/excel`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/excel)
+writes the same data to a PDF report and, with
+[`femtoniq_xlsx`](https://pub.dev/packages/femtoniq_xlsx), to an Excel file.
 
 ## What it does not do yet
 

@@ -1,4 +1,4 @@
-# Handoff — 2026-12-25
+# Handoff — 2026-12-26
 
 For whoever goes on with this work from another account. Read
 [`AGENTS.md`](../AGENTS.md) first, then [`ROADMAP.md`](../ROADMAP.md) and
@@ -13,18 +13,24 @@ wins over all of them: check what is said here before relying on it.
 
 `publish_to: none` is gone (decision 34). **Still, only the owner publishes.**
 
-## What to do next: 0.2.0, reports
+## 0.2.0, reports
 
-The owner answered the questions: decisions 26 to 33. Three pull requests:
+All of it is on `main`: decisions 26 to 35. The report is in `lib/reports.dart`
+and `lib/src/report/`, the rows at the end of a page are placed by
+`lib/src/document/table_pages.dart`, and the examples are in `example/reports`
+and `example/excel`. The version, the CHANGELOG and the README are set.
 
-1. Done: the report and its amounts, `lib/reports.dart` and `lib/src/report/`.
-2. Groups with subtotals, the check of the totals, and totals of each page. The
-   rows at the end of a page are placed by `lib/src/document/table_pages.dart`.
-3. The four examples, and the one for Excel (decision 33).
+**The owner publishes it.** Look at pub.dev first: if 0.2.0 is there, compare the
+published files with `main`, and see that the tag `v0.2.0` and the release on
+GitHub are made. If it is not, that is the next step.
 
-**Show the owner pictures of how a report looks, and wait for his yes, before
-merging.** With the release, set the version, the CHANGELOG title and the
-README.
+## What to do next: 0.3.0, reading
+
+See the [`ROADMAP.md`](../ROADMAP.md). Its open questions have not been put to the
+owner yet. Put them to him first, all in one message.
+
+**Show him pictures of whatever has a look, and wait for his yes, before
+merging.**
 
 ### Speed, if it is asked for again
 

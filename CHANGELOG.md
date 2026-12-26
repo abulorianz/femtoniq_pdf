@@ -1,4 +1,6 @@
-## 0.2.0, not released yet
+## 0.2.0
+
+Reports with exact amounts. What worked in 0.1.0 works as before.
 
 - Reports, in `package:femtoniq_pdf/reports.dart`. `PdfReport` has a header with
   a logo, company, title, period and details, a table, totals, notes and page
@@ -15,9 +17,12 @@
   new `PdfTableLook.greenLedger`.
 - `PdfReportWords` for Arabic and English, and for other languages of the app.
   They also turn the page to the right or left.
+- Examples: an invoice, an account statement, a sales report and a stock
+  report, and one that writes the same data to Excel.
 - `PdfTable.styled`: rows with a ground and a style of their own, cells over
   several columns, and rows at the foot of the table. `staysWithNext` keeps two
-  rows on one page, `spaceAbove` keeps them apart, and `PdfTablePageRows` adds rows where a page ends.
+  rows on one page, `spaceAbove` keeps them apart, and `PdfTablePageRows` adds
+  rows where a page ends.
 - `PdfText.isWhole` keeps a text such as `1,250 IQD` on one line.
 
 ## 0.1.0
