@@ -1,3 +1,11 @@
+## 0.4.1
+
+- A stamp whose margins leave less than half of the page stands where they put it.
+  In 0.4.0 the margins were made smaller, even when the stamp had room.
+- The README starts with pictures of what the package does, and a few lines of code
+  for each task, and names all five languages: Arabic, Kurdish Sorani, Kurdish
+  Kurmanji, Turkish and English.
+
 ## 0.4.0
 
 Changing files, and reading tables. What worked in 0.3.0 works as before, but

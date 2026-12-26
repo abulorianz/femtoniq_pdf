@@ -43,8 +43,13 @@ yet.
 
 ## 0.4.0, changing files and reading tables
 
-Decisions 44 to 50. All of it is on the branch `feat/change-files` until its pull
-request is merged. **It is not published.** Only the owner publishes.
+Decisions 44 to 50. **0.4.0 is on [pub.dev](https://pub.dev/packages/femtoniq_pdf)**
+since 2026-12-26, from `dfd43f58ff8851c443db2e510b4954862180ff16`. The published files
+are those of `main` but for the line ends of files that were on the owner's computer
+before `.gitattributes`. All tests pass on them. **Only the owner publishes.**
+
+0.4.1 mends the place of a stamp with large margins, and has the pictures and first
+steps of the README. `tool/gallery/pictures.py` makes `overview.png` and `tables.png`.
 
 Changing: `lib/editor.dart` and `lib/src/edit/`.
 
@@ -65,7 +70,7 @@ Tables: in `lib/src/read/`.
 
 ## What to do next
 
-1. Merge and publish 0.4.0, if that is not done.
+1. Merge and publish 0.4.1, if that is not done.
 2. The [`ROADMAP.md`](../ROADMAP.md) for 1.0.0. Its questions have not been put to the
    owner yet. Put them to him first, all in one message.
 

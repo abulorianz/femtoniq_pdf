@@ -81,11 +81,11 @@ final class StampDrawer {
     ({double width, double height}) size,
   ) {
     final PdfStamp(:margins, :place) = stamp;
-    final across = _room(size.width, margins.left, margins.right);
-    final up = _room(size.height, margins.bottom, margins.top);
     final (cosine, sine) = _turnOf(stamp);
     final wide = width * cosine.abs() + height * sine.abs();
     final high = width * sine.abs() + height * cosine.abs();
+    final across = _room(size.width, margins.left, margins.right, wide);
+    final up = _room(size.height, margins.bottom, margins.top, high);
     final scale = min(1, min(across.length / wide, up.length / high));
     // Where the box around it goes, and where its own corner is in that box.
     final left = across.start + (across.length - wide * scale) * place.across;
@@ -102,15 +102,18 @@ final class StampDrawer {
     );
   }
 
-  /// What the margins leave of a page. On a tiny page they take no more than
-  /// half of it.
+  /// What the margins leave of a page. Where a stamp that is [needed] long does
+  /// not fit, as on a tiny page, they take no more than half of it.
   static ({double start, double length}) _room(
     double length,
     double before,
     double after,
+    double needed,
   ) {
     final margins = before + after;
-    final part = margins > length / 2 ? length / 2 / margins : 1.0;
+    final part = needed > length - margins && margins > length / 2
+        ? length / 2 / margins
+        : 1.0;
     return (start: before * part, length: length - margins * part);
   }
 
