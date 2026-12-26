@@ -1,7 +1,8 @@
 # femtoniq_pdf
 
-Write and read PDF files in pure Dart, with correct, searchable Arabic, Kurdish
-and Latin text.
+Write, read and change PDF files in pure Dart, with correct, searchable text in five
+languages: **Arabic, Kurdish Sorani, Kurdish Kurmanji, Turkish and English**. One line
+can mix them.
 
 ![Four pages: text in five languages, an invoice, the same invoice with a stamp, and a page whose tables are found](https://raw.githubusercontent.com/abulorianz/femtoniq_pdf/main/screenshots/overview.png)
 
@@ -401,6 +402,9 @@ shows all of it.
 
 ## What it does not do yet
 
+- Languages: the five above are tested. Others in the Arabic or Latin script, such as
+  Persian or French, are not. A letter that the font lacks is an error, and is never
+  drawn wrong.
 - Scripts other than Arabic and Latin give a `PdfTextException`, and so do
   accents typed apart from their letter.
 - A copied line of two directions comes out in the order the reader chooses.

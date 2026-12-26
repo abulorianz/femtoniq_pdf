@@ -1,7 +1,7 @@
 /// Writes PDF files on every platform, with no native code.
 ///
 /// Start with a `PdfDocumentWriter` and add elements to it: texts in any mix of
-/// the Arabic and Latin scripts, which can be searched and copied, and rows and
+/// Arabic, Kurdish, Turkish and English, which can be searched and copied, and rows and
 /// columns of them. The API may still change before 1.0.0.
 library;
 

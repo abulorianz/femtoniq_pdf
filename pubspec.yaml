@@ -1,7 +1,7 @@
 name: femtoniq_pdf
 description: >-
-  Write, read, merge and stamp PDF files in pure Dart: searchable Arabic,
-  Kurdish and Latin text, tables, and ready reports with exact totals.
+  Write, read, merge and stamp PDF files, tables and reports in pure Dart, with
+  searchable Arabic, Kurdish (Sorani, Kurmanji), Turkish and English text.
 version: 0.4.1
 homepage: https://femtoniq.com
 repository: https://github.com/abulorianz/femtoniq_pdf
@@ -15,7 +15,7 @@ topics:
 screenshots:
   - description: Text, a report, a stamp on a file, and tables found on a page.
     path: screenshots/overview.png
-  - description: A page in five languages, and an invoice with a table.
+  - description: A page in Arabic, Kurdish (Sorani and Kurmanji), Turkish and English.
     path: screenshots/proof.png
   - description: A sales report in Arabic and an invoice in English.
     path: screenshots/reports.png
