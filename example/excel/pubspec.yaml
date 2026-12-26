@@ -1,0 +1,14 @@
+name: femtoniq_pdf_excel_example
+description: Writes the same data to a PDF report and an Excel file.
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  femtoniq_pdf:
+    path: ../..
+  femtoniq_xlsx: ^1.2.0
+
+dev_dependencies:
+  lints: ^6.0.0

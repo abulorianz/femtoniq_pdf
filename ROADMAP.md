@@ -111,7 +111,7 @@ a phone and a browser.
 - [x] Exact decimal amounts, and a total for each currency.
 - [x] Examples: invoice, account statement, sales report, stock report.
 - [x] Right-to-left and left-to-right pages from the same report code.
-- [ ] An example that writes the same data to Excel, with no dependency.
+- [x] An example that writes the same data to Excel, with no dependency.
 
 ## 0.3.0 — reading
 

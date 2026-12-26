@@ -207,6 +207,9 @@ Four reports in Arabic and English are in
 [`example/reports`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/reports):
 an invoice, an account statement with sums carried forward, a sales report with
 groups in two currencies, and a stock report on a wide page.
+[`example/excel`](https://github.com/abulorianz/femtoniq_pdf/tree/main/example/excel)
+writes the same data to a PDF report and, with
+[`femtoniq_xlsx`](https://pub.dev/packages/femtoniq_xlsx), to an Excel file.
 
 ## What it does not do yet
 

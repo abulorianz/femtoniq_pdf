@@ -5,6 +5,9 @@ doc/api/
 pubspec.lock
 .env*
 
+# Needs a package that this one does not depend on.
+example/excel/
+
 # What only the work on the package needs stays in the repository.
 .github/
 AGENTS.md

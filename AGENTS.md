@@ -62,6 +62,9 @@ dart run example/example.dart
 python3 tool/check_sample.py build/sample.pdf build/invoice.pdf
 dart run example/reports.dart
 python3 tool/check_report.py build
+dart pub get --directory example/excel
+dart analyze --fatal-infos example/excel
+dart run example/excel/bin/main.dart
 dart run tool/pictures.dart
 python3 tool/image_samples.py --check build/pictures.pdf
 python3 tool/harfbuzz_expected.py --check
