@@ -501,8 +501,8 @@ shows all of it.
   Each word and number is found, but Chrome finds `INV-1024` inside an Arabic
   line only by its parts.
 - Poppler's `pdftotext -layout` takes a word at a slant, such as a stamp with an
-  `angle` of 20, apart into letters. It does the same with files of Chrome. Chrome itself
-  finds the word.
+  `angle` of 20, apart into letters. It does the same with files of Chrome. Chrome and
+  Microsoft Edge find the word.
 - Firefox copies a vowel sign at the end of a word to the wrong side of the
   space after it. Text without vowel signs comes out right.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.

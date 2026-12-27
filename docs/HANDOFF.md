@@ -169,11 +169,12 @@ them, 34 no longer give an error, for a rule that they do not use, and 33 give
 the same error with another detail. The programs were scratch files and are not
 kept. After a change to shaping or to breaking lines, do the like again.
 
-The owner scanned a QR code with the camera of his phone (2026-12-26).
+The owner scanned a QR code with the camera of his phone (2026-12-26). He searched for a
+stamp at an angle of 20 in Microsoft Edge: it finds the word, and marks each letter with a
+narrow bar of its own (2026-12-27).
 
 ## Not verified
 
-- The search for a slanted stamp in Microsoft Edge. In Chrome it finds the word.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
 - The memory that is used on a phone. Its speed is in the ROADMAP.

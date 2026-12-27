@@ -69,7 +69,7 @@ Limits that stay, for now:
   none had both. So nothing is changed (decision 57). Microsoft Edge finds both in ours.
 - Poppler's `pdftotext -layout` gives the letters of a word at a slant one by one. It
   does so with a slanted word that Chrome wrote, Latin too (2026-12-27). The search of
-  Chrome finds such a stamp whole.
+  Chrome and Microsoft Edge finds such a stamp.
 - Not tried in Adobe Reader.
 
 ## 0.1.0 — writing
