@@ -11,6 +11,7 @@ SHA-256 before it is used.
 import hashlib
 import pathlib
 import sys
+import unicodedata
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -124,7 +125,48 @@ def samples(files):
     ])
 
 
+# Letters that this package draws with a mark in them, and the marks. Unicode never
+# changes how these are put together, so any version of Python knows them.
+COMPOSED = [(0x00C0, 0x024F), (0x0600, 0x06FF), (0x1E00, 0x1EFF)]
+MARKS = [(0x0300, 0x036F), (0x0600, 0x06FF)]
+
+
+def compositions():
+    """Threes: a letter, a mark, and the letter that holds both."""
+    out = []
+    for first, last in COMPOSED:
+        for code in range(first, last + 1):
+            parts = unicodedata.decomposition(chr(code)).split()
+            if len(parts) != 2 or parts[0].startswith('<'):
+                continue
+            pair = [int(part, 16) for part in parts]
+            if unicodedata.normalize('NFC', ''.join(map(chr, pair))) == chr(code):
+                out += [*pair, code]
+    return out
+
+
+def combining_classes():
+    values = [0] * (MARKS[-1][1] + 2)
+    for first, last in MARKS:
+        for code in range(first, last + 1):
+            values[code] = unicodedata.combining(chr(code))
+    return values
+
+
+def composition_file():
+    return '\n'.join([
+        HEADER,
+        listing('compositionTriples',
+                'Threes: a letter, a mark, and the letter that holds both.',
+                compositions()),
+        listing('combiningClassSteps',
+                'Pairs: a code point, and the combining class from there on.',
+                steps(combining_classes())),
+    ])
+
+
 def outputs(files):
+    yield 'lib/src/unicode/composition_data.dart', composition_file()
     mirrors = [int(field, 16) for pair in rows(files['BidiMirroring.txt'])
                for field in pair]
     brackets = [number for code, pair, kind in rows(files['BidiBrackets.txt'])

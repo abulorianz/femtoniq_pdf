@@ -140,12 +140,8 @@ final class PdfBarcode extends PdfDrawing {
     final left = startOf(align ?? tools.align, whole, width, tools);
     return LaidDrawing(all, (canvas, x, top) {
       canvas
-        ..drawShape(
-          DrawnShape()..addBox(0, 0, whole, all),
-          x + left,
-          top,
-          const ShapeLook(fill: 0xFFFFFF),
-        )
+        // Behind the lines of what stands above and below.
+        ..fillGround(x + left, top, whole, all, PdfColor.white)
         ..drawShape(bars, x + left, top, ShapeLook(fill: PdfColor.black.rgb));
       text?.paint(canvas, x + left, top + height + 2);
     });

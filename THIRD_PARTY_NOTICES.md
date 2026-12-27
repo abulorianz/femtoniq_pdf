@@ -4,7 +4,8 @@
 
 `lib/src/unicode/` holds tables made from the Unicode Character Database,
 version 18.0.0: `DerivedBidiClass.txt`, `BidiMirroring.txt`,
-`BidiBrackets.txt` and `DerivedJoiningType.txt`. In the repository,
+`BidiBrackets.txt` and `DerivedJoiningType.txt`, and how letters are put together,
+from `UnicodeData.txt`. In the repository,
 `test/bidi/bidi_samples.dart` holds a part of `BidiCharacterTest.txt`. They are
 under this license:
 

@@ -11,6 +11,35 @@ import '../fonts/vazirmatn_regular.dart';
 void main() {
   final style = PdfTextStyle(font: PdfFont.parse(vazirmatnRegular), size: 10);
 
+  test('the white ground of a code covers no line of a table above it', () {
+    for (final code in <PdfElement>[
+      PdfQrCode('INV-1024'),
+      PdfBarcode.code128('INV-1024'),
+    ]) {
+      final bytes = PdfBytes();
+      PdfDocumentWriter(bytes, style: style)
+        ..add(
+          PdfTable.text(
+            columns: const <PdfTableColumn>[PdfTableColumn()],
+            rows: const <List<String>>[
+              <String>['a'],
+            ],
+          ),
+        )
+        ..add(code)
+        ..close();
+      final commands = Edited(
+        PdfEditor()..add(openFile(bytes.takeBytes())),
+      ).commandsOf(0);
+      // Where two boxes share an edge, the later one hides a part of the dots
+      // of the screen that the first one drew.
+      final line = commands.indexOf('0.604 0.604 0.604 rg');
+      final white = commands.lastIndexOf('1 1 1 rg');
+      expect(line, isNonNegative);
+      expect(white, allOf(isNonNegative, lessThan(line)));
+    }
+  });
+
   Matcher throwsCode(PdfCodeError error) => throwsA(
     isA<PdfCodeException>().having((one) => one.error, 'error', error),
   );

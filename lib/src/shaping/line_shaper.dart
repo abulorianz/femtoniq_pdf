@@ -7,6 +7,7 @@ import 'latin_rules.dart';
 import 'run_shaper.dart';
 import 'script_rules.dart';
 import 'shaped_line.dart';
+import 'unified_text.dart';
 
 /// A piece of a text, and the font and size it is drawn in.
 ///
@@ -20,14 +21,21 @@ final class Paragraph {
     this.classes,
     this._styles,
     this._bidi,
-    this._offset,
+    this._places,
+    this.typedLength,
   );
 
+  /// What is drawn: the text as it was typed, or as [unify] writes it.
   final List<int> codePoints;
   final List<BidiClass> classes;
   final List<_Style> _styles;
   final BidiLevels _bidi;
-  final int _offset;
+
+  /// Where each of [codePoints] was typed.
+  final List<int> _places;
+
+  /// How many characters were typed.
+  final int typedLength;
 
   /// Whether its lines start at the right.
   bool get isRightToLeft => _bidi.paragraph.isOdd;
@@ -35,9 +43,14 @@ final class Paragraph {
 
 /// Turns lines of any mix of the supported scripts into glyphs.
 final class LineShaper {
-  LineShaper({String? languageTag}) : _languageTag = languageTag;
+  /// [onFault] is told of each character that cannot be drawn. Without it, the
+  /// first one is thrown.
+  LineShaper({String? languageTag, void Function(PdfTextException)? onFault})
+    : _languageTag = languageTag,
+      _onFault = onFault;
 
   final String? _languageTag;
+  final void Function(PdfTextException)? _onFault;
 
   /// A shaper for each font, made when it is first used.
   final Map<PdfFont, RunShaper> _shapers = Map<PdfFont, RunShaper>.identity();
@@ -55,38 +68,57 @@ final class LineShaper {
     int offset = 0,
   }) {
     final typed = <int>[];
-    final classes = <BidiClass>[];
-    final styles = <_Style>[];
+    final typedStyles = <_Style>[];
     for (final (:text, :font, :size, :color) in spans) {
       final style = _Style(font, size, color);
       for (final code in text.runes) {
-        final type = BidiClass.of(code);
-        // Text forced against its own direction would need letters turned.
-        if (type == BidiClass.lro || type == BidiClass.rlo) {
-          throw PdfTextException(
+        typed.add(code);
+        typedStyles.add(style);
+      }
+    }
+    final (:codePoints, :places) = unify(typed);
+    final classes = <BidiClass>[];
+    final styles = <_Style>[];
+    for (final (i, code) in codePoints.indexed) {
+      final type = BidiClass.of(code);
+      // Text forced against its own direction would need letters turned.
+      final isForced = type == BidiClass.lro || type == BidiClass.rlo;
+      if (isForced) {
+        _report(
+          PdfTextException(
             PdfTextError.unsupportedCharacter,
             codePoint: code,
-            index: offset + typed.length,
-          );
-        }
-        // Only the font of a letter knows where its marks go.
-        final isMark = type == BidiClass.nsm && styles.isNotEmpty;
-        typed.add(code);
-        classes.add(type);
-        styles.add(isMark ? styles.last : style);
+            index: offset + places[i],
+          ),
+        );
       }
+      // Only the font of a letter knows where its marks go.
+      final isMark = type == BidiClass.nsm && styles.isNotEmpty;
+      // Once it is reported, the letters after it are not at fault.
+      classes.add(isForced ? BidiClass.bn : type);
+      styles.add(isMark ? styles.last : typedStyles[places[i]]);
     }
     final bidi = resolveBidi(
       classes,
-      codePoints: typed,
+      codePoints: codePoints,
       paragraph: switch (isRightToLeft) {
         null => null,
         true => 1,
         false => 0,
       },
     );
-    return Paragraph._(typed, classes, styles, bidi, offset);
+    return Paragraph._(
+      codePoints,
+      classes,
+      styles,
+      bidi,
+      offset == 0 ? places : <int>[for (final place in places) offset + place],
+      typed.length,
+    );
   }
+
+  void _report(PdfTextException fault) =>
+      _onFault == null ? throw fault : _onFault(fault);
 
   /// Shapes the characters of [paragraph] from [start] to [end] as a line.
   ///
@@ -149,6 +181,7 @@ final class LineShaper {
       final shaper = _shapers[style.font] ??= RunShaper(
         style.font,
         languageTag: _languageTag,
+        onFault: _onFault,
       );
       runs.add(
         shaper.shape(
@@ -158,7 +191,7 @@ final class LineShaper {
           color: style.color,
           indexes: <int>[
             for (final index in indexes.sublist(i, end))
-              paragraph._offset + index,
+              paragraph._places[index],
           ],
           forms: forms.sublist(i, end),
         ),

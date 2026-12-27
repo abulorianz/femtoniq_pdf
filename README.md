@@ -188,6 +188,22 @@ By the Unicode rules, a number with spaces in it, such as a phone number, is
 read group by group from the right inside an Arabic line. Put it between
 U+2066 and U+2069 to keep it whole: `'الهاتف: \u2066+964 770 123 4567\u2069'`.
 
+**Texts from other programs.** One letter can be written in several ways in Unicode, and
+old files have some of them. A mark typed apart from its letter joins it (`ا` and U+0654
+are `أ`), the ready shapes of Arabic letters are the letters themselves (U+FEFB is `لا`),
+and a tab is a space. The file holds the usual letters, so a search finds them.
+
+To know before you begin a file whether a font can draw a text, ask it:
+
+```dart
+final missing = font.missingIn('أحمد 😀');
+for (final one in missing) {
+  print('${one.text} at ${one.index}: ${one.error.name}');
+}
+```
+
+It gives every character that `add` would throw for, and nothing when all can be drawn.
+
 **Links and bookmarks.** Any element can be a link, and any can be a bookmark, which
 readers show beside the pages:
 
@@ -479,11 +495,14 @@ shows all of it.
 - Languages: the five above are tested. Others in the Arabic or Latin script, such as
   Persian or French, are not. A letter that the font lacks is an error, and is never
   drawn wrong.
-- Scripts other than Arabic and Latin give a `PdfTextException`, and so do
-  accents typed apart from their letter.
+- Scripts other than Arabic and Latin give a `PdfTextException`, and so do emoji, and
+  a mark on a letter that Unicode has no single letter for, such as `x` with a cedilla.
 - A copied line of two directions comes out in the order the reader chooses.
   Each word and number is found, but Chrome finds `INV-1024` inside an Arabic
   line only by its parts.
+- Poppler's `pdftotext -layout` takes a word at a slant, such as a stamp with an
+  `angle` of 20, apart into letters. It does the same with files of Chrome. Chrome and
+  Microsoft Edge find the word.
 - Firefox copies a vowel sign at the end of a word to the wrong side of the
   space after it. Text without vowel signs comes out right.
 - Fonts: static TrueType. No variable fonts and no CFF outlines.

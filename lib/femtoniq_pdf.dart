@@ -12,6 +12,7 @@ export 'src/errors/pdf_image_exception.dart';
 export 'src/errors/pdf_text_exception.dart';
 export 'src/font/pdf_font.dart' show PdfFont;
 export 'src/image/pdf_image.dart' show PdfImage;
+export 'src/layout/missing_characters.dart';
 export 'src/layout/pdf_color.dart';
 export 'src/layout/pdf_element.dart' hide DrawingTools, PdfDrawing;
 export 'src/layout/pdf_page_format.dart';

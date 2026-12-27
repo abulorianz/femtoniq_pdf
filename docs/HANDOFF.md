@@ -1,4 +1,4 @@
-# Handoff — 2026-12-26
+# Handoff — 2026-12-27
 
 For whoever goes on with this work from another account. Read
 [`AGENTS.md`](../AGENTS.md) first, then [`ROADMAP.md`](../ROADMAP.md) and
@@ -87,9 +87,19 @@ pass on them.
 - The colours were chosen with a program that checks how far neighbours are apart for
   people who do not see all colours, and against white. Check a change to them again.
 
+## 1.1.0, what came up in Mowalled
+
+Decisions 60 and 61.
+
+- `lib/src/shaping/unified_text.dart` makes the usual letters of a text, with
+  `composition.dart` and `drawn_forms.dart` in `lib/src/unicode/`. `LineShaper.prepare`
+  calls it, and keeps where each letter was typed for the errors.
+- `lib/src/layout/missing_characters.dart` lays a text out as the writer does, and
+  collects the faults in place of throwing the first one.
+
 ## What to do next
 
-1. Merge and publish 1.0.0, if it is not on pub.dev yet.
+1. Merge and publish 1.1.0, if it is not on pub.dev yet.
 2. One of the owner's own apps, Mowalled: the receipt of a subscription with a QR code,
    in its repository and by its rules (decision 58). The small app that was measured on
    a phone is not in this repository.
@@ -159,7 +169,9 @@ them, 34 no longer give an error, for a rule that they do not use, and 33 give
 the same error with another detail. The programs were scratch files and are not
 kept. After a change to shaping or to breaking lines, do the like again.
 
-The owner scanned a QR code with the camera of his phone (2026-12-26).
+The owner scanned a QR code with the camera of his phone (2026-12-26). He searched for a
+stamp at an angle of 20 in Microsoft Edge: it finds the word, and marks each letter with a
+narrow bar of its own (2026-12-27).
 
 ## Not verified
 
