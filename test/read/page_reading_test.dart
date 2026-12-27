@@ -260,7 +260,9 @@ void main() {
       final map = streamOf(
         latin1.encode(
           'begincmap 2 begincodespacerange <00> <7F> <8000> <FFFF> '
-          'endcodespacerange 3 beginbfchar <41> <0041> '
+          'endcodespacerange 4 beginbfchar <41> <0041> '
+          // Four words drawn as one.
+          '<8003> <FDFA> '
           // Lam and alef drawn as one, and beh as it stands at the start.
           '<8001> <FEFB> <8002> <FE91> endbfchar endcmap',
         ),
@@ -272,6 +274,13 @@ void main() {
         <String>[map],
       );
       expect(text.text, 'AAبلا');
+      final phrase = textWith(
+        '<</Subtype /Type0 /Encoding 5 0 R /ToUnicode 5 0 R '
+            '/DescendantFonts [<</DW 500>>]>>',
+        '<8003>',
+        <String>[map],
+      );
+      expect(phrase.text, 'صلى الله عليه وسلم');
       expect(text.unreadable, isEmpty);
     });
   });

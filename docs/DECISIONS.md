@@ -99,6 +99,13 @@ After 0.5.0:
 | 58 | Does 1.0.0 wait for a real app, as decision 51 says? | No. The numbers of the trial on the phone were good, so 1.0.0 comes first and the app after it (the owner, 2026-12-26) |
 | 59 | What does a stable API hold? | What an app needs. The inside of fonts, pictures and reports was seen by mistake and is hidden. Enums may get new values in 1.x |
 
+1.1.0, of 2026-12-27:
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 60 | What about letters that are written in another way in Unicode? | They are made the usual ones before they are drawn: marks join their letter (NFC), and the ready Arabic shapes become letters (NFKC, for their two blocks only). The order of vowel signs stays, and a tab is a space |
+| 61 | How does an app know beforehand what a font cannot draw? | `font.missingIn(text)` gives a list of `PdfMissingCharacter`: each character with its place and the reason |
+
 ## Inspiration, approved
 
 Ideas only. No code and no test files are copied.

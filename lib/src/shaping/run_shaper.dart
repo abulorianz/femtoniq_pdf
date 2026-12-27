@@ -14,22 +14,29 @@ import 'substitution.dart';
 /// Turns text of one script and one direction into glyphs, with the layout
 /// tables of the font.
 final class RunShaper {
-  RunShaper(this._font, {String? languageTag})
-    : _languageTag = languageTag,
-      _definitions = GlyphDefinitions(_font.table('GDEF')),
-      _substitutions = switch (_font.table('GSUB')) {
-        null => null,
-        final table => LayoutTable(table, extensionType: 7),
-      },
-      _positions = switch (_font.table('GPOS')) {
-        null => null,
-        final table => LayoutTable(table, extensionType: 9),
-      };
+  /// [onFault] is told of each character that cannot be drawn. Without it, the
+  /// first one is thrown.
+  RunShaper(
+    this._font, {
+    String? languageTag,
+    void Function(PdfTextException)? onFault,
+  }) : _languageTag = languageTag,
+       _onFault = onFault,
+       _definitions = GlyphDefinitions(_font.table('GDEF')),
+       _substitutions = switch (_font.table('GSUB')) {
+         null => null,
+         final table => LayoutTable(table, extensionType: 7),
+       },
+       _positions = switch (_font.table('GPOS')) {
+         null => null,
+         final table => LayoutTable(table, extensionType: 9),
+       };
 
   final PdfFont _font;
 
   /// The OpenType tag of the language, for fonts with rules of its own.
   final String? _languageTag;
+  final void Function(PdfTextException)? _onFault;
   final GlyphDefinitions _definitions;
   final LayoutTable? _substitutions;
   final LayoutTable? _positions;
@@ -78,22 +85,22 @@ final class RunShaper {
     List<int>? indexes,
     List<LetterForm?> forms,
   ) {
+    final refused = <int>{};
     for (final (i, code) in codePoints.indexed) {
-      if (!rules.accepts(code)) {
-        throw PdfTextException(
-          PdfTextError.unsupportedCharacter,
-          codePoint: code,
-          index: indexes?[i] ?? i,
-        );
-      }
+      if (rules.accepts(code)) continue;
+      refused.add(i);
+      _report(PdfTextError.unsupportedCharacter, code, indexes?[i] ?? i);
     }
     final slots = <GlyphSlot>[];
     for (final (i, code) in codePoints.indexed) {
       // Brackets and the like turn around with the direction.
       final mirrored = rules.isRightToLeft ? mirrorOf(code) : code;
       final turned = mirrored == code ? 0 : _font.glyphFor(mirrored);
-      final glyph = turned != 0 ? turned : _glyphFor(code);
-      if (glyph == 0) throw _missing(code, indexes?[i] ?? i);
+      final isRefused = refused.contains(i);
+      final glyph = isRefused ? 0 : (turned != 0 ? turned : _glyphFor(code));
+      if (glyph == 0 && !isRefused) {
+        _report(PdfTextError.missingGlyph, code, indexes?[i] ?? i);
+      }
       slots.add(
         GlyphSlot(
           glyph: glyph,
@@ -111,11 +118,10 @@ final class RunShaper {
     return slots;
   }
 
-  static PdfTextException _missing(int code, int index) => PdfTextException(
-    PdfTextError.missingGlyph,
-    codePoint: code,
-    index: index,
-  );
+  void _report(PdfTextError error, int code, int index) {
+    final fault = PdfTextException(error, codePoint: code, index: index);
+    _onFault == null ? throw fault : _onFault(fault);
+  }
 
   int _glyphFor(int code) {
     final glyph = _font.glyphFor(code);
@@ -134,9 +140,14 @@ final class RunShaper {
     if (!rules.isRightToLeft) return;
     for (final slot in slots) {
       if (slot.isMirrored || slot.codePoints.length != 1) continue;
+      if (slot.glyph == 0) continue; // Reported before.
       final code = slot.codePoints.single;
       if (mirrorOf(code) != code && slot.glyph == _font.glyphFor(code)) {
-        throw _missing(code, indexes?[slot.start] ?? slot.start);
+        _report(
+          PdfTextError.missingGlyph,
+          code,
+          indexes?[slot.start] ?? slot.start,
+        );
       }
     }
   }

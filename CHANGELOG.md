@@ -1,3 +1,26 @@
+## 1.1.0
+
+Texts from other programs, and a check before a file is written. What worked in 1.0.0
+works as before.
+
+- A text that is written in another way in Unicode, such as one copied from an old file,
+  is drawn as usual, where it threw `unsupportedCharacter`:
+  - A mark typed apart from its letter joins it: `ا` and U+0654 are `أ`, and `S` and
+    U+0327 are `Ş`.
+  - The ready shapes of Arabic letters, U+FB50 to U+FDFF and U+FE70 to U+FEFC, are the
+    letters themselves: U+FEFB is `لا`.
+  - A tab is a space.
+
+  A search finds the usual letters, and a copy gives them. The order of vowel signs stays
+  as it was typed.
+- `font.missingIn(text)` gives every character that cannot be drawn, as a
+  `PdfMissingCharacter` with its place and the reason, before a file is begun.
+- The white ground of a `PdfQrCode` or a `PdfBarcode` is behind the lines of the page.
+  Right below a table it could make the last line look thinner.
+- Reading: U+FDFA and U+FDFB, which hold several words, have spaces between them.
+- A `PdfTextException` for a text of several lines in a column that fits what is in it
+  counts its `index` from the start of the text, and not of the line.
+
 ## 1.0.0
 
 The API is stable. What an app uses from here on works in every 1.x version.

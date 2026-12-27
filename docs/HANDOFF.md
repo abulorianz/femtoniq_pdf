@@ -1,4 +1,4 @@
-# Handoff — 2026-12-26
+# Handoff — 2026-12-27
 
 For whoever goes on with this work from another account. Read
 [`AGENTS.md`](../AGENTS.md) first, then [`ROADMAP.md`](../ROADMAP.md) and
@@ -87,9 +87,19 @@ pass on them.
 - The colours were chosen with a program that checks how far neighbours are apart for
   people who do not see all colours, and against white. Check a change to them again.
 
+## 1.1.0, what came up in Mowalled
+
+Decisions 60 and 61.
+
+- `lib/src/shaping/unified_text.dart` makes the usual letters of a text, with
+  `composition.dart` and `drawn_forms.dart` in `lib/src/unicode/`. `LineShaper.prepare`
+  calls it, and keeps where each letter was typed for the errors.
+- `lib/src/layout/missing_characters.dart` lays a text out as the writer does, and
+  collects the faults in place of throwing the first one.
+
 ## What to do next
 
-1. Merge and publish 1.0.0, if it is not on pub.dev yet.
+1. Merge and publish 1.1.0, if it is not on pub.dev yet.
 2. One of the owner's own apps, Mowalled: the receipt of a subscription with a QR code,
    in its repository and by its rules (decision 58). The small app that was measured on
    a phone is not in this repository.
@@ -163,6 +173,7 @@ The owner scanned a QR code with the camera of his phone (2026-12-26).
 
 ## Not verified
 
+- The search for a slanted stamp in Microsoft Edge. In Chrome it finds the word.
 - Adobe Reader. The owner has none and has dropped this check (2026-12-25), so do
   not ask him for it.
 - The memory that is used on a phone. Its speed is in the ROADMAP.

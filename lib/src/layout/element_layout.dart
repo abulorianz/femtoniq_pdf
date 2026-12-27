@@ -170,12 +170,12 @@ final class ElementLayout {
     switch (element) {
       case PdfText():
         return <double>[
-          for (final (spans: spans, breakLength: _) in _paragraphsOf(
+          for (final paragraph in _preparedOf(
             element,
             element.style ?? look.style,
             1,
           ))
-            _shaper.shape(_prepare(spans, 0)).width,
+            _shaper.shape(paragraph).width,
         ].fold(0, max);
       case PdfColumn(:final children):
         return <double>[
@@ -314,10 +314,7 @@ final class ElementLayout {
   ) {
     final base = text.style ?? look.style;
     final lines = <TextLine>[];
-    var offset = 0;
-    for (final spans in _paragraphsOf(text, base, scale)) {
-      final paragraph = _prepare(spans.spans, offset);
-      offset += paragraph.codePoints.length + spans.breakLength;
+    for (final paragraph in _preparedOf(text, base, scale)) {
       for (final line in LineBreaker(
         _shaper,
         paragraph,
@@ -345,15 +342,27 @@ final class ElementLayout {
     return LaidText(lines, width, text.align ?? look.align);
   }
 
-  Paragraph _prepare(List<FontSpan> spans, int offset) => _shaper.prepare(
-    spans,
-    isRightToLeft: switch (_direction) {
-      PdfTextDirection.automatic => null,
-      PdfTextDirection.leftToRight => false,
-      PdfTextDirection.rightToLeft => true,
-    },
-    offset: offset,
-  );
+  /// The paragraphs of [text], one after the other.
+  Iterable<Paragraph> _preparedOf(
+    PdfText text,
+    PdfTextStyle base,
+    double scale,
+  ) sync* {
+    var offset = 0;
+    for (final (:spans, :breakLength) in _paragraphsOf(text, base, scale)) {
+      final paragraph = _shaper.prepare(
+        spans,
+        isRightToLeft: switch (_direction) {
+          PdfTextDirection.automatic => null,
+          PdfTextDirection.leftToRight => false,
+          PdfTextDirection.rightToLeft => true,
+        },
+        offset: offset,
+      );
+      offset += paragraph.typedLength + breakLength;
+      yield paragraph;
+    }
+  }
 
   /// The spans of each paragraph, and how many characters end it.
   static List<({List<FontSpan> spans, int breakLength})> _paragraphsOf(

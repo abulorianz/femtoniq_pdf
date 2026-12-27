@@ -10,7 +10,46 @@ String withoutDrawnForms(String text) {
   ].join();
 }
 
+/// The letters of a shape that was drawn, as Unicode states them, or `null` when
+/// [codePoint] is not one. A sign that stands on its own keeps the space or the
+/// line that it stands on.
+String? lettersOfForm(int codePoint) => codePoint < 0xFB50 || codePoint > 0xFEFC
+    ? null
+    : _standingSigns[codePoint] ?? _forms[codePoint];
+
+/// Vowel signs on a space, or on the line that joins two letters.
+const Map<int, String> _standingSigns = <int, String>{
+  0xFC5E: ' \u064C\u0651',
+  0xFC5F: ' \u064D\u0651',
+  0xFC60: ' \u064E\u0651',
+  0xFC61: ' \u064F\u0651',
+  0xFC62: ' \u0650\u0651',
+  0xFC63: ' \u0651\u0670',
+  0xFCF2: '\u0640\u064E\u0651',
+  0xFCF3: '\u0640\u064F\u0651',
+  0xFCF4: '\u0640\u0650\u0651',
+  0xFE70: ' \u064B',
+  0xFE71: '\u0640\u064B',
+  0xFE72: ' \u064C',
+  0xFE74: ' \u064D',
+  0xFE76: ' \u064E',
+  0xFE77: '\u0640\u064E',
+  0xFE78: ' \u064F',
+  0xFE79: '\u0640\u064F',
+  0xFE7A: ' \u0650',
+  0xFE7B: '\u0640\u0650',
+  0xFE7C: ' \u0651',
+  0xFE7D: '\u0640\u0651',
+  0xFE7E: ' \u0652',
+  0xFE7F: '\u0640\u0652',
+};
+
 final Map<int, String> _forms = <int, String>{
+  // These hold several words.
+  0xFDFA:
+      '\u0635\u0644\u0649 \u0627\u0644\u0644\u0647 '
+      '\u0639\u0644\u064A\u0647 \u0648\u0633\u0644\u0645',
+  0xFDFB: '\u062C\u0644 \u062C\u0644\u0627\u0644\u0647',
   for (final (first, texts) in _runs)
     for (final (i, text) in texts.split(' ').indexed)
       if (text.isNotEmpty) first + i: text,
@@ -163,9 +202,7 @@ const List<(int, String)> _runs = <(int, String)>[
         '\u0627\u0643\u0628\u0631 \u0645\u062D\u0645\u062F '
         '\u0635\u0644\u0639\u0645 \u0631\u0633\u0648\u0644 '
         '\u0639\u0644\u064A\u0647 \u0648\u0633\u0644\u0645 '
-        '\u0635\u0644\u0649 '
-        '\u0635\u0644\u0649\u0627\u0644\u0644\u0647\u0639\u0644\u064A\u0647\u0648\u0633\u0644\u0645 '
-        '\u062C\u0644\u062C\u0644\u0627\u0644\u0647 \u0631\u06CC\u0627\u0644',
+        '\u0635\u0644\u0649   \u0631\u06CC\u0627\u0644',
   ),
   (
     0xFE70,

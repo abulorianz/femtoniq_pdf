@@ -77,12 +77,8 @@ final class PdfQrCode extends PdfDrawing {
     return LaidDrawing(
       side,
       (canvas, x, top) => canvas
-        ..drawShape(
-          DrawnShape()..addBox(0, 0, side, side),
-          x + left,
-          top,
-          const ShapeLook(fill: 0xFFFFFF),
-        )
+        // Behind the lines of what stands above and below.
+        ..fillGround(x + left, top, side, side, PdfColor.white)
         ..drawShape(dots, x + left, top, ShapeLook(fill: color.rgb)),
     );
   }

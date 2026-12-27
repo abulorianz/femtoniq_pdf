@@ -33,8 +33,12 @@
       Scheherazade New: 60,000 random lines, none drawn otherwise than by
       HarfBuzz (2026-12-25). A small font of our own tests the rules that
       these do not use.
+- [x] Texts written in another way: marks apart from their letter, ready Arabic
+      shapes and tabs. 216,276 texts compared with the normalization of Python:
+      the same letters in all but 105, which hold the marks U+0340 or U+0341
+      that Unicode gave up, and still give a typed error (2026-12-27).
 - [ ] Fractions with U+2044, and the combining signs outside U+064B to U+0652
-      and U+0670. Until then they give a typed error.
+      and U+0670 that no letter holds. Until then they give a typed error.
 
 What other readers do with a copied text, measured on 2026-12-25. Of 200
 random lines in each font, with a sign on nearly every letter, this many came
@@ -63,6 +67,9 @@ Limits that stay, for now:
   alike. One line was then written in six ways. Ours was the only one where it found the
   digit, and one with each letter on its own the only one where it found an Arabic word;
   none had both. So nothing is changed (decision 57). Microsoft Edge finds both in ours.
+- Poppler's `pdftotext -layout` gives the letters of a word at a slant one by one. It
+  does so with a slanted word that Chrome wrote, Latin too (2026-12-27). The search of
+  Chrome finds such a stamp whole.
 - Not tried in Adobe Reader.
 
 ## 0.1.0 — writing
@@ -191,6 +198,16 @@ ReportLab, and OpenCV read the EAN-13 from the page.
       itself hidden (decision 59).
 
 After it: a real app, Mowalled, on a phone (decision 58).
+
+## 1.1.0
+
+What came up when Mowalled used 1.0.0.
+
+- [x] Texts written in another way in Unicode are drawn (decision 60).
+- [x] `font.missingIn(text)` (decision 61).
+- [x] The white ground of a code hides no part of a line beside it. A table with a QR
+      code right below it, on ten pages: PDFium drew the line thinner on all ten at 70 and
+      at 150 dpi, and now on none (2026-12-27).
 
 ## Later
 
